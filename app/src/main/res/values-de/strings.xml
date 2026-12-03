@@ -1,0 +1,525 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Navigationsleiste (Tablets, TV). Kurz halten; die Leiste wird bei Bedarf breiter. -->
+    <string name="nav_home">Start</string>
+    <string name="nav_links">Links</string>
+    <string name="nav_files">Dateien</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_saved">Gespeichert</string>
+    <string name="nav_settings">Einstellungen</string>
+    <string name="nav_rail_description">Hauptnavigation</string>
+    <string name="file_picker_unavailable">Dieses Gerät hat keine Dateiauswahl, daher kann hier keine Datei gewählt werden.</string>
+    <string name="tv_press_ok_to_type">OK drücken, um zu tippen</string>
+    <string name="intro_tagline">Der native Open-Source-\nClient für VirusTotal.</string>
+    <string name="intro_key_help">Füge deinen kostenlosen VirusTotal-API-Schlüssel hinzu, um mit dem Scannen zu beginnen. Erstelle ein kostenloses Konto, öffne oben rechts das Profilmenü, wähle „API key“ und füge den Schlüssel unten ein.</string>
+    <string name="common_get_api_key">API-Schlüssel holen</string>
+    <string name="intro_key_label">VirusTotal-API-Schlüssel</string>
+    <string name="intro_hide_key">Schlüssel verbergen</string>
+    <string name="intro_show_key">Schlüssel anzeigen</string>
+    <string name="common_clear">Löschen</string>
+    <string name="intro_get_started">Los geht\'s</string>
+    <string name="intro_skip">Vorerst überspringen</string>
+    <string name="comp_what_is_this">Was ist das?</string>
+    <string name="comp_collapse">Einklappen</string>
+    <string name="comp_expand">Ausklappen</string>
+    <string name="comp_copy">Kopieren</string>
+    <plurals name="upload_retry_hint">
+        <item quantity="one">VirusTotal bittet, etwa %1$d Sekunde zu warten.</item>
+        <item quantity="other">VirusTotal bittet, etwa %1$d Sekunden zu warten.</item>
+    </plurals>
+    <string name="upload_selected_count" tools:ignore="PluralsCandidate">%1$d von %2$d ausgewählt (max. %3$d)</string>
+    <string name="upload_version_code">Version %1$d</string>
+    <string name="upload_review_selected" tools:ignore="PluralsCandidate">%1$d ausgewählte prüfen…</string>
+    <plurals name="upload_confirm_title">
+        <item quantity="one">%1$d App zu VirusTotal hochladen?</item>
+        <item quantity="other">%1$d Apps zu VirusTotal hochladen?</item>
+    </plurals>
+    <plurals name="upload_confirm_body">
+        <item quantity="one">Insgesamt %1$s. Diese Datei wird mit VirusTotal und seinen Sicherheitspartnern geteilt und kann private oder geschützte Inhalte offenlegen. Hochgeladen wird nur die App, die du ausgewählt hast, und erst nach einer erneuten Prüfung, dass sie unverändert ist. Du kannst jederzeit abbrechen.</item>
+        <item quantity="other">Insgesamt %1$s. Diese Dateien werden mit VirusTotal und seinen Sicherheitspartnern geteilt und können private oder geschützte Inhalte offenlegen. Hochgeladen werden nur die %2$d Apps, die du ausgewählt hast, jede erst nach einer erneuten Prüfung, dass sie unverändert ist. Du kannst jederzeit abbrechen.</item>
+    </plurals>
+    <string name="upload_headline_running">Wird hochgeladen</string>
+    <string name="upload_warning_title">Beim Hochladen wird die App-Datei geteilt</string>
+    <string name="upload_warning_body">Die APK wird an VirusTotal gesendet und mit seinen Sicherheitspartnern geteilt. Sie kann private, geschützte oder anderweitig sensible Teile der App enthalten. VirusTotal kennt diese Apps nicht, die Datei wäre dort also neu.</string>
+    <string name="upload_submit_only">Dateien werden nur eingereicht. Eine Bewertung gibt es später, wenn du die App-Prüfung erneut startest.</string>
+    <string name="upload_select_all">Alle auswählen</string>
+    <string name="upload_none_offered">Keine App wird zum Hochladen angeboten. Aufgeführt werden nur Apps, deren installierte Version VirusTotal nachweislich nicht kennt.</string>
+    <string name="upload_wait_for_check">Warte, bis die App-Prüfung fertig ist</string>
+    <string name="upload_action_upload">Hochladen</string>
+    <string name="common_cancel">Abbrechen</string>
+    <string name="common_stop">Stoppen</string>
+    <string name="common_continue">Weiter</string>
+    <string name="common_done">Fertig</string>
+    <string name="upload_status_waiting">Wartet</string>
+    <string name="upload_status_uploading">Wird hochgeladen…</string>
+    <string name="upload_status_submitted">Eingereicht. Noch keine Bewertung.</string>
+    <string name="upload_status_failed">Fehlgeschlagen. Nichts wurde hochgeladen.</string>
+    <string name="upload_status_uncertain">Unklar, ob die Datei angekommen ist.</string>
+    <string name="upload_status_cancelled">Gestoppt. Nicht eingereicht.</string>
+    <string name="upload_skip_gone">Übersprungen: Die App ist nicht mehr installiert.</string>
+    <string name="upload_skip_not_eligible">Übersprungen: nicht mehr zum Hochladen geeignet.</string>
+    <string name="upload_skip_changed">Übersprungen: Die App wurde aktualisiert.</string>
+    <string name="upload_skip_unreadable">Übersprungen: Die Datei kann nicht gelesen werden.</string>
+    <string name="upload_skip_hash_changed">Übersprungen: Die Datei hat sich nach deiner Auswahl geändert.</string>
+    <string name="upload_skip_generic">Übersprungen.</string>
+    <string name="dash_overlay_uploaded">%1$s · %2$d %% hochgeladen</string>
+    <string name="dash_overlay_eta">%1$s · %2$s</string>
+    <string name="dash_requests_today" tools:ignore="PluralsCandidate">%1$d / %2$d Anfragen heute</string>
+    <string name="dash_saved_count" tools:ignore="PluralsCandidate">%1$d gespeichert · beim Öffnen aktualisiert</string>
+    <string name="dash_saved_empty">Ergebnisse merken, um sie später wieder anzusehen</string>
+    <plurals name="applist_count_apps">
+        <item quantity="one">%1$d App</item>
+        <item quantity="other">%1$d Apps</item>
+    </plurals>
+    <string name="bulk_sum_checked" tools:ignore="PluralsCandidate">%1$d geprüft</string>
+    <string name="applist_count_unknown" tools:ignore="PluralsCandidate">%1$d unbekannt</string>
+    <string name="applist_count_detections" tools:ignore="PluralsCandidate">%1$d mit Erkennungen</string>
+    <plurals name="dash_review_unknown">
+        <item quantity="one">%1$d unbekannte App zum Hochladen prüfen</item>
+        <item quantity="other">%1$d unbekannte Apps zum Hochladen prüfen</item>
+    </plurals>
+    <string name="dash_n_malicious" tools:ignore="PluralsCandidate">%1$d von %2$d bösartig</string>
+    <string name="dash_n_suspicious" tools:ignore="PluralsCandidate">%1$d von %2$d verdächtig</string>
+    <string name="dash_checked_ago">geprüft %1$s</string>
+    <string name="time_min_ago" tools:ignore="PluralsCandidate">vor %1$d Min.</string>
+    <string name="time_h_ago" tools:ignore="PluralsCandidate">vor %1$d Std.</string>
+    <string name="time_d_ago" tools:ignore="PluralsCandidate">vor %1$d T.</string>
+    <plurals name="dash_run_requests_left">
+        <item quantity="one">Heute ist nur noch %1$d Anfrage übrig. Der Lauf stoppt, wenn sie verbraucht ist, und geht morgen weiter.</item>
+        <item quantity="other">Heute sind nur noch %1$d Anfragen übrig. Der Lauf stoppt, wenn sie verbraucht sind, und geht morgen weiter.</item>
+    </plurals>
+    <string name="dash_engines_reported" tools:ignore="PluralsCandidate">%1$d von %2$d haben etwas gemeldet</string>
+    <string name="dash_detail_engines">Engines</string>
+    <plurals name="bulk_paused_after">
+        <item quantity="one">Pausiert nach %1$d App</item>
+        <item quantity="other">Pausiert nach %1$d Apps</item>
+    </plurals>
+    <plurals name="bulk_daily_limit_detail">
+        <item quantity="one">Der kostenlose Schlüssel erlaubt %1$d Anfragen pro Tag. %2$d App bleibt für morgen.</item>
+        <item quantity="other">Der kostenlose Schlüssel erlaubt %1$d Anfragen pro Tag. %2$d Apps bleiben für morgen.</item>
+    </plurals>
+    <plurals name="bulk_rate_limited_detail">
+        <item quantity="one">Nichts ist verloren. %1$d App ist noch offen, versuche es in einer Minute erneut.</item>
+        <item quantity="other">Nichts ist verloren. %1$d Apps sind noch offen, versuche es in einer Minute erneut.</item>
+    </plurals>
+    <string name="bulk_sum_unknown" tools:ignore="PluralsCandidate">, %1$d unbekannt bei VirusTotal</string>
+    <string name="bulk_sum_flagged" tools:ignore="PluralsCandidate">, %1$d mit Erkennungen</string>
+    <plurals name="bulk_sum_failed">
+        <item quantity="one">, %1$d konnte nicht gelesen werden</item>
+        <item quantity="other">, %1$d konnten nicht gelesen werden</item>
+    </plurals>
+    <string name="bulk_sum_left" tools:ignore="PluralsCandidate">. %1$d offen</string>
+    <string name="saved_detections" tools:ignore="PluralsCandidate">%1$d/%2$d Erkennungen</string>
+    <string name="filter_all">Alle</string>
+    <string name="filter_unchecked">Ungeprüft</string>
+    <string name="filter_unknown">Unbekannt</string>
+    <string name="dash_consent_body">VirusTotal hat keinen Bericht zu %1$s (%2$s). Für eine Analyse muss die ganze Datei hochgeladen werden.</string>
+    <string name="dash_consent_this_file">diese Datei</string>
+    <string name="dash_consent_app_owner">Diese APK gehört ihrem Entwickler, nicht dir.</string>
+    <string name="dash_consent_shared">Hochgeladene Dateien werden mit den Sicherheitspartnern von VirusTotal geteilt und können nicht zurückgezogen werden. Lade nur hoch, was du teilen darfst.</string>
+    <string name="quota_about_min" tools:ignore="PluralsCandidate">etwa %1$d Min.</string>
+    <string name="bulk_run_rate" tools:ignore="PluralsCandidate">Der kostenlose Schlüssel erlaubt %1$d pro Minute, das dauert also %2$s</string>
+    <string name="bulk_run_under_minute">deutlich unter einer Minute.</string>
+    <string name="bulk_run_one_minute">etwa eine Minute.</string>
+    <string name="bulk_run_minutes" tools:ignore="PluralsCandidate">etwa %1$d Minuten.</string>
+    <string name="webapk_explain">Verknüpfungen, die Chrome für „Zum Startbildschirm hinzufügen“ anlegt. Es sind keine echten Apps, und VirusTotal hat nichts über sie.</string>
+    <string name="webapk_hiding">Ausgeblendet: %1$d.</string>
+    <string name="webapk_showing">Angezeigt: %1$d.</string>
+    <string name="dash_working">Wird bearbeitet…</string>
+    <string name="phase_checking">VirusTotal-Datenbank wird abgefragt…</string>
+    <string name="phase_uploading">Datei wird zu VirusTotal hochgeladen…</string>
+    <string name="phase_submitting">URL wird zur Analyse eingereicht…</string>
+    <string name="phase_analyzing">Analyse mit über 70 Sicherheits-Engines…</string>
+    <string name="phase_fetching">Vollständiger Bericht wird abgerufen…</string>
+    <string name="title_link_scanner">Link-Scanner</string>
+    <string name="title_file_scanner">Datei-Scanner</string>
+    <string name="title_app_scanner">App-Scanner</string>
+    <string name="title_saved_scans">Gespeicherte Scans</string>
+    <string name="title_upload_unknown">Unbekannte Apps hochladen</string>
+    <string name="common_back">Zurück</string>
+    <string name="dash_scanning_background">Scan läuft im Hintergrund…</string>
+    <string name="dash_consent_title">Zur Analyse hochladen?</string>
+    <string name="dash_consent_upload">Hochladen und scannen</string>
+    <string name="dash_consent_decline">Nicht hochladen</string>
+    <string name="dash_rate_wait">OK, ich warte</string>
+    <string name="common_got_it">Verstanden</string>
+    <string name="dash_rate_title">Anfragelimit erreicht</string>
+    <string name="dash_scan_failed">Scan fehlgeschlagen</string>
+    <string name="dash_overlay_note">Bei neuen Dateien kann ein VirusTotal-Scan eine Weile dauern. Du kannst die App schließen; du bekommst eine Benachrichtigung, sobald die Ergebnisse da sind.</string>
+    <string name="dash_run_background">Im Hintergrund ausführen</string>
+    <string name="eta_uploading">wird hochgeladen…</string>
+    <string name="eta_submitting">URL wird eingereicht…</string>
+    <string name="eta_up_to_2">geschätzte Wartezeit: bis zu ca. 2 Min.</string>
+    <string name="eta_still">wird noch analysiert – große oder ganz neue Dateien können mehrere Minuten dauern</string>
+    <string name="eta_almost">fast fertig…</string>
+    <string name="eta_checking">Datenbank wird abgefragt…</string>
+    <string name="home_ready">Bereit zum Scannen</string>
+    <string name="home_key_required">API-Schlüssel erforderlich</string>
+    <string name="home_ready_body">Wähle unten einen Bereich, um Links, Dateien oder installierte Apps mit über 70 Virenscannern gründlich zu prüfen.</string>
+    <string name="home_key_required_body">Füge deinen VirusTotal-API-Schlüssel in den Einstellungen hinzu, um die Scan-Engine zu aktivieren.</string>
+    <string name="home_scan_methods">SCAN-METHODEN</string>
+    <string name="home_url_title">URL / Link scannen</string>
+    <string name="home_url_sub">Webadressen und Downloads prüfen</string>
+    <string name="home_file_title">Eigene Datei prüfen</string>
+    <string name="home_file_sub">Dokumente, Bilder oder APKs analysieren</string>
+    <string name="home_apps_title">Installierte Apps</string>
+    <string name="home_apps_sub">Sicherheitsprüfung deiner installierten Apps</string>
+    <string name="url_heading">Verdächtige Webadressen scannen</string>
+    <string name="url_body">Gib eine beliebige Webadresse ein. VirusTotal prüft sie gegen über 90 URL- und Domain-Sperrlisten und Sicherheits-Engines und liefert eine vollständige Bewertung.</string>
+    <string name="url_label">URL eingeben (z. B. google.com)</string>
+    <string name="url_paste">URL einfügen</string>
+    <string name="url_analyze">Link analysieren</string>
+    <string name="file_selected_fallback">Ausgewählte Datei</string>
+    <string name="file_heading">Lokale Datei prüfen</string>
+    <string name="file_body">Wähle ein Dokument, Bild, PDF oder eine APK. Zuerst wird der Hash der Datei berechnet: Gibt es schon einen Bericht, lädt er sofort, sonst wird die Datei hochgeladen und live analysiert.</string>
+    <string name="file_selected_label">Ausgewählte Datei:</string>
+    <string name="file_choose_other">Tippen, um eine andere Datei zu wählen</string>
+    <string name="file_choose">Tippen, um eine Datei zu wählen</string>
+    <string name="file_all_formats">Alle Dateiformate werden unterstützt</string>
+    <string name="file_start">Sicherheitsprüfung starten</string>
+    <string name="applist_loading">App-Liste wird gelesen…</string>
+    <string name="applist_search">Apps suchen…</string>
+    <string name="applist_empty">Keine Apps gefunden.</string>
+    <string name="applist_all_checked">Alle Apps wurden geprüft.</string>
+    <string name="applist_none_unknown">Keine App ist VirusTotal unbekannt.</string>
+    <string name="applist_no_match">Keine Treffer für diese Suche.</string>
+    <string name="bulk_action">Hashes aller Apps prüfen</string>
+    <string name="applist_show_system">System-Apps anzeigen</string>
+    <string name="applist_show_system_body">Nur zum Ansehen. Sie sind nie Teil einer Sammelprüfung, und eine System-APK wird nie hochgeladen.</string>
+    <string name="status_system">System-App</string>
+    <string name="status_not_checked">Nicht geprüft</string>
+    <string name="status_not_on_vt">Nicht bei VirusTotal</string>
+    <string name="status_no_verdict">Noch keine Bewertung</string>
+    <string name="dash_no_detections">Keine Erkennungen</string>
+    <string name="applist_details">Details</string>
+    <string name="time_just_now">gerade eben</string>
+    <string name="bulk_dialog_title">Hashes aller Apps prüfen?</string>
+    <string name="bulk_dialog_body">Veto sendet nur den SHA-256 jeder APK und fragt, ob VirusTotal ihn schon kennt. Es wird keine Datei hochgeladen, auch keine unbekannte.</string>
+    <string name="bulk_dialog_no_key">Füge zuerst deinen VirusTotal-API-Schlüssel in den Einstellungen hinzu.</string>
+    <string name="bulk_dialog_nothing">Nichts zu tun: Jede App hat bereits ein aktuelles Ergebnis.</string>
+    <string name="bulk_dialog_background">Die Prüfung läuft in einer Benachrichtigung weiter, wenn du die App verlässt, und du kannst sie jederzeit stoppen. Alles bisher Gefundene bleibt erhalten.</string>
+    <string name="common_start">Starten</string>
+    <string name="detail_package">Paket</string>
+    <string name="detail_version">Version</string>
+    <string name="detail_apk_size">APK-Größe</string>
+    <string name="detail_checked">Geprüft</string>
+    <string name="detail_type">Typ</string>
+    <string name="detail_system_never">System-App, wird nie hochgeladen</string>
+    <string name="detail_analyze_app">Diese App analysieren</string>
+    <string name="detail_scan_app">Diese App scannen</string>
+    <string name="detail_open_report">Vollständigen Bericht öffnen</string>
+    <string name="detail_system_body">VirusTotal hat keinen Bericht zu dieser System-App, und eine System-APK wird nie hochgeladen. Mehr lässt sich hier nicht herausfinden.</string>
+    <string name="detail_unknown_body">VirusTotal hat keinen Bericht zu dieser APK. Dafür müsste die ganze Datei hochgeladen werden, und sie gehört ihrem Entwickler. Veto fragt, bevor etwas dein Gerät verlässt.</string>
+    <string name="detail_lookup_body">Sucht die APK anhand ihres Hashes und öffnet den vollständigen Bericht. Eine Datei, die VirusTotal nie gesehen hat, wird nie ohne Nachfrage hochgeladen.</string>
+    <string name="bulk_stop_checking">Prüfung stoppen</string>
+    <string name="bulk_all_checked">Alle Apps geprüft</string>
+    <string name="bulk_daily_limit">Tageslimit für Anfragen erreicht</string>
+    <string name="bulk_rate_limited">VirusTotal bittet um eine Pause</string>
+    <string name="bulk_no_key">Kein API-Schlüssel gespeichert</string>
+    <string name="bulk_stopped">Gestoppt</string>
+    <string name="bulk_stopped_unexpectedly">Unerwartet gestoppt</string>
+    <string name="bulk_busy">Ein anderer Vorgang läuft</string>
+    <string name="bulk_no_key_detail">Füge zuerst deinen VirusTotal-Schlüssel in den Einstellungen hinzu.</string>
+    <string name="bulk_busy_detail">Ein einzelner Scan oder ein Upload-Stapel nutzt gerade VirusTotal. Starte die Prüfung erneut, wenn er fertig ist.</string>
+    <string name="bulk_continue_rest">Mit dem Rest weitermachen</string>
+    <string name="saved_heading">Deine gespeicherten Scans</string>
+    <string name="saved_refresh_note">Öffne einen Scan erneut, um ihn automatisch mit den neuesten VirusTotal-Ergebnissen zu aktualisieren.</string>
+    <string name="saved_no_key_note">Füge einen API-Schlüssel hinzu, damit beim Öffnen aktualisiert wird. Gespeicherte Ergebnisse öffnen sich auch so aus dem Speicher.</string>
+    <string name="saved_empty_title">Noch keine gespeicherten Scans</string>
+    <string name="saved_empty_body">Öffne ein Ergebnis und tippe auf das Lesezeichen, um es hier zu speichern.</string>
+    <string name="saved_delete">Gespeicherten Scan löschen</string>
+    <string name="settings_configuration">Konfiguration</string>
+    <string name="settings_key_ok">API-Schlüssel eingerichtet ✅</string>
+    <string name="settings_key_missing">API-Schlüssel fehlt ❌</string>
+    <string name="settings_key_ok_body">Deine Scan-Anfragen sind autorisiert.</string>
+    <string name="settings_key_missing_body">Ohne Schlüssel können keine Scans laufen.</string>
+    <string name="settings_key_label">Neuer VirusTotal-API-Schlüssel</string>
+    <string name="settings_key_placeholder">Schlüssel hier einfügen…</string>
+    <string name="settings_hide">Verbergen</string>
+    <string name="settings_show">Anzeigen</string>
+    <string name="settings_save_key">API-Schlüssel speichern</string>
+    <string name="settings_report_display">Berichtsanzeige</string>
+    <string name="settings_help_icons">Hilfesymbole anzeigen</string>
+    <string name="settings_help_icons_body">Kleine „?“-Schaltflächen auf der Ergebnisseite, die jeden Abschnitt erklären.</string>
+    <string name="settings_uploads">Uploads</string>
+    <string name="settings_ask_upload">Vor dem Hochladen fragen</string>
+    <string name="settings_ask_on">Eine Datei, die VirusTotal nie gesehen hat, lässt sich nur durch Hochladen analysieren. Du wirst vorher gefragt, jedes Mal.</string>
+    <string name="settings_ask_off">Unbekannte Dateien werden sofort und ohne Nachfrage hochgeladen. Uploads werden mit den Partnern von VirusTotal geteilt und können nicht zurückgezogen werden.</string>
+    <string name="settings_app_list">App-Liste</string>
+    <string name="settings_hide_webapks">Web-App-Verknüpfungen ausblenden</string>
+    <string name="settings_key_how">So bekommst du deinen Schlüssel</string>
+    <string name="settings_key_how_body">Erstelle ein kostenloses VirusTotal-Konto, öffne oben rechts das Profilmenü und wähle „API key“. Kopiere den angezeigten Schlüssel und füge ihn oben ein.</string>
+    <string name="settings_key_limit_note">Hinweis: Der kostenlose Schlüssel erlaubt standardmäßig bis zu 4 Abfragen pro Minute.</string>
+    <plurals name="res_engines_analyzed">
+        <item quantity="one">%1$d Engine hat analysiert</item>
+        <item quantity="other">%1$d Engines haben analysiert</item>
+    </plurals>
+    <plurals name="res_engines_weighed">
+        <item quantity="one">%1$d Engine hat bewertet</item>
+        <item quantity="other">%1$d Engines haben bewertet</item>
+    </plurals>
+    <string name="res_other_names">Weitere bekannte Namen (%1$d)</string>
+    <string name="res_classification">Einstufung: %1$s</string>
+    <plurals name="res_rules_matched">
+        <item quantity="one">%1$d Regel hat angeschlagen</item>
+        <item quantity="other">%1$d Regeln haben angeschlagen</item>
+    </plurals>
+    <string name="res_by_author">von %1$s</string>
+    <string name="res_filter_all">Alle (%1$d)</string>
+    <string name="res_filter_detections">Erkennungen (%1$d)</string>
+    <plurals name="res_more_fields">
+        <item quantity="one">+%1$d weiteres Feld</item>
+        <item quantity="other">+%1$d weitere Felder</item>
+    </plurals>
+    <string name="res_more_items" tools:ignore="PluralsCandidate">+%1$d weitere</string>
+    <plurals name="res_n_entries">
+        <item quantity="one">%1$d Eintrag</item>
+        <item quantity="other">%1$d Einträge</item>
+    </plurals>
+    <plurals name="res_n_fields">
+        <item quantity="one">%1$d Feld</item>
+        <item quantity="other">%1$d Felder</item>
+    </plurals>
+    <string name="share_verdict_malicious">BÖSARTIG</string>
+    <string name="share_verdict_suspicious">VERDÄCHTIG</string>
+    <string name="share_verdict_none">KEINE ERKENNUNGEN</string>
+    <string name="share_verdict_unknown">KEINE BEWERTUNG</string>
+    <string name="share_title">Veto: Analysebericht</string>
+    <string name="share_verdict">Bewertung: %1$s</string>
+    <string name="share_detections" tools:ignore="PluralsCandidate">Erkennungen: %1$d bösartig / %2$d verdächtig von %3$d Engines</string>
+    <string name="share_file">Datei: %1$s</string>
+    <string name="share_label">Bezeichnung: %1$s</string>
+    <string name="share_chooser">Bericht teilen</string>
+    <string name="help_detection">Wie die Sicherheits-Engines von VirusTotal dieses Element beurteilt haben.\n• Bösartig – die Engine hält es für schädlich.\n• Verdächtig – die Engine ist unsicher, sieht aber Warnzeichen.\n• Harmlos – die Engine hält es ausdrücklich für sicher.\n• Nicht erkannt – die Engine hat es gescannt und nichts gefunden.\n• Nicht unterstützt / Zeitüberschreitung / Fehler – die Engine konnte es nicht analysieren.</string>
+    <string name="help_threat">Die zusammengefasste Einschätzung von VirusTotal, um welche Bedrohung es sich handelt, auf Basis der Bezeichnungen vieler Engines.\n• Vorgeschlagene Bezeichnung – der wahrscheinlichste Name.\n• Kategorien – die Art der Bedrohung (Trojaner, Adware, …).\n• Familiennamen – konkrete Malware-Familien und wie viele Engines sie jeweils genannt haben.</string>
+    <string name="help_file_identity">Was diese Datei tatsächlich ist.\n• Name / Weitere Namen – Dateinamen, unter denen sie gesehen wurde.\n• Typ &amp; Endung – das erkannte Dateiformat.\n• Größe – die Dateigröße.\n• Magic – eine Signatur, die das Format anhand der ersten Bytes beschreibt.\n• TrID – eine Wahrscheinlichkeitsschätzung des Dateityps anhand des Inhalts.</string>
+    <string name="help_url">Details zum gescannten Link.\n• URL / Ziel-URL – die gescannte Adresse und wo sie nach Weiterleitungen landet.\n• Seitentitel &amp; HTTP-Status – was der Server zurückgegeben hat.\n• Kategorien – Themen, die Anbieter der Seite zuordnen.\n• Bedrohungsnamen – mit der URL verbundene Bedrohungen, falls vorhanden.</string>
+    <string name="help_hashes">Kryptografische Fingerabdrücke der Datei – eindeutige Kennungen, mit denen du sie anderswo nachschlagen oder beweisen kannst, dass zwei Dateien identisch sind. Tippe auf einen Wert, um ihn zu kopieren.\n• SHA-256 / SHA-1 / MD5 – übliche Inhalts-Hashes (SHA-256 ist der stärkste).\n• SSDEEP / TLSH – „unscharfe“ Hashes, die auch fast identische Dateien finden.\n• VHASH / Authentihash / Permhash – Fingerabdrücke von VirusTotal und auf Basis von Signatur oder Berechtigungen.</string>
+    <string name="help_history">Wie lange VirusTotal dieses Element kennt und was die Community denkt.\n• Erstmals gesehen / Zuletzt eingereicht / Letzte Analyse – wichtige Daten.\n• Anzahl Einreichungen / Eindeutige Quellen – wie oft und von wie vielen verschiedenen Einreichenden.\n• Reputation – ein Wert (negativ = schlecht, positiv = vertrauenswürdig).\n• Community-Stimmen – Stimmen von VirusTotal-Nutzern für harmlos oder bösartig.</string>
+    <string name="help_android">Statische Analyse der Android-App mit Androguard (ohne sie auszuführen).\n• Paket / Hauptaktivität – die Kennung der App und ihr Startbildschirm.\n• Versionscode – die interne Build-Nummer der App.\n• Min. / Ziel-SDK – die älteste unterstützte und die vorgesehene Android-Version.</string>
+    <string name="help_permissions">Android-Berechtigungen, die die App anfordert. Hervorgehobene Einträge sind sensibel – sie erlauben Zugriff auf SMS, Anrufe, Kontakte, Standort, Kamera, Mikrofon oder Speicher. Viele gefährliche Berechtigungen bei einer unbekannten App sind ein Warnsignal.</string>
+    <string name="help_sandbox">Bewertungen automatischer Sandboxes, die die Datei in einer isolierten Umgebung tatsächlich ausgeführt und ihr Verhalten beobachtet haben.\n• Sandbox-Name – welches Analysesystem die Bewertung erstellt hat.\n• Kategorie – sein Gesamturteil (z. B. bösartig).\n• Malware-Namen / Einstufung – Bedrohungen, die die Sandbox zur Laufzeit beobachtet hat.</string>
+    <string name="help_yara">Von der Community beigesteuerte YARA-Regeln, die bei dieser Datei angeschlagen haben. Jede Regel beschreibt ein Muster bekannter Malware oder auffälliger Merkmale.\n• Regelname &amp; Beschreibung – wonach die Regel sucht.\n• Regelsatz &amp; Autor – woher die Regel stammt.</string>
+    <string name="help_signature">Details zur digitalen Code-Signatur: wer die Datei signiert hat und ob die Signatur gültig ist. Eine vertrauenswürdige, gültige Signatur macht Manipulationen unwahrscheinlicher.</string>
+    <string name="help_pe">Innerer Aufbau einer Windows-Programmdatei (PE-Format): Abschnitte, importierte Bibliotheken und Header-Felder. Ungewöhnliche Importe oder gepackte Abschnitte können auf schädliches Verhalten hindeuten.</string>
+    <string name="help_exif">Metadaten, die das erstellende Programm in die Datei geschrieben hat – zum Beispiel Autor, Software, Kameramodell und Zeitstempel.</string>
+    <string name="help_engines">Die einzelne Bewertung jedes Sicherheitsanbieters.\n• Erkennungen – Engines, die dieses Element als bösartig oder verdächtig eingestuft haben (mit dem verwendeten Bedrohungsnamen).\n• Die übrigen haben keine Bedrohung gemeldet oder konnten diesen Dateityp nicht scannen.</string>
+    <string name="help_additional">Alle weiteren Felder, die VirusTotal zu diesem Element geliefert hat und die oben keinen eigenen Abschnitt haben – genau so angezeigt, wie die API sie liefert, damit nichts verborgen bleibt (z. B. Packer, Sigma-/IDS-Ergebnisse, formatspezifische Metadaten, Fähigkeiten …).</string>
+    <string name="verdict_threat">Bedrohung erkannt</string>
+    <string name="verdict_threat_sub">Mehrere Engines stufen dies als bösartig ein.</string>
+    <string name="cat_suspicious">Verdächtig</string>
+    <string name="verdict_suspicious_sub">Einige Engines melden verdächtiges Verhalten.</string>
+    <string name="verdict_none_sub">Keine Engine hat eine Bedrohung gemeldet.</string>
+    <string name="verdict_unknown">Keine Bewertung</string>
+    <string name="verdict_unknown_sub">Für dieses Element liegen noch keine Analyseergebnisse vor.</string>
+    <string name="res_title">Analysebericht</string>
+    <string name="res_unsave">Aus Gespeicherten entfernen</string>
+    <string name="res_save">Scan speichern</string>
+    <string name="res_share">Teilen</string>
+    <string name="res_signature">Signatur-Info</string>
+    <string name="res_pe">PE-Dateistruktur</string>
+    <string name="res_exif">ExifTool-Metadaten</string>
+    <string name="res_additional">Weitere Daten</string>
+    <string name="res_view_on_vt">Vollständigen Bericht bei VirusTotal ansehen</string>
+    <string name="res_mode_quick">Kurz</string>
+    <string name="res_mode_detailed">Ausführlich</string>
+    <string name="res_detection_overview">Erkennungsübersicht</string>
+    <string name="cat_malicious">Bösartig</string>
+    <string name="cat_harmless">Harmlos</string>
+    <string name="cat_undetected">Nicht erkannt</string>
+    <string name="cat_unsupported">Nicht unterstützt</string>
+    <string name="cat_timeout">Zeitüberschreitung</string>
+    <string name="cat_failure">Fehler</string>
+    <string name="res_threat_classification">Bedrohungseinstufung</string>
+    <string name="res_suggested_label">Vorgeschlagene Bezeichnung</string>
+    <string name="res_categories">Kategorien</string>
+    <string name="res_family_names">Familiennamen</string>
+    <string name="res_file_identity">Dateiidentität</string>
+    <string name="res_name">Name</string>
+    <string name="res_extension">Endung</string>
+    <string name="res_size">Größe</string>
+    <string name="res_tags">Tags</string>
+    <string name="res_trid">TrID-Analyse</string>
+    <string name="res_url_details">URL-Details</string>
+    <string name="res_final_url">Ziel-URL</string>
+    <string name="res_page_title">Seitentitel</string>
+    <string name="res_http_status">HTTP-Status</string>
+    <string name="res_content_length">Inhaltslänge</string>
+    <string name="res_threat_names">Bedrohungsnamen</string>
+    <string name="res_redirection">Weiterleitungskette</string>
+    <string name="res_outgoing">Ausgehende Links</string>
+    <string name="res_hashes">Hashes &amp; Signaturen</string>
+    <string name="res_tap_copy">Tippe auf einen Wert, um ihn zu kopieren</string>
+    <string name="res_history">Verlauf &amp; Community</string>
+    <string name="res_first_seen">Erstmals gesehen</string>
+    <string name="res_last_submitted">Zuletzt eingereicht</string>
+    <string name="res_last_analysis">Letzte Analyse</string>
+    <string name="res_creation_date">Erstellungsdatum</string>
+    <string name="res_times_submitted">Anzahl Einreichungen</string>
+    <string name="res_unique_sources">Eindeutige Quellen</string>
+    <string name="res_reputation">Reputation</string>
+    <string name="res_community_votes">Community-Stimmen</string>
+    <string name="res_android_analysis">Android-App-Analyse</string>
+    <string name="res_main_activity">Hauptaktivität</string>
+    <string name="res_version_code">Versionscode</string>
+    <string name="res_min_sdk">Min. SDK</string>
+    <string name="res_target_sdk">Ziel-SDK</string>
+    <string name="res_permissions">Berechtigungen</string>
+    <string name="res_activities">Aktivitäten</string>
+    <string name="res_services">Dienste</string>
+    <string name="res_receivers">Empfänger</string>
+    <string name="res_providers">Anbieter</string>
+    <string name="res_libraries">Bibliotheken</string>
+    <string name="res_certificate">Zertifikat</string>
+    <string name="res_sandbox_verdicts">Sandbox-Bewertungen</string>
+    <string name="res_sandbox">Sandbox</string>
+    <string name="res_yara">YARA aus der Community</string>
+    <string name="res_rule">Regel</string>
+    <string name="res_engine_results">Engine-Ergebnisse</string>
+    <string name="res_type_unsupported">Dateityp nicht unterstützt</string>
+    <string name="res_timed_out">Zeitüberschreitung</string>
+    <string name="res_analysis_failed">Analyse fehlgeschlagen</string>
+    <string name="res_no_threat">Keine Bedrohung erkannt</string>
+    <plurals name="quota_apps_left">
+        <item quantity="one">%1$d App übrig</item>
+        <item quantity="other">%1$d Apps übrig</item>
+    </plurals>
+    <plurals name="bulk_run_plan">
+        <item quantity="one">%1$d App, also %1$d deiner %2$d täglichen Anfragen.</item>
+        <item quantity="other">%1$d Apps, also %1$d deiner %2$d täglichen Anfragen.</item>
+    </plurals>
+    <string name="home_saved_title">Gespeicherte Scans</string>
+    <string name="bulk_progress" tools:ignore="PluralsCandidate">Prüfe %1$d von %2$d</string>
+    <string name="bulk_progress_queued" tools:ignore="PluralsCandidate">(danach noch %1$d weitere)</string>
+    <string name="bulk_title_completed">App-Prüfung abgeschlossen</string>
+    <string name="bulk_title_run_limit">App-Prüfung pausiert</string>
+    <string name="bulk_title_cancelled">App-Prüfung gestoppt</string>
+    <string name="bulk_title_error">App-Prüfung unerwartet gestoppt</string>
+    <string name="bulk_title_busy">Ein anderer VirusTotal-Vorgang läuft</string>
+    <string name="upload_notif_progress" tools:ignore="PluralsCandidate">Reiche %1$d von %2$d ein</string>
+    <string name="upload_title_completed">Upload abgeschlossen</string>
+    <string name="upload_title_daily_limit">Upload pausiert: Tageslimit für Anfragen</string>
+    <string name="upload_title_rate_limited">Upload pausiert: VirusTotal bittet um eine Pause</string>
+    <string name="upload_title_auth_failed">Upload gestoppt: API-Schlüssel abgelehnt</string>
+    <string name="upload_title_cancelled">Upload gestoppt</string>
+    <string name="upload_title_error">Upload unerwartet gestoppt</string>
+    <string name="upload_title_busy">Wartet: Ein anderer VirusTotal-Vorgang läuft</string>
+    <string name="upload_sum_submitted" tools:ignore="PluralsCandidate">%1$d bei VirusTotal eingereicht</string>
+    <plurals name="upload_sum_uncertain">
+        <item quantity="one">, bei %1$d unklar, ob sie angekommen ist</item>
+        <item quantity="other">, bei %1$d unklar, ob sie angekommen sind</item>
+    </plurals>
+    <string name="upload_sum_failed" tools:ignore="PluralsCandidate">, %1$d fehlgeschlagen</string>
+    <string name="upload_sum_skipped" tools:ignore="PluralsCandidate">, %1$d übersprungen</string>
+    <string name="upload_sum_cancelled" tools:ignore="PluralsCandidate">, %1$d abgebrochen</string>
+    <string name="upload_sum_pending" tools:ignore="PluralsCandidate">, %1$d nicht hochgeladen</string>
+    <string name="upload_sum_no_verdict">Noch keine Bewertung: Starte die App-Prüfung später erneut, um die Ergebnisse abzurufen.</string>
+    <string name="notif_channel_progress">Scan-Fortschritt</string>
+    <string name="notif_channel_progress_desc">Zeigt einen laufenden VirusTotal-Scan an.</string>
+    <string name="notif_channel_result">Scan-Ergebnisse</string>
+    <string name="notif_channel_result_desc">Benachrichtigt dich, wenn ein Scan fertig ist.</string>
+    <string name="notif_scan_in_progress">VirusTotal-Scan läuft</string>
+    <string name="notif_waiting_confirm">Wartet auf deine Bestätigung</string>
+    <string name="notif_open_to_continue">Öffne Veto, um den Scan fortzusetzen</string>
+    <string name="notif_unknown_decide">%1$s ist VirusTotal unbekannt. Öffne Veto, um zu entscheiden.</string>
+    <string name="notif_checking_hashes">App-Hashes werden geprüft</string>
+    <string name="notif_starting">Wird gestartet…</string>
+    <string name="notif_uploading_apps">Apps werden zu VirusTotal hochgeladen</string>
+    <string name="notif_phase_uploading">Datei wird hochgeladen…</string>
+    <string name="notif_phase_submitting">URL wird eingereicht…</string>
+    <string name="notif_phase_analyzing">Analyse mit über 70 Engines…</string>
+    <string name="notif_phase_fetching">Bericht wird abgerufen…</string>
+    <string name="notif_phase_scanning">Wird gescannt…</string>
+    <string name="notif_suspicious_item">Verdächtiges Element</string>
+    <string name="notif_scan_complete_none">Scan abgeschlossen, keine Erkennungen</string>
+    <string name="notif_flag_malicious" tools:ignore="PluralsCandidate">%1$d/%2$d Engines stufen es als bösartig ein</string>
+    <string name="notif_flag_suspicious" tools:ignore="PluralsCandidate">%1$d/%2$d Engines stufen es als verdächtig ein</string>
+    <string name="notif_no_engine_threat">Keine Engine hat eine Bedrohung gemeldet</string>
+    <string name="notif_result_text">%1$s: %2$s. Tippe, um den vollständigen Bericht zu sehen.</string>
+    <string name="watch_title">Veto läuft auf deinem Smartphone</string>
+    <string name="watch_body">Scan-Ergebnisse von deinem Smartphone erscheinen auf dieser Uhr als Benachrichtigungen. Öffne Veto auf dem Smartphone, um Links, Dateien und Apps zu prüfen.</string>
+    <string name="err_rate_limit">Anfragelimit erreicht. Die kostenlose VirusTotal-API erlaubt 4 Anfragen pro Minute und 500 pro Tag. Bitte warte etwa eine Minute und versuche es dann erneut.</string>
+    <string name="err_budget_after_submit">Die Datei wurde eingereicht, aber Vetos tägliches Anfragebudget ist aufgebraucht, daher kann das Ergebnis jetzt nicht abgerufen werden. Prüfe nach Mitternacht (UTC) erneut.</string>
+    <string name="err_budget">Vetos tägliches Anfragebudget ist aufgebraucht, daher wurde nichts gesendet. Es wird um Mitternacht (UTC) zurückgesetzt.</string>
+    <string name="err_key_guard">Blockiert: Der API-Schlüssel wird nur über HTTPS an virustotal.com gesendet.</string>
+    <string name="err_upload_address">VirusTotal hat eine Upload-Adresse außerhalb von virustotal.com geliefert. Es wurde nichts hochgeladen.</string>
+    <string name="err_still_analyzing">VirusTotal analysiert dieses Element noch. Bitte versuche es in einer Minute erneut.</string>
+    <string name="err_busy_hash">Eine Hash-Prüfung der Apps läuft. Stoppe sie oder warte, bis sie fertig ist, und versuche es dann erneut.</string>
+    <string name="err_busy_upload">Ein Upload-Stapel läuft. Stoppe ihn oder warte, bis er fertig ist, und versuche es dann erneut.</string>
+    <string name="err_busy_scan">Ein anderer Scan läuft. Warte, bis er fertig ist, und versuche es dann erneut.</string>
+    <string name="err_busy_other">Ein anderer VirusTotal-Vorgang läuft. Versuche es gleich noch einmal.</string>
+    <string name="err_api_key">Dein API-Schlüssel fehlt oder ist ungültig.</string>
+    <string name="err_scan_failed">Scan fehlgeschlagen.</string>
+    <string name="err_read_file">Die ausgewählte Datei kann nicht gelesen werden.</string>
+    <string name="err_lookup_failed">Die Hash-Abfrage ist fehlgeschlagen.</string>
+    <string name="err_upload_declined">Upload abgebrochen. Die Datei ist auf deinem Gerät geblieben.</string>
+    <string name="err_system_app">VirusTotal hat keinen Bericht zu dieser System-App, und System-APKs werden nie hochgeladen. Sie gehören dem Gerätehersteller und können gerätespezifische Teile enthalten.</string>
+    <string name="err_no_connection_nothing">Keine Verbindung. Es wurde nichts hochgeladen.</string>
+    <string name="err_upload_not_started">Der Upload hat nicht begonnen.</string>
+    <string name="err_upload_not_started_nothing">Der Upload hat nicht begonnen. Es wurde nichts hochgeladen.</string>
+    <string name="err_tls_setup">Die sichere Verbindung konnte nicht aufgebaut werden.</string>
+    <string name="err_blocked_key">Die Anfrage wurde blockiert, um deinen API-Schlüssel zu schützen.</string>
+    <string name="err_connection_broke">Die Verbindung ist während des Uploads abgebrochen. Die Datei ist vielleicht angekommen, vielleicht nicht.</string>
+    <string name="err_upload_ended">Der Upload wurde unerwartet beendet. Die Datei ist vielleicht angekommen, vielleicht nicht.</string>
+    <string name="err_vt_rejected_file">VirusTotal hat die Datei abgelehnt (Code %1$d).</string>
+    <string name="err_vt_error_uncertain">VirusTotal hat mit einem Fehler geantwortet (Code %1$d). Die Datei ist vielleicht angekommen, vielleicht nicht.</string>
+    <string name="err_http_api">API-Fehler (Code %1$d)</string>
+    <string name="err_http_upload">Upload-Fehler (Code %1$d)</string>
+    <string name="err_http_upload_url">Keine Upload-Adresse erhalten (Code %1$d)</string>
+    <string name="err_http_submit_url">Die URL konnte nicht eingereicht werden (Code %1$d)</string>
+    <string name="err_with_nothing_uploaded">%1$s Es wurde nichts hochgeladen.</string>
+    <string name="err_net_no_host">Keine Internetverbindung, oder virustotal.com wurde nicht gefunden.</string>
+    <string name="err_net_timeout">Die Verbindung zu VirusTotal hat zu lange gedauert.</string>
+    <string name="err_net_connect">Keine Verbindung zu VirusTotal möglich.</string>
+    <string name="err_net_tls">Die sichere Verbindung zu VirusTotal konnte nicht überprüft werden.</string>
+    <string name="err_unexpected">Etwas ist schiefgelaufen.</string>
+    <string name="err_with_detail">%1$s\nDetails: %2$s</string>
+    <string name="res_vendors_detections">%1$s · %2$s</string>
+    <plurals name="res_vendors">
+        <item quantity="one">%1$d Sicherheitsanbieter</item>
+        <item quantity="other">%1$d Sicherheitsanbieter</item>
+    </plurals>
+    <plurals name="res_detections">
+        <item quantity="one">%1$d Erkennung</item>
+        <item quantity="other">%1$d Erkennungen</item>
+    </plurals>
+    <plurals name="reanalysis_still_running_body">
+        <item quantity="one">VirusTotal hat die Anfrage angenommen, aber das neue Ergebnis war nach %1$d Minute noch nicht fertig. Öffne diesen Bericht später erneut, um es zu sehen.</item>
+        <item quantity="other">VirusTotal hat die Anfrage angenommen, aber das neue Ergebnis war nach %1$d Minuten noch nicht fertig. Öffne diesen Bericht später erneut, um es zu sehen.</item>
+    </plurals>
+    <plurals name="reanalysis_err_rate_wait">
+        <item quantity="one">VirusTotal bittet Veto um eine Pause. Warte etwa %1$d Sekunde und versuche es dann erneut.</item>
+        <item quantity="other">VirusTotal bittet Veto um eine Pause. Warte etwa %1$d Sekunden und versuche es dann erneut.</item>
+    </plurals>
+    <string name="reanalysis_action">Bei VirusTotal neu analysieren</string>
+    <string name="reanalysis_in_progress">Analyse angefordert…</string>
+    <string name="reanalysis_other_running">Eine andere Neuanalyse läuft</string>
+    <string name="reanalysis_confirm_title">Neue Analyse anfordern?</string>
+    <string name="reanalysis_confirm_body_file">VirusTotal scannt diese Datei erneut mit seinen aktuellen Engines. Von deinem Gerät wird nichts hochgeladen: VirusTotal hat die Datei bereits. Das neue Ergebnis dauert meist einige Minuten. Anfrage und Abruf des Ergebnisses verbrauchen bis zu %1$d deiner täglichen Anfragen.</string>
+    <string name="reanalysis_confirm_body_url">VirusTotal ruft diese Adresse erneut auf und prüft sie mit seinen aktuellen Engines. Das neue Ergebnis dauert meist einige Minuten. Anfrage und Abruf des Ergebnisses verbrauchen bis zu %1$d deiner täglichen Anfragen.</string>
+    <string name="reanalysis_confirm">Analyse anfordern</string>
+    <string name="reanalysis_requesting_title">Anfrage wird gesendet…</string>
+    <string name="reanalysis_requesting_body">VirusTotal wird um eine neue Analyse gebeten.</string>
+    <string name="reanalysis_waiting_title">Analyse angefordert</string>
+    <string name="reanalysis_waiting_body">VirusTotal hat die Anfrage angenommen und analysiert das Element. Das ist noch nicht das neue Ergebnis: Der Bericht unten zeigt weiterhin die vorherige Analyse. Du kannst diese Ansicht verlassen; Veto prüft weiter und benachrichtigt dich.</string>
+    <string name="reanalysis_done_title">Neue Analyse abgeschlossen</string>
+    <string name="reanalysis_done_body">Der Bericht unten zeigt jetzt das Ergebnis der neuen Analyse.</string>
+    <string name="reanalysis_still_running_title">Analyse läuft noch</string>
+    <string name="reanalysis_failed_title">Neue Analyse nicht möglich</string>
+    <string name="reanalysis_check_failed_title">Ergebnis noch nicht abgerufen</string>
+    <string name="reanalysis_after_accept">VirusTotal hat die Anfrage angenommen, aber Veto konnte das Ergebnis nicht abrufen: %1$s Öffne diesen Bericht später erneut, um die neue Analyse zu sehen.</string>
+    <string name="reanalysis_retry">Erneut versuchen</string>
+    <string name="reanalysis_err_no_key">Füge zuerst deinen VirusTotal-API-Schlüssel in den Einstellungen hinzu. Gespeicherte Berichte lassen sich ohne Schlüssel ansehen, eine neue Analyse braucht aber einen.</string>
+    <string name="reanalysis_err_budget">Vetos tägliches Anfragebudget ist aufgebraucht, daher wurde nichts gesendet. Versuche es nach Mitternacht (UTC) erneut.</string>
+    <string name="reanalysis_err_rate">VirusTotal bittet Veto um eine Pause. Warte eine Minute und versuche es dann erneut.</string>
+    <string name="reanalysis_err_auth">VirusTotal hat die Anfrage für diesen API-Schlüssel abgelehnt (Code %1$d). Prüfe den Schlüssel in den Einstellungen.</string>
+    <string name="reanalysis_err_not_found">VirusTotal hat dieses Element nicht mehr, daher kann es nicht neu analysiert werden. Scanne die Datei oder den Link erneut, um sie einzureichen.</string>
+    <string name="reanalysis_err_unsupported">VirusTotal nimmt für dieses Element keine neue Analyse an (Code %1$d).</string>
+    <string name="reanalysis_err_server">VirusTotal hat mit einem Fehler geantwortet (Code %1$d). Versuche es später erneut.</string>
+    <string name="reanalysis_notif_title">Neue Analyse bereit</string>
+    <string name="reanalysis_notif_text">%1$s: %2$s. Öffne Veto, um den Bericht zu sehen.</string>
+    <string name="url_paste_empty">In der Zwischenablage ist kein Text zum Einfügen.</string>
+    <string name="share_confirm_title">Diesen Link mit VirusTotal prüfen?</string>
+    <string name="share_confirm_body">Eine andere App hat diese Adresse mit Veto geteilt. Wenn du fortfährst, sendet Veto sie zur Prüfung an VirusTotal. VirusTotal speichert eingereichte URLs und kann sie nach seinen eigenen Bedingungen mit seiner Community und seinen Sicherheitspartnern teilen. Wenn du abbrichst, wird nichts gesendet.</string>
+    <string name="share_confirm_no_key">Füge zuerst deinen VirusTotal-API-Schlüssel in den Einstellungen hinzu.</string>
+    <string name="share_confirm_check">Mit VirusTotal prüfen</string>
+</resources>

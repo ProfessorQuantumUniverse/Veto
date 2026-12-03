@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Veto works with a touchscreen, a TV remote or a keyboard. Without this line Google Play would hide
+         the app from televisions, which have no touchscreen. Phones and tablets are not affected. -->
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="false" />
+
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -12,6 +21,7 @@
     <application
         android:name=".VTExpressApplication"
         android:allowBackup="true"
+        android:banner="@drawable/tv_banner"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:usesCleartextTraffic="false"
@@ -28,6 +38,11 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Entry in the Android TV / Google TV launcher. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
 
             <intent-filter>
@@ -46,6 +61,11 @@
              wenn der Nutzer den Lauf selbst ausgelöst hat. -->
         <service
             android:name=".scan.AppCheckService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+        <!-- Hält den Upload-Stapel am Leben. Startet nur, nachdem der Nutzer den Stapel bestätigt hat. -->
+        <service
+            android:name=".scan.UploadService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
     </application>

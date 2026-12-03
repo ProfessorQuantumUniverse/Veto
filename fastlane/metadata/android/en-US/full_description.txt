@@ -14,6 +14,17 @@ Every section carries a short, plain language help note that explains what it me
 MADE FOR EVERYDAY USE
 Aggregated results from more than 70 engines. Uploads and analysis show real progress, and scans keep running in the background, so you can leave the app and get a notification the moment the result is ready. Save any report to open it again later, even offline. If you reach the free VirusTotal rate limit, Veto tells you clearly.
 
+CHECK ALL YOUR APPS
+Check every installed app in one run. Veto sends only the SHA-256 of each APK and asks whether VirusTotal knows it; no file is uploaded. A daily request budget keeps the run within the free API limits, and the run continues in a notification if you leave the app. Apps that VirusTotal does not know can be uploaded afterwards, only with your explicit consent per app.
+
+FRESH RESULTS ON DEMAND
+Ask VirusTotal to analyze a file or link again with its current engines, straight from the report. Veto shows when the request was accepted and when the new result is ready, and tells you why if it cannot be done.
+
+PHONES, TABLETS AND TV
+The layout adapts to tablets and large windows, and Veto works with a TV remote on Android TV. Result notifications also appear on a paired Wear OS watch.
+
+AVAILABLE IN ENGLISH, TURKISH AND GERMAN
+
 OPEN SOURCE
 The full source code is available, so anyone can inspect, build, and contribute.
 

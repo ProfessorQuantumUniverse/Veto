@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 import kotlin.math.ln
 import kotlin.math.pow
@@ -16,17 +17,18 @@ fun formatFileSize(bytes: Long?): String {
     val units = arrayOf("B", "KB", "MB", "GB", "TB")
     val digitGroups = (ln(bytes.toDouble()) / ln(1024.0)).toInt().coerceIn(0, units.size - 1)
     val value = bytes / 1024.0.pow(digitGroups.toDouble())
-    return String.format(Locale.GERMANY, "%.1f %s", value, units[digitGroups])
+    return String.format(Locale.getDefault(), "%.1f %s", value, units[digitGroups])
 }
-
-private val dateFormatter: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("dd.MM.yyyy · HH:mm", Locale.GERMANY)
 
 /** Formatiert einen Unix-Timestamp (Sekunden) als lesbares Datum. */
 fun formatEpochSeconds(seconds: Long?): String {
     if (seconds == null || seconds <= 0) return "–"
     return try {
-        Instant.ofEpochSecond(seconds).atZone(ZoneId.systemDefault()).format(dateFormatter)
+        // In der Sprache und dem Datumsformat des Geräts, nicht fest auf Deutsch.
+        Instant.ofEpochSecond(seconds).atZone(ZoneId.systemDefault()).format(
+            DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+                .withLocale(Locale.getDefault())
+        )
     } catch (e: Exception) {
         "–"
     }

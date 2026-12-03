@@ -1,6 +1,9 @@
 // ui/results/ResultsScreen.kt
 package com.quantum_prof.vtscansuite.ui.results
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.quantum_prof.vtscansuite.R
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -131,55 +134,21 @@ private enum class Verdict { MALICIOUS, SUSPICIOUS, SAFE, UNKNOWN }
 
 /** Laienverständliche Erklärungen je Abschnitt – erklären auch die einzelnen Unterpunkte. */
 private object Help {
-    const val DETECTION = "How VirusTotal's security engines judged this item.\n" +
-        "• Malicious — the engine believes it is harmful.\n" +
-        "• Suspicious — the engine is unsure but sees warning signs.\n" +
-        "• Harmless — the engine explicitly considers it safe.\n" +
-        "• Undetected — the engine scanned it and found nothing.\n" +
-        "• Unsupported / Timeout / Failure — the engine could not analyse it."
-    const val THREAT = "VirusTotal's aggregated guess at what this threat is, based on the labels many engines assigned.\n" +
-        "• Suggested label — the single most likely name.\n" +
-        "• Categories — the type of threat (trojan, adware, …).\n" +
-        "• Family names — specific malware families and how many engines named each."
-    const val FILE_IDENTITY = "What this file actually is.\n" +
-        "• Name / Other names — filenames it has been seen under.\n" +
-        "• Type & Extension — the detected file format.\n" +
-        "• Size — the file size.\n" +
-        "• Magic — a signature describing the format from its first bytes.\n" +
-        "• TrID — a probability guess of the file type from its content."
-    const val URL = "Details about the scanned link.\n" +
-        "• URL / Final URL — the address you scanned and where it ends up after redirects.\n" +
-        "• Page title & HTTP status — what the server returned.\n" +
-        "• Categories — topic labels vendors assign to the site.\n" +
-        "• Threat names — threats associated with the URL, if any."
-    const val HASHES = "Cryptographic fingerprints of the file — unique IDs you can use to look it up elsewhere or to prove two files are identical. Tap any value to copy it.\n" +
-        "• SHA-256 / SHA-1 / MD5 — standard content hashes (SHA-256 is the strongest).\n" +
-        "• SSDEEP / TLSH — \"fuzzy\" hashes that also match near-identical files.\n" +
-        "• VHASH / Authentihash / Permhash — VirusTotal and signature/permission-based fingerprints."
-    const val HISTORY = "How long VirusTotal has known this item and what the community thinks.\n" +
-        "• First seen / Last submitted / Last analysis — key dates.\n" +
-        "• Times submitted / Unique sources — how often and by how many different submitters.\n" +
-        "• Reputation — a score (negative = bad, positive = trusted).\n" +
-        "• Community votes — harmless vs. malicious votes from VirusTotal users."
-    const val ANDROID = "Static analysis of the Android app via Androguard (without running it).\n" +
-        "• Package / Main activity — the app's ID and entry screen.\n" +
-        "• Version code — the app's internal build number.\n" +
-        "• Min / Target SDK — the Android versions it supports and targets."
-    const val PERMISSIONS = "Android permissions the app requests. Highlighted entries are sensitive — they can access SMS, calls, contacts, location, camera, microphone or storage. Many dangerous permissions on an unknown app is a red flag."
-    const val SANDBOX = "Verdicts from automated sandboxes that actually ran the file in an isolated environment to watch its behaviour.\n" +
-        "• Sandbox name — which analysis system produced the verdict.\n" +
-        "• Category — its overall judgement (e.g. malicious).\n" +
-        "• Malware names / classification — threats the sandbox observed at runtime."
-    const val YARA = "Community-contributed YARA rules that matched this file. Each rule is a pattern describing known malware or noteworthy traits.\n" +
-        "• Rule name & description — what the rule looks for.\n" +
-        "• Ruleset & author — where the rule comes from."
-    const val SIGNATURE = "Digital code-signing details: who signed the file and whether the signature is valid. A trusted, valid signature makes tampering less likely."
-    const val PE = "Internal structure of a Windows executable (PE format): its sections, imported libraries and header fields. Unusual imports or packed sections can hint at malicious behaviour."
-    const val EXIF = "Metadata embedded in the file by the tool that created it — for example author, software, camera model and timestamps."
-    const val ENGINES = "The individual verdict from each security vendor.\n" +
-        "• Detections — engines that flagged this item as malicious or suspicious (with the threat name they used).\n" +
-        "• The rest reported no threat, or could not scan this file type."
-    const val ADDITIONAL = "Every other field VirusTotal returned for this item that doesn't have a dedicated section above — shown exactly as the API delivered it, so nothing is hidden (e.g. packers, Sigma/IDS results, format-specific metadata, capabilities…)."
+    val DETECTION = R.string.help_detection
+    val THREAT = R.string.help_threat
+    val FILE_IDENTITY = R.string.help_file_identity
+    val URL = R.string.help_url
+    val HASHES = R.string.help_hashes
+    val HISTORY = R.string.help_history
+    val ANDROID = R.string.help_android
+    val PERMISSIONS = R.string.help_permissions
+    val SANDBOX = R.string.help_sandbox
+    val YARA = R.string.help_yara
+    val SIGNATURE = R.string.help_signature
+    val PE = R.string.help_pe
+    val EXIF = R.string.help_exif
+    val ENGINES = R.string.help_engines
+    val ADDITIONAL = R.string.help_additional
 }
 
 /**
@@ -215,27 +184,27 @@ private data class VerdictStyle(
 private fun verdictStyleFor(verdict: Verdict, e: ExpressiveColors): VerdictStyle = when (verdict) {
     Verdict.MALICIOUS -> VerdictStyle(
         color = e.danger, container = e.dangerContainer, onContainer = e.onDangerContainer,
-        icon = Icons.Default.GppBad, title = "Threat detected",
-        subtitle = "Multiple engines flag this as malicious."
+        icon = Icons.Default.GppBad, title = stringResource(R.string.verdict_threat),
+        subtitle = stringResource(R.string.verdict_threat_sub)
     )
     Verdict.SUSPICIOUS -> VerdictStyle(
         color = e.warning, container = e.warningContainer, onContainer = e.onWarningContainer,
-        icon = Icons.Default.GppMaybe, title = "Suspicious",
-        subtitle = "Some engines report suspicious behaviour."
+        icon = Icons.Default.GppMaybe, title = stringResource(R.string.cat_suspicious),
+        subtitle = stringResource(R.string.verdict_suspicious_sub)
     )
     Verdict.SAFE -> VerdictStyle(
         color = e.safe, container = e.safeContainer, onContainer = e.onSafeContainer,
         // Bewusst nicht "Clean": null Treffer heißt, dass keine Engine etwas gemeldet hat –
         // nicht, dass die Datei geprüft und für sicher erklärt wurde.
-        icon = Icons.Default.GppGood, title = "No detections",
-        subtitle = "No engine reported a threat."
+        icon = Icons.Default.GppGood, title = stringResource(R.string.dash_no_detections),
+        subtitle = stringResource(R.string.verdict_none_sub)
     )
     Verdict.UNKNOWN -> VerdictStyle(
         color = MaterialTheme.colorScheme.primary,
         container = MaterialTheme.colorScheme.surfaceContainerHighest,
         onContainer = MaterialTheme.colorScheme.onSurface,
-        icon = Icons.Default.Shield, title = "No verdict",
-        subtitle = "No analysis results are available yet for this item."
+        icon = Icons.Default.Shield, title = stringResource(R.string.verdict_unknown),
+        subtitle = stringResource(R.string.verdict_unknown_sub)
     )
 }
 
@@ -246,7 +215,9 @@ fun ResultsScreen(
     isSaved: Boolean,
     onToggleSave: () -> Unit,
     onBackClick: () -> Unit,
-    showHelp: Boolean = true
+    showHelp: Boolean = true,
+    /** Erneute Analyse bei VirusTotal; null blendet sie aus. */
+    reanalysis: ReanalysisUi? = null
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -299,13 +270,13 @@ fun ResultsScreen(
     androidx.compose.material3.Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Analysis report", fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.res_title), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = {
                         triggerHaptic(view, HapticType.CLICK)
                         onBackClick()
                     }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 },
                 actions = {
@@ -315,7 +286,7 @@ fun ResultsScreen(
                     }) {
                         Icon(
                             imageVector = if (isSaved) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                            contentDescription = if (isSaved) "Remove from saved" else "Save scan",
+                            contentDescription = if (isSaved) stringResource(R.string.res_unsave) else stringResource(R.string.res_save),
                             tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -323,7 +294,7 @@ fun ResultsScreen(
                         triggerHaptic(view, HapticType.CLICK)
                         shareReport(context, report, verdict)
                     }) {
-                        Icon(Icons.Default.Share, contentDescription = "Share")
+                        Icon(Icons.Default.Share, contentDescription = stringResource(R.string.res_share))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -332,6 +303,7 @@ fun ResultsScreen(
             )
         }
     ) { innerPadding ->
+        val enginesAnalyzedText = pluralStringResource(R.plurals.res_engines_analyzed, stats.total, stats.total)
         CompositionLocalProvider(LocalShowHelp provides showHelp) {
         LazyColumn(
             modifier = Modifier
@@ -343,7 +315,7 @@ fun ResultsScreen(
                 item { ReportModeToggle(detailed = detailed, onChange = { detailed = it }) }
 
                 val heroTagline = attr.popularThreatClassification?.suggestedThreatLabel
-                    ?: if (stats.total > 0) "${stats.total} engines analyzed" else null
+                    ?: if (stats.total > 0) enginesAnalyzedText else null
                 item { VerdictHero(verdict, style, stats.malicious, stats.suspicious, stats.total, heroTagline) }
 
                 item { DetectionBreakdownCard(stats, e) }
@@ -381,7 +353,7 @@ fun ResultsScreen(
 
                     attr.signatureInfo?.let { sig ->
                         item {
-                            SectionCard(title = "Signature info", icon = Icons.Default.Verified, accent = MaterialTheme.colorScheme.tertiary, help = Help.SIGNATURE) {
+                            SectionCard(title = stringResource(R.string.res_signature), icon = Icons.Default.Verified, accent = MaterialTheme.colorScheme.tertiary, help = stringResource(Help.SIGNATURE)) {
                                 JsonDetailList(sig)
                             }
                         }
@@ -389,7 +361,7 @@ fun ResultsScreen(
 
                     attr.peInfo?.let { pe ->
                         item {
-                            ExpandableCard(title = "PE file structure", icon = Icons.Default.Code, accent = MaterialTheme.colorScheme.secondary, help = Help.PE) {
+                            ExpandableCard(title = stringResource(R.string.res_pe), icon = Icons.Default.Code, accent = MaterialTheme.colorScheme.secondary, help = stringResource(Help.PE)) {
                                 JsonDetailList(pe)
                             }
                         }
@@ -397,7 +369,7 @@ fun ResultsScreen(
 
                     attr.exiftool?.let { ex ->
                         item {
-                            ExpandableCard(title = "ExifTool metadata", icon = Icons.Default.Description, accent = MaterialTheme.colorScheme.secondary, help = Help.EXIF) {
+                            ExpandableCard(title = stringResource(R.string.res_exif), icon = Icons.Default.Description, accent = MaterialTheme.colorScheme.secondary, help = stringResource(Help.EXIF)) {
                                 JsonDetailList(ex)
                             }
                         }
@@ -407,11 +379,11 @@ fun ResultsScreen(
                     if (extraAttributes.isNotEmpty()) {
                         item {
                             ExpandableCard(
-                                title = "Additional data",
+                                title = stringResource(R.string.res_additional),
                                 icon = Icons.Default.DataObject,
                                 accent = MaterialTheme.colorScheme.secondary,
                                 badge = "${extraAttributes.size}",
-                                help = Help.ADDITIONAL
+                                help = stringResource(Help.ADDITIONAL)
                             ) {
                                 JsonDetailList(extraAttributes)
                             }
@@ -436,9 +408,15 @@ fun ResultsScreen(
                     }
                 }
 
+                if (reanalysis != null && supportsReanalysis(report)) {
+                    item(key = "reanalysis") {
+                        ReanalysisSection(report, reanalysis, modifier = Modifier.padding(top = 8.dp))
+                    }
+                }
+
                 item {
                     GradientButton(
-                        text = "View full report on VirusTotal",
+                        text = stringResource(R.string.res_view_on_vt),
                         icon = Icons.AutoMirrored.Filled.OpenInNew,
                         onClick = { openVtReport(context, report) },
                         modifier = Modifier
@@ -468,7 +446,7 @@ private fun ReportModeToggle(detailed: Boolean, onChange: (Boolean) -> Unit) {
                 onChange(false)
             },
             shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-        ) { Text("Quick") }
+        ) { Text(stringResource(R.string.res_mode_quick)) }
         SegmentedButton(
             selected = detailed,
             onClick = {
@@ -476,7 +454,7 @@ private fun ReportModeToggle(detailed: Boolean, onChange: (Boolean) -> Unit) {
                 onChange(true)
             },
             shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
-        ) { Text("Detailed") }
+        ) { Text(stringResource(R.string.res_mode_detailed)) }
     }
 }
 
@@ -652,23 +630,23 @@ private fun DetectionBreakdownCard(
     e: ExpressiveColors
 ) {
     SectionCard(
-        title = "Detection overview",
-        subtitle = "${stats.total} engines weighed in",
+        title = stringResource(R.string.res_detection_overview),
+        subtitle = pluralStringResource(R.plurals.res_engines_weighed, stats.total, stats.total),
         icon = Icons.Default.Insights,
         accent = MaterialTheme.colorScheme.primary,
-        help = Help.DETECTION
+        help = stringResource(Help.DETECTION)
     ) {
         val total = stats.total
-        StatBar("Malicious", stats.malicious, total, e.danger)
-        StatBar("Suspicious", stats.suspicious, total, e.warning)
-        StatBar("Harmless", stats.harmless, total, e.safe)
-        StatBar("Undetected", stats.undetected, total, MaterialTheme.colorScheme.outline)
+        StatBar(stringResource(R.string.cat_malicious), stats.malicious, total, e.danger)
+        StatBar(stringResource(R.string.cat_suspicious), stats.suspicious, total, e.warning)
+        StatBar(stringResource(R.string.cat_harmless), stats.harmless, total, e.safe)
+        StatBar(stringResource(R.string.cat_undetected), stats.undetected, total, MaterialTheme.colorScheme.outline)
         if (stats.typeUnsupported > 0 || stats.timeout > 0 || stats.failure > 0 || stats.confirmedTimeout > 0) {
             Spacer(Modifier.height(2.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (stats.typeUnsupported > 0) MiniStat("Unsupported", stats.typeUnsupported)
-                if (stats.timeout + stats.confirmedTimeout > 0) MiniStat("Timeout", stats.timeout + stats.confirmedTimeout)
-                if (stats.failure > 0) MiniStat("Failure", stats.failure)
+                if (stats.typeUnsupported > 0) MiniStat(stringResource(R.string.cat_unsupported), stats.typeUnsupported)
+                if (stats.timeout + stats.confirmedTimeout > 0) MiniStat(stringResource(R.string.cat_timeout), stats.timeout + stats.confirmedTimeout)
+                if (stats.failure > 0) MiniStat(stringResource(R.string.cat_failure), stats.failure)
             }
         }
     }
@@ -699,10 +677,10 @@ private fun ThreatClassificationCard(
     threat: com.quantum_prof.vtscansuite.data.model.PopularThreatClassification
 ) {
     SectionCard(
-        title = "Threat classification",
+        title = stringResource(R.string.res_threat_classification),
         icon = Icons.Default.BugReport,
         accent = MaterialTheme.expressive.danger,
-        help = Help.THREAT
+        help = stringResource(Help.THREAT)
     ) {
         threat.suggestedThreatLabel?.let { label ->
             Surface(
@@ -717,7 +695,7 @@ private fun ThreatClassificationCard(
                 ) {
                     Icon(Icons.Default.Gavel, contentDescription = null, tint = MaterialTheme.expressive.onDangerContainer)
                     Column {
-                        Text("Suggested label", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.expressive.onDangerContainer.copy(alpha = 0.8f))
+                        Text(stringResource(R.string.res_suggested_label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.expressive.onDangerContainer.copy(alpha = 0.8f))
                         Text(
                             label,
                             style = MaterialTheme.typography.titleMedium,
@@ -730,7 +708,7 @@ private fun ThreatClassificationCard(
             }
         }
         if (threat.popularThreatCategory.isNotEmpty()) {
-            Text("Categories", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.res_categories), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             TagFlow(
                 tags = threat.popularThreatCategory.map { "${it.value} (${it.count})" },
                 container = MaterialTheme.expressive.dangerContainer,
@@ -738,7 +716,7 @@ private fun ThreatClassificationCard(
             )
         }
         if (threat.popularThreatName.isNotEmpty()) {
-            Text("Family names", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.res_family_names), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             TagFlow(
                 tags = threat.popularThreatName.map { "${it.value} (${it.count})" },
                 container = MaterialTheme.colorScheme.secondaryContainer,
@@ -754,15 +732,15 @@ private fun ThreatClassificationCard(
 @Composable
 private fun FileIdentityCard(attr: ReportAttributes) {
     SectionCard(
-        title = "File identity",
+        title = stringResource(R.string.res_file_identity),
         icon = Icons.Default.Description,
         accent = MaterialTheme.colorScheme.secondary,
-        help = Help.FILE_IDENTITY
+        help = stringResource(Help.FILE_IDENTITY)
     ) {
-        attr.meaningfulName?.let { KeyValueRow("Name", it) }
-        attr.typeDescription?.let { KeyValueRow("Type", it) }
-        attr.typeExtension?.let { KeyValueRow("Extension", ".$it") }
-        KeyValueRow("Size", formatFileSize(attr.size))
+        attr.meaningfulName?.let { KeyValueRow(stringResource(R.string.res_name), it) }
+        attr.typeDescription?.let { KeyValueRow(stringResource(R.string.detail_type), it) }
+        attr.typeExtension?.let { KeyValueRow(stringResource(R.string.res_extension), ".$it") }
+        KeyValueRow(stringResource(R.string.res_size), formatFileSize(attr.size))
         attr.magic?.let { KeyValueRow("Magic", it) }
 
         if (attr.typeTags.isNotEmpty()) {
@@ -770,7 +748,7 @@ private fun FileIdentityCard(attr: ReportAttributes) {
             TagFlow(attr.typeTags)
         }
         if (attr.tags.isNotEmpty()) {
-            Text("Tags", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.res_tags), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             TagFlow(
                 attr.tags,
                 container = MaterialTheme.colorScheme.tertiaryContainer,
@@ -779,14 +757,14 @@ private fun FileIdentityCard(attr: ReportAttributes) {
         }
         if (attr.trid.isNotEmpty()) {
             Spacer(Modifier.height(2.dp))
-            Text("TrID analysis", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.res_trid), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             attr.trid.take(5).forEach { trid ->
                 StatBar(trid.fileType, trid.probability.toInt(), 100, MaterialTheme.colorScheme.secondary)
             }
         }
         if (attr.names.size > 1) {
             Spacer(Modifier.height(2.dp))
-            Text("Other known names (${attr.names.size})", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.res_other_names, attr.names.size), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             attr.names.take(8).forEach { name ->
                 Text("• $name", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -800,20 +778,20 @@ private fun FileIdentityCard(attr: ReportAttributes) {
 @Composable
 private fun UrlInfoCard(attr: ReportAttributes, detailed: Boolean) {
     SectionCard(
-        title = "URL details",
+        title = stringResource(R.string.res_url_details),
         icon = Icons.Default.Link,
         accent = MaterialTheme.colorScheme.primary,
-        help = Help.URL
+        help = stringResource(Help.URL)
     ) {
         attr.url?.let { CopyableField("URL", it) }
-        attr.finalUrl?.takeIf { it != attr.url }?.let { CopyableField("Final URL", it) }
-        attr.title?.let { KeyValueRow("Page title", it) }
-        attr.lastHttpResponseCode?.let { KeyValueRow("HTTP status", "$it") }
-        attr.lastHttpResponseContentLength?.let { KeyValueRow("Content length", formatFileSize(it)) }
+        attr.finalUrl?.takeIf { it != attr.url }?.let { CopyableField(stringResource(R.string.res_final_url), it) }
+        attr.title?.let { KeyValueRow(stringResource(R.string.res_page_title), it) }
+        attr.lastHttpResponseCode?.let { KeyValueRow(stringResource(R.string.res_http_status), "$it") }
+        attr.lastHttpResponseContentLength?.let { KeyValueRow(stringResource(R.string.res_content_length), formatFileSize(it)) }
 
         val categories = remember(attr.categories) { attr.categories.values.distinct() }
         if (categories.isNotEmpty()) {
-            Text("Categories", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.res_categories), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             TagFlow(
                 tags = categories,
                 container = MaterialTheme.colorScheme.secondaryContainer,
@@ -821,7 +799,7 @@ private fun UrlInfoCard(attr: ReportAttributes, detailed: Boolean) {
             )
         }
         if (attr.threatNames.isNotEmpty()) {
-            Text("Threat names", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.res_threat_names), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             TagFlow(
                 tags = attr.threatNames,
                 container = MaterialTheme.expressive.dangerContainer,
@@ -833,7 +811,7 @@ private fun UrlInfoCard(attr: ReportAttributes, detailed: Boolean) {
     if (detailed && attr.redirectionChain.isNotEmpty()) {
         Spacer(Modifier.height(16.dp))
         ExpandableCard(
-            title = "Redirection chain",
+            title = stringResource(R.string.res_redirection),
             icon = Icons.AutoMirrored.Filled.AltRoute,
             accent = MaterialTheme.colorScheme.secondary,
             badge = "${attr.redirectionChain.size}"
@@ -846,7 +824,7 @@ private fun UrlInfoCard(attr: ReportAttributes, detailed: Boolean) {
     if (detailed && attr.outgoingLinks.isNotEmpty()) {
         Spacer(Modifier.height(16.dp))
         ExpandableCard(
-            title = "Outgoing links",
+            title = stringResource(R.string.res_outgoing),
             icon = Icons.Default.Language,
             accent = MaterialTheme.colorScheme.secondary,
             badge = "${attr.outgoingLinks.size}"
@@ -864,11 +842,11 @@ private fun UrlInfoCard(attr: ReportAttributes, detailed: Boolean) {
 @Composable
 private fun HashesCard(attr: ReportAttributes, fallbackSha256: String) {
     SectionCard(
-        title = "Hashes & signatures",
-        subtitle = "Tap any value to copy",
+        title = stringResource(R.string.res_hashes),
+        subtitle = stringResource(R.string.res_tap_copy),
         icon = Icons.Default.Fingerprint,
         accent = MaterialTheme.colorScheme.primary,
-        help = Help.HASHES
+        help = stringResource(Help.HASHES)
     ) {
         CopyableField("SHA-256", attr.sha256 ?: fallbackSha256)
         attr.sha1?.let { CopyableField("SHA-1", it) }
@@ -887,28 +865,28 @@ private fun HashesCard(attr: ReportAttributes, fallbackSha256: String) {
 @Composable
 private fun HistoryReputationCard(attr: ReportAttributes, e: ExpressiveColors) {
     SectionCard(
-        title = "History & community",
+        title = stringResource(R.string.res_history),
         icon = Icons.Default.CalendarMonth,
         accent = MaterialTheme.colorScheme.tertiary,
-        help = Help.HISTORY
+        help = stringResource(Help.HISTORY)
     ) {
-        attr.firstSubmissionDate?.let { KeyValueRow("First seen", formatEpochSeconds(it)) }
-        attr.lastSubmissionDate?.let { KeyValueRow("Last submitted", formatEpochSeconds(it)) }
-        attr.lastAnalysisDate?.let { KeyValueRow("Last analysis", formatEpochSeconds(it)) }
-        attr.creationDate?.let { KeyValueRow("Creation date", formatEpochSeconds(it)) }
-        attr.timesSubmitted?.let { KeyValueRow("Times submitted", "$it×") }
-        attr.uniqueSources?.let { KeyValueRow("Unique sources", "$it") }
+        attr.firstSubmissionDate?.let { KeyValueRow(stringResource(R.string.res_first_seen), formatEpochSeconds(it)) }
+        attr.lastSubmissionDate?.let { KeyValueRow(stringResource(R.string.res_last_submitted), formatEpochSeconds(it)) }
+        attr.lastAnalysisDate?.let { KeyValueRow(stringResource(R.string.res_last_analysis), formatEpochSeconds(it)) }
+        attr.creationDate?.let { KeyValueRow(stringResource(R.string.res_creation_date), formatEpochSeconds(it)) }
+        attr.timesSubmitted?.let { KeyValueRow(stringResource(R.string.res_times_submitted), "$it×") }
+        attr.uniqueSources?.let { KeyValueRow(stringResource(R.string.res_unique_sources), "$it") }
         attr.reputation?.let {
             val repColor = if (it < 0) e.danger else if (it > 0) e.safe else MaterialTheme.colorScheme.onSurface
-            KeyValueRow("Reputation", "$it", repColor)
+            KeyValueRow(stringResource(R.string.res_reputation), "$it", repColor)
         }
 
         attr.totalVotes?.let { votes ->
             Spacer(Modifier.height(4.dp))
-            Text("Community votes", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.res_community_votes), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                VoteChip(Icons.Default.ThumbUp, votes.harmless, "Harmless", e.safe, e.safeContainer, e.onSafeContainer)
-                VoteChip(Icons.Default.ThumbDown, votes.malicious, "Malicious", e.danger, e.dangerContainer, e.onDangerContainer)
+                VoteChip(Icons.Default.ThumbUp, votes.harmless, stringResource(R.string.cat_harmless), e.safe, e.safeContainer, e.onSafeContainer)
+                VoteChip(Icons.Default.ThumbDown, votes.malicious, stringResource(R.string.cat_malicious), e.danger, e.dangerContainer, e.onDangerContainer)
             }
         }
     }
@@ -936,28 +914,28 @@ private fun VoteChip(icon: ImageVector, count: Int, label: String, accent: Color
 private fun AndroidCard(ag: AndroguardInfo) {
     val permissionKeys = remember(ag) { ag.permissions?.keys?.sorted() ?: emptyList() }
     SectionCard(
-        title = "Android app analysis",
+        title = stringResource(R.string.res_android_analysis),
         subtitle = "Androguard",
         icon = Icons.Default.Android,
         accent = MaterialTheme.colorScheme.primary,
-        help = Help.ANDROID
+        help = stringResource(Help.ANDROID)
     ) {
-        ag.packageName?.let { KeyValueRow("Package", it) }
-        ag.mainActivity?.let { KeyValueRow("Main activity", it) }
-        ag.internalVersionCode.asDisplayString()?.let { KeyValueRow("Version code", it) }
-        ag.minSdkVersion.asDisplayString()?.let { KeyValueRow("Min SDK", it) }
-        ag.targetSdkVersion.asDisplayString()?.let { KeyValueRow("Target SDK", it) }
+        ag.packageName?.let { KeyValueRow(stringResource(R.string.detail_package), it) }
+        ag.mainActivity?.let { KeyValueRow(stringResource(R.string.res_main_activity), it) }
+        ag.internalVersionCode.asDisplayString()?.let { KeyValueRow(stringResource(R.string.res_version_code), it) }
+        ag.minSdkVersion.asDisplayString()?.let { KeyValueRow(stringResource(R.string.res_min_sdk), it) }
+        ag.targetSdkVersion.asDisplayString()?.let { KeyValueRow(stringResource(R.string.res_target_sdk), it) }
     }
 
     Spacer(Modifier.height(16.dp))
 
     if (permissionKeys.isNotEmpty()) {
         ExpandableCard(
-            title = "Permissions",
+            title = stringResource(R.string.res_permissions),
             icon = Icons.Default.Key,
             accent = MaterialTheme.expressive.warning,
             badge = "${permissionKeys.size}",
-            help = Help.PERMISSIONS
+            help = stringResource(Help.PERMISSIONS)
         ) {
             permissionKeys.forEach { perm ->
                 PermissionRow(perm)
@@ -966,14 +944,14 @@ private fun AndroidCard(ag: AndroguardInfo) {
         Spacer(Modifier.height(16.dp))
     }
 
-    AppComponentSection("Activities", Icons.Default.Apps, ag.activities)
-    AppComponentSection("Services", Icons.Default.Science, ag.services)
-    AppComponentSection("Receivers", Icons.Default.Policy, ag.receivers)
-    AppComponentSection("Providers", Icons.AutoMirrored.Filled.Article, ag.providers)
-    if (ag.libraries.isNotEmpty()) AppComponentSection("Libraries", Icons.Default.Code, ag.libraries)
+    AppComponentSection(stringResource(R.string.res_activities), Icons.Default.Apps, ag.activities)
+    AppComponentSection(stringResource(R.string.res_services), Icons.Default.Science, ag.services)
+    AppComponentSection(stringResource(R.string.res_receivers), Icons.Default.Policy, ag.receivers)
+    AppComponentSection(stringResource(R.string.res_providers), Icons.AutoMirrored.Filled.Article, ag.providers)
+    if (ag.libraries.isNotEmpty()) AppComponentSection(stringResource(R.string.res_libraries), Icons.Default.Code, ag.libraries)
 
     ag.certificate?.let { cert ->
-        ExpandableCard(title = "Certificate", icon = Icons.Default.Verified, accent = MaterialTheme.colorScheme.tertiary) {
+        ExpandableCard(title = stringResource(R.string.res_certificate), icon = Icons.Default.Verified, accent = MaterialTheme.colorScheme.tertiary) {
             JsonDetailList(cert)
         }
     }
@@ -1016,10 +994,10 @@ private fun AppComponentSection(title: String, icon: ImageVector, items: List<St
 @Composable
 private fun SandboxCard(attr: ReportAttributes) {
     SectionCard(
-        title = "Sandbox verdicts",
+        title = stringResource(R.string.res_sandbox_verdicts),
         icon = Icons.Default.Science,
         accent = MaterialTheme.colorScheme.secondary,
-        help = Help.SANDBOX
+        help = stringResource(Help.SANDBOX)
     ) {
         attr.sandboxVerdicts.forEach { (_, v) ->
             val malicious = v.category?.contains("malicious", true) == true
@@ -1036,7 +1014,7 @@ private fun SandboxCard(attr: ReportAttributes) {
                             tint = if (malicious) MaterialTheme.expressive.danger else MaterialTheme.expressive.safe,
                             modifier = Modifier.size(18.dp)
                         )
-                        Text(v.sandboxName ?: "Sandbox", fontWeight = FontWeight.Bold)
+                        Text(v.sandboxName ?: stringResource(R.string.res_sandbox), fontWeight = FontWeight.Bold)
                         v.category?.let {
                             Pill(it, MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -1045,7 +1023,7 @@ private fun SandboxCard(attr: ReportAttributes) {
                         Text(v.malwareNames.joinToString(", "), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
                     }
                     if (v.malwareClassification.isNotEmpty()) {
-                        Text("Classification: ${v.malwareClassification.joinToString(", ")}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.res_classification, v.malwareClassification.joinToString(", ")), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -1059,11 +1037,11 @@ private fun SandboxCard(attr: ReportAttributes) {
 @Composable
 private fun YaraCard(attr: ReportAttributes) {
     SectionCard(
-        title = "Crowdsourced YARA",
-        subtitle = "${attr.crowdsourcedYaraResults.size} rules matched",
+        title = stringResource(R.string.res_yara),
+        subtitle = pluralStringResource(R.plurals.res_rules_matched, attr.crowdsourcedYaraResults.size, attr.crowdsourcedYaraResults.size),
         icon = Icons.Default.Security,
         accent = MaterialTheme.expressive.warning,
-        help = Help.YARA
+        help = stringResource(Help.YARA)
     ) {
         attr.crowdsourcedYaraResults.forEach { yara ->
             Surface(
@@ -1072,12 +1050,12 @@ private fun YaraCard(attr: ReportAttributes) {
                 color = MaterialTheme.colorScheme.surfaceContainerHighest
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(yara.ruleName ?: "Rule", fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text(yara.ruleName ?: stringResource(R.string.res_rule), fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                     yara.description?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         yara.rulesetName?.let { Pill(it, MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer) }
                         yara.author?.let {
-                            Text("by $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                            Text(stringResource(R.string.res_by_author, it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
                         }
                     }
                 }
@@ -1101,11 +1079,11 @@ private fun EnginesHeader(
     val view = LocalView.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 4.dp)) {
         SectionHeader(
-            title = "Engine results",
-            subtitle = "$total security vendors · $detections detections",
+            title = stringResource(R.string.res_engine_results),
+            subtitle = stringResource(R.string.res_vendors_detections, pluralStringResource(R.plurals.res_vendors, total, total), pluralStringResource(R.plurals.res_detections, detections, detections)),
             icon = Icons.Default.Shield,
             accent = MaterialTheme.colorScheme.primary,
-            help = Help.ENGINES
+            help = stringResource(Help.ENGINES)
         )
         if (showFilter) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
@@ -1114,7 +1092,7 @@ private fun EnginesHeader(
                     triggerHaptic(view, HapticType.CLICK)
                     onToggle(false)
                 },
-                label = { Text("All ($total)") },
+                label = { Text(stringResource(R.string.res_filter_all, total)) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -1126,7 +1104,7 @@ private fun EnginesHeader(
                     triggerHaptic(view, HapticType.CLICK)
                     onToggle(true)
                 },
-                label = { Text("Detections ($detections)") },
+                label = { Text(stringResource(R.string.res_filter_detections, detections)) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.expressive.dangerContainer,
                     selectedLabelColor = MaterialTheme.expressive.onDangerContainer
@@ -1162,10 +1140,10 @@ private fun EngineRow(engine: EngineResult, e: ExpressiveColors) {
                 Text(engine.engineName, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
                 Text(
                     engine.result ?: when (engine.category) {
-                        "type-unsupported" -> "File type not supported"
-                        "timeout" -> "Timed out"
-                        "failure" -> "Analysis failed"
-                        else -> "No threat detected"
+                        "type-unsupported" -> stringResource(R.string.res_type_unsupported)
+                        "timeout" -> stringResource(R.string.res_timed_out)
+                        "failure" -> stringResource(R.string.res_analysis_failed)
+                        else -> stringResource(R.string.res_no_threat)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (isMalicious || isSuspicious) accent else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1196,7 +1174,7 @@ private fun JsonDetailList(obj: JsonObject, depth: Int = 0) {
             JsonNode(prettifyKey(key), value, depth)
         }
         if (obj.size > JSON_MAX_KEYS) {
-            KeyValueRow("", "+${obj.size - JSON_MAX_KEYS} more fields")
+            KeyValueRow("", pluralStringResource(R.plurals.res_more_fields, obj.size - JSON_MAX_KEYS, obj.size - JSON_MAX_KEYS))
         }
     }
 }
@@ -1221,10 +1199,10 @@ private fun JsonNode(label: String, value: JsonElement, depth: Int) {
                         value.take(JSON_MAX_ARRAY).forEachIndexed { i, el ->
                             JsonNode("#${i + 1}", el, depth + 1)
                         }
-                        if (value.size > JSON_MAX_ARRAY) KeyValueRow("", "+${value.size - JSON_MAX_ARRAY} more")
+                        if (value.size > JSON_MAX_ARRAY) KeyValueRow("", stringResource(R.string.res_more_items, value.size - JSON_MAX_ARRAY))
                     }
                 }
-                else -> KeyValueRow(label, "${value.size} entries")
+                else -> KeyValueRow(label, pluralStringResource(R.plurals.res_n_entries, value.size, value.size))
             }
         }
         is JsonObject -> {
@@ -1234,7 +1212,7 @@ private fun JsonNode(label: String, value: JsonElement, depth: Int) {
                 JsonGroupLabel(label)
                 JsonDetailList(value, depth + 1)
             } else {
-                KeyValueRow(label, "${value.size} fields")
+                KeyValueRow(label, pluralStringResource(R.plurals.res_n_fields, value.size, value.size))
             }
         }
     }
@@ -1271,23 +1249,23 @@ private fun shareReport(context: android.content.Context, report: FileReportResp
     val attr = report.data.attributes
     val stats = attr.lastAnalysisStats
     val verdictText = when (verdict) {
-        Verdict.MALICIOUS -> "MALICIOUS"
-        Verdict.SUSPICIOUS -> "SUSPICIOUS"
-        Verdict.SAFE -> "NO DETECTIONS"
-        Verdict.UNKNOWN -> "NO VERDICT"
+        Verdict.MALICIOUS -> context.getString(R.string.share_verdict_malicious)
+        Verdict.SUSPICIOUS -> context.getString(R.string.share_verdict_suspicious)
+        Verdict.SAFE -> context.getString(R.string.share_verdict_none)
+        Verdict.UNKNOWN -> context.getString(R.string.share_verdict_unknown)
     }
     val text = buildString {
-        appendLine("Veto: Analysis report")
-        appendLine("Verdict: $verdictText")
-        appendLine("Detections: ${stats.malicious} malicious / ${stats.suspicious} suspicious of ${stats.total} engines")
+        appendLine(context.getString(R.string.share_title))
+        appendLine(context.getString(R.string.share_verdict, verdictText))
+        appendLine(context.getString(R.string.share_detections, stats.malicious, stats.suspicious, stats.total))
         attr.url?.let { appendLine("URL: $it") }
-        attr.meaningfulName?.let { appendLine("File: $it") }
+        attr.meaningfulName?.let { appendLine(context.getString(R.string.share_file, it)) }
         if (attr.url == null) appendLine("SHA-256: ${attr.sha256 ?: report.data.id}")
-        attr.popularThreatClassification?.suggestedThreatLabel?.let { appendLine("Label: $it") }
+        attr.popularThreatClassification?.suggestedThreatLabel?.let { appendLine(context.getString(R.string.share_label, it)) }
     }
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text)
     }
-    context.startActivity(Intent.createChooser(intent, "Share report"))
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.share_chooser)))
 }

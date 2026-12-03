@@ -20,8 +20,8 @@ val AppListState.appsOrEmpty: List<InstalledApp>
 sealed interface DashboardState {
     object Idle : DashboardState
     /** progress == null bedeutet unbestimmt (animierte Indeterminate-Bar). */
+    /** Der angezeigte Text ergibt sich aus [phase] (übersetzt in der Oberfläche). */
     data class Loading(
-        val message: String,
         val progress: Float? = null,
         val phase: ScanPhase? = null,
         val startedAt: Long = 0L

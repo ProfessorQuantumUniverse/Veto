@@ -1,0 +1,1 @@
+Yerel, açık kaynaklı VirusTotal istemcisi. Dosya, bağlantı ve uygulama tarayın.

@@ -21,6 +21,13 @@ import com.quantum_prof.vtscansuite.scan.AppCheckManager
 import com.quantum_prof.vtscansuite.scan.BulkCheckState
 import com.quantum_prof.vtscansuite.scan.ScanManager
 import com.quantum_prof.vtscansuite.scan.ScanState
+import com.quantum_prof.vtscansuite.scan.UploadCandidate
+import com.quantum_prof.vtscansuite.scan.UploadConsent
+import android.util.Patterns
+import com.quantum_prof.vtscansuite.scan.SharedUrlConsent
+import com.quantum_prof.vtscansuite.scan.UploadEligibilityRules
+import com.quantum_prof.vtscansuite.scan.UploadQueueManager
+import com.quantum_prof.vtscansuite.scan.UploadQueueState
 import com.quantum_prof.vtscansuite.scan.UploadSubject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +55,8 @@ class DashboardViewModel @Inject constructor(
     private val extractApkUseCase: ExtractApkUseCase,
     private val appIconLoader: AppIconLoader,
     private val prefsRepository: PrefsRepository,
-    private val savedScansRepository: SavedScansRepository
+    private val savedScansRepository: SavedScansRepository,
+    private val uploadQueueManager: UploadQueueManager
 ) : ViewModel() {
 
     // UI-Status leitet sich vom app-weiten ScanManager ab (überlebt die Activity)
@@ -79,7 +87,10 @@ class DashboardViewModel @Inject constructor(
                 emit(AppListState.Ready(apps))
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppListState.Loading)
+        // Lazily statt WhileSubscribed: verlässt der Nutzer die Startseite (Ergebnisansicht), darf die
+        // Liste nicht nach ein paar Sekunden neu eingelesen werden. Sonst stünde beim Zurückkommen
+        // kurz "Loading" da, und die Scrollposition wäre weg.
+        .stateIn(viewModelScope, SharingStarted.Lazily, AppListState.Loading)
 
     /** Lädt ein App-Icon, sobald eine Zeile sichtbar wird. */
     val loadAppIcon: suspend (String) -> ImageBitmap? = appIconLoader::load
@@ -100,6 +111,22 @@ class DashboardViewModel @Inject constructor(
     val bulkCheck: StateFlow<BulkCheckState> = appCheckManager.state
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BulkCheckState.Idle)
 
+    /** Stand des Upload-Stapels (nur im Speicher). */
+    val uploadState: StateFlow<UploadQueueState> = uploadQueueManager.state
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UploadQueueState.Idle)
+
+    /**
+     * Apps, die zum Upload angeboten werden dürfen: bestätigt unbekannt, zur installierten
+     * Fassung passend, lesbar, keine System-App und kein WebAPK. Das Dateisystem wird dafür
+     * angefasst, deshalb im IO-Kontext.
+     */
+    val uploadCandidates: StateFlow<List<UploadCandidate>> =
+        combine(appList, appRecords) { list, records ->
+            UploadEligibilityRules.candidates(list.appsOrEmpty, records)
+        }
+            .flowOn(Dispatchers.IO)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     /** Heute verbrauchte VirusTotal-Anfragen (lokal mitgezählt). */
     val requestsUsedToday: StateFlow<Int> = apiBudget.usedToday
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
@@ -107,8 +134,9 @@ class DashboardViewModel @Inject constructor(
     val showSystemApps: StateFlow<Boolean> = prefsRepository.showSystemAppsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
-    private val _clipboardUrl = MutableStateFlow<String?>(null)
-    val clipboardUrl: StateFlow<String?> = _clipboardUrl.asStateFlow()
+    /** Mit Veto geteilte Adresse, die erst nach Bestätigung geprüft wird. */
+    private val sharedUrlConsent = SharedUrlConsent { Patterns.WEB_URL.matcher(it).matches() }
+    val pendingSharedUrl: StateFlow<String?> = sharedUrlConsent.pending
 
     val apiKey: StateFlow<String> = prefsRepository.apiKeyFlow
         .map { it ?: "" }
@@ -162,9 +190,16 @@ class DashboardViewModel @Inject constructor(
     /** Welche App gerade einzeln geprüft wird (für die Übernahme ins Ergebnis). */
     private var pendingSingleCheck: InstalledApp? = null
 
-    fun updateClipboardUrl(url: String?) {
-        _clipboardUrl.value = url
+    /** Eine andere App hat Text geteilt. Es wird nichts gesendet, nur zur Bestätigung angeboten. */
+    fun offerSharedUrl(sharedText: String?) = sharedUrlConsent.offer(sharedText)
+
+    /** Der Nutzer hat die Prüfung der geteilten Adresse bestätigt. */
+    fun confirmSharedUrl() {
+        sharedUrlConsent.confirm()?.let { scanUrl(it) }
     }
+
+    /** Abgebrochen oder geschlossen: keine Anfrage an VirusTotal. */
+    fun cancelSharedUrl() = sharedUrlConsent.cancel()
 
     fun saveApiKey(key: String) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -217,6 +252,24 @@ class DashboardViewModel @Inject constructor(
 
     fun cancelBulkCheck() = appCheckManager.cancel()
 
+    /**
+     * Startet den Upload-Stapel für genau die bestätigten Pakete. Aus der Auswahl wird nur
+     * übernommen, was aktuell zur Auswahl angeboten wird: ein Paketname von außen genügt nicht.
+     */
+    fun startUpload(confirmedPackages: Set<String>) {
+        val chosen = uploadCandidates.value.filter { it.packageName in confirmedPackages }
+        if (chosen.isEmpty() || chosen.size > UploadConsent.MAX_ITEMS) return
+        uploadQueueManager.start(UploadConsent.create(chosen))
+    }
+
+    fun cancelUpload() = uploadQueueManager.cancel()
+
+    fun resumeUpload() {
+        uploadQueueManager.resume()
+    }
+
+    fun acknowledgeUpload() = uploadQueueManager.acknowledge()
+
     fun acknowledgeBulkCheck() = appCheckManager.acknowledge()
 
     fun setShowSystemApps(enabled: Boolean) {
@@ -250,7 +303,6 @@ class DashboardViewModel @Inject constructor(
     private fun ScanState.toDashboardState(): DashboardState = when (this) {
         ScanState.Idle -> DashboardState.Idle
         is ScanState.Running -> DashboardState.Loading(
-            message = phaseMessage(phase),
             progress = progress,
             phase = phase,
             startedAt = startedAt
@@ -264,11 +316,4 @@ class DashboardViewModel @Inject constructor(
         )
     }
 
-    private fun phaseMessage(phase: ScanPhase): String = when (phase) {
-        ScanPhase.CHECKING -> "Checking the VirusTotal database…"
-        ScanPhase.UPLOADING -> "Uploading file to VirusTotal…"
-        ScanPhase.SUBMITTING -> "Submitting URL for analysis…"
-        ScanPhase.ANALYZING -> "Analyzing with 70+ security engines…"
-        ScanPhase.FETCHING -> "Fetching the full report…"
-    }
 }

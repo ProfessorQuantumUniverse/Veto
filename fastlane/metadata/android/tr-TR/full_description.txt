@@ -1,0 +1,31 @@
+Veto, Android için şık ve açık kaynaklı bir VirusTotal istemcisidir. VirusTotal hizmetinin tamamını hızlı ve yerel bir uygulamaya dönüştürür: bir dosyayı, bağlantıyı veya yüklü uygulamalarınızdan birini gönderin, analizi canlı izleyin ve tek bir sonuçtan hizmetin döndürdüğü her alana kadar uzanan anlaşılır bir rapor okuyun.
+
+Veto ücretsiz ve açık kaynaklıdır. Kendi hesap sistemi, izleme veya reklam içermez. Kendi ücretsiz VirusTotal API anahtarınızı kullanırsınız; böylece her tarama kendi hesabınız altında çalışır ve hiçbir şey üçüncü bir taraf üzerinden geçmez.
+
+TAMAMEN YEREL
+Sistem renklerinizi izleyen, açık ve koyu temaları, akıcı animasyonları ve özenli dokunsal geri bildirimi olan modern bir Material 3 arayüzü.
+
+RAPORU OKUMANIN İKİ YOLU
+Hızlı mod bir bakışta özet sunar: sonuç, tespit dağılımı, tehdit sınıflandırması, temel ayrıntılar ve öğeyi işaretleyen motorlar. Ayrıntılı mod geri kalan her şeyi ekler: özetler (hash), geçmiş ve topluluk oyları, sanal ortam (sandbox) davranışı, YARA eşleşmeleri, Android uygulama ayrıntıları ve hizmetin döndürdüğü diğer tüm alanları gösteren "Ek veriler" bölümü.
+
+ANLAŞILMAK İÇİN TASARLANDI
+Her bölümde ne anlama geldiğini açıklayan kısa ve sade bir yardım notu vardır. Uygulamayı tanıdıktan sonra notları ayarlardan kapatabilirsiniz.
+
+GÜNLÜK KULLANIM İÇİN
+70'ten fazla motordan toplanan sonuçlar. Yükleme ve analiz gerçek ilerlemeyi gösterir; taramalar arka planda devam eder, böylece uygulamadan çıkabilir ve sonuç hazır olduğunda bildirim alabilirsiniz. Herhangi bir raporu daha sonra, çevrimdışıyken bile yeniden açmak için kaydedin. Ücretsiz VirusTotal sınırına ulaşırsanız Veto bunu açıkça söyler.
+
+TÜM UYGULAMALARINIZI KONTROL EDİN
+Yüklü tüm uygulamaları tek seferde kontrol edin. Veto yalnızca her APK'nın SHA-256 değerini gönderir ve VirusTotal'ın onu tanıyıp tanımadığını sorar; hiçbir dosya yüklenmez. Günlük istek bütçesi çalışmayı ücretsiz API sınırları içinde tutar ve uygulamadan çıkarsanız çalışma bir bildirimde devam eder. VirusTotal'ın tanımadığı uygulamaları daha sonra, yalnızca her uygulama için açık onayınızla yükleyebilirsiniz.
+
+İSTEDİĞİNİZDE GÜNCEL SONUÇLAR
+Rapordan doğrudan, VirusTotal'dan bir dosyayı veya bağlantıyı güncel motorlarıyla yeniden analiz etmesini isteyin. Veto isteğin ne zaman kabul edildiğini ve yeni sonucun ne zaman hazır olduğunu gösterir; mümkün değilse nedenini söyler.
+
+TELEFON, TABLET VE TV
+Düzen tabletlere ve büyük pencerelere uyum sağlar; Android TV'de Veto uzaktan kumandayla kullanılabilir. Sonuç bildirimleri eşlenmiş bir Wear OS saatte de görünür.
+
+İNGİLİZCE, TÜRKÇE VE ALMANCA OLARAK KULLANILABİLİR
+
+AÇIK KAYNAK
+Kaynak kodunun tamamı açıktır; herkes inceleyebilir, derleyebilir ve katkıda bulunabilir.
+
+Veto, VirusTotal ile bağlantılı değildir ve VirusTotal tarafından desteklenmemektedir.

@@ -1,6 +1,8 @@
 // ui/components/ExpressiveComponents.kt
 package com.quantum_prof.vtscansuite.ui.components
 
+import androidx.compose.ui.res.stringResource
+import com.quantum_prof.vtscansuite.R
 import android.content.ClipData
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -172,7 +174,7 @@ fun HelpIcon(text: String, modifier: Modifier = Modifier) {
         ) {
             Icon(
                 Icons.AutoMirrored.Outlined.HelpOutline,
-                contentDescription = "What is this?",
+                contentDescription = stringResource(R.string.comp_what_is_this),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )
@@ -304,7 +306,7 @@ fun ExpandableCard(
                 if (help != null && LocalShowHelp.current) HelpIcon(help)
                 Icon(
                     Icons.Default.KeyboardArrowDown,
-                    contentDescription = if (expanded) "Collapse" else "Expand",
+                    contentDescription = if (expanded) stringResource(R.string.comp_collapse) else stringResource(R.string.comp_expand),
                     modifier = Modifier.graphicsLayer { rotationZ = rotation },
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -416,7 +418,7 @@ fun CopyableField(
             }
             Icon(
                 imageVector = if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
-                contentDescription = "Copy",
+                contentDescription = stringResource(R.string.comp_copy),
                 tint = if (copied) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )

@@ -1,0 +1,6 @@
+Uploads, reanalysis, tablets and TV, new languages.
+After checking all app hashes, apps that VirusTotal does not know can be reviewed and uploaded in batches. Nothing is selected in advance and every batch needs your confirmation.
+Reports have a button to request a new analysis on VirusTotal.
+New layouts for tablets and Android TV.
+Turkish and German translations.
+A shared link is checked only after you confirm it, and the clipboard is read only when you tap Paste.

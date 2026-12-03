@@ -17,8 +17,8 @@ android {
         applicationId = "com.quantum_prof.vtscansuite"
         minSdk = 30
         targetSdk = 36
-        versionCode = 7
-        versionName = "3.0.1"
+        versionCode = 8
+        versionName = "4.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -48,6 +48,12 @@ android {
         compose = true
         // Wird für BuildConfig.DEBUG gebraucht (HTTP-Logging nur im Debug-Build).
         buildConfig = true
+    }
+
+    androidResources {
+        // Listet die übersetzten Sprachen (values-*) im Manifest, damit Android 13+ in den
+        // Systemeinstellungen eine eigene App-Sprache anbietet. Basis: res/resources.properties.
+        generateLocaleConfig = true
     }
 
     lint {
@@ -80,7 +86,6 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     implementation(libs.retrofit)
-    implementation(libs.retrofit.gson)
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.serialization.json)
@@ -89,6 +94,10 @@ dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2025.09.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)
+    // Compose-UI-Tests auf dem Emulator (Version aus der Compose-BOM). Nur für Tests und
+    // Debug-Builds; die Release-APK enthält davon nichts.
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     // Core Compose libraries
     implementation("androidx.compose.ui:ui")
@@ -106,7 +115,7 @@ dependencies {
     // ... other dependencies
     implementation("com.squareup.retrofit2:converter-kotlinx-serialization:2.11.0") // Hauptversion muss zu Retrofit passen
 
-    implementation("androidx.datastore:datastore-preferences:1.2.1")
+    implementation(libs.androidx.datastore.preferences)
     // Falls du zusätzlich Proto DataStore nutzt:
-    implementation("androidx.datastore:datastore:1.2.1")
+    implementation(libs.androidx.datastore)
 }

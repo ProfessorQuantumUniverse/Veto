@@ -1,0 +1,31 @@
+Veto ist ein schlanker Open-Source-Client für VirusTotal auf Android. Er macht den ganzen VirusTotal-Dienst zu einer schnellen, nativen App: Reiche eine Datei, einen Link oder eine installierte App ein, verfolge die Analyse live und lies einen klaren Bericht, vom einzelnen Urteil bis zu jedem Feld, das der Dienst liefert.
+
+Veto ist frei und quelloffen. Es gibt keine eigenen Konten, kein Tracking und keine Werbung. Du nutzt deinen eigenen kostenlosen VirusTotal-API-Schlüssel, daher läuft jeder Scan unter deinem eigenen Konto, und nichts geht über einen Dritten.
+
+DURCH UND DURCH NATIV
+Eine moderne Material-3-Oberfläche, die deinen Systemfarben folgt, mit hellem und dunklem Design, flüssigen Animationen und durchdachtem haptischem Feedback.
+
+ZWEI ARTEN, EINEN BERICHT ZU LESEN
+Der Kurzmodus zeigt das Wichtigste auf einen Blick: das Urteil, die Verteilung der Erkennungen, die Einstufung der Bedrohung, zentrale Details und die Engines, die angeschlagen haben. Der ausführliche Modus ergänzt alles Weitere, etwa Hashes, Verlauf und Community-Stimmen, Sandbox-Verhalten, YARA-Treffer, Interna von Android-Apps und einen Abschnitt „Weitere Daten“ mit allen übrigen Feldern, die der Dienst zurückgibt.
+
+GEMACHT, UM VERSTANDEN ZU WERDEN
+Jeder Abschnitt hat einen kurzen, verständlichen Hilfetext. Du kannst die Hinweise in den Einstellungen ausschalten, sobald du dich auskennst.
+
+FÜR DEN ALLTAG
+Ergebnisse von mehr als 70 Engines. Upload und Analyse zeigen echten Fortschritt, und Scans laufen im Hintergrund weiter: Du kannst die App verlassen und bekommst eine Benachrichtigung, sobald das Ergebnis da ist. Speichere jeden Bericht, um ihn später wieder zu öffnen, auch offline. Erreichst du das Limit des kostenlosen VirusTotal-Schlüssels, sagt Veto dir das deutlich.
+
+ALLE APPS PRÜFEN
+Prüfe alle installierten Apps in einem Durchgang. Veto sendet nur den SHA-256 jeder APK und fragt, ob VirusTotal ihn kennt; es wird keine Datei hochgeladen. Ein tägliches Anfragebudget hält den Lauf innerhalb der kostenlosen API-Grenzen, und er läuft in einer Benachrichtigung weiter, wenn du die App verlässt. Apps, die VirusTotal nicht kennt, kannst du danach hochladen, nur mit deiner ausdrücklichen Zustimmung pro App.
+
+FRISCHE ERGEBNISSE AUF WUNSCH
+Bitte VirusTotal direkt aus dem Bericht, eine Datei oder einen Link mit den aktuellen Engines neu zu analysieren. Veto zeigt, wann die Anfrage angenommen wurde und wann das neue Ergebnis da ist, und sagt dir, warum es nicht geht, falls es nicht geht.
+
+SMARTPHONE, TABLET UND TV
+Das Layout passt sich Tablets und großen Fenstern an, und auf Android TV lässt sich Veto mit der Fernbedienung bedienen. Ergebnis-Benachrichtigungen erscheinen auch auf einer gekoppelten Wear-OS-Uhr.
+
+VERFÜGBAR AUF ENGLISCH, TÜRKISCH UND DEUTSCH
+
+OPEN SOURCE
+Der vollständige Quellcode ist verfügbar, sodass jeder ihn prüfen, bauen und dazu beitragen kann.
+
+Veto steht in keiner Verbindung zu VirusTotal und wird von VirusTotal nicht unterstützt.

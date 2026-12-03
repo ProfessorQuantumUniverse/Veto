@@ -44,3 +44,6 @@ output.json
 *.swp
 
 *.claude
+
+# Kotlin 2.x compiler session data
+.kotlin/

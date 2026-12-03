@@ -1,6 +1,7 @@
 // scan/ScanService.kt
 package com.quantum_prof.vtscansuite.scan
 
+import com.quantum_prof.vtscansuite.R
 import android.app.Notification
 import android.app.Service
 import android.content.Intent
@@ -54,8 +55,8 @@ class ScanService : Service() {
                     is ScanState.Error -> {
                         ScanNotifications.showResult(
                             this@ScanService,
-                            "Scan failed",
-                            "${state.label}: ${state.message}"
+                            getString(R.string.dash_scan_failed),
+                            "${state.label}: ${ErrorText.localize(asTextSource(), state.message)}"
                         )
                         finish()
                     }
@@ -100,20 +101,20 @@ class ScanService : Service() {
         // Kein Emoji, kein Gedankenstrich, und kein "clean": null Treffer ist eine Aussage
         // über die Engines, nicht über die Datei.
         return when {
-            stats.malicious > 0 -> "Threat detected"
-            stats.suspicious > 0 -> "Suspicious item"
-            else -> "Scan complete, no detections"
+            stats.malicious > 0 -> getString(R.string.verdict_threat)
+            stats.suspicious > 0 -> getString(R.string.notif_suspicious_item)
+            else -> getString(R.string.notif_scan_complete_none)
         }
     }
 
     private fun resultText(state: ScanState.Success): String {
         val stats = state.report.data.attributes.lastAnalysisStats
         val verdict = when {
-            stats.malicious > 0 -> "${stats.malicious}/${stats.total} engines flagged it as malicious"
-            stats.suspicious > 0 -> "${stats.suspicious}/${stats.total} engines flagged it as suspicious"
-            else -> "No engine reported a threat"
+            stats.malicious > 0 -> getString(R.string.notif_flag_malicious, stats.malicious, stats.total)
+            stats.suspicious > 0 -> getString(R.string.notif_flag_suspicious, stats.suspicious, stats.total)
+            else -> getString(R.string.notif_no_engine_threat)
         }
-        return "${state.label}: $verdict. Tap to view the full report."
+        return getString(R.string.notif_result_text, state.label, verdict)
     }
 
     private fun finish() {

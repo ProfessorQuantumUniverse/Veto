@@ -2,19 +2,22 @@
 package com.quantum_prof.vtscansuite
 
 import android.Manifest
-import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
-import android.util.Patterns
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
+import com.quantum_prof.vtscansuite.scan.ReanalysisManager
+import com.quantum_prof.vtscansuite.scan.ReanalysisState
 import com.quantum_prof.vtscansuite.scan.ScanNotifications
+import com.quantum_prof.vtscansuite.ui.results.ReanalysisUi
+import javax.inject.Inject
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,11 +33,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
+import com.quantum_prof.vtscansuite.ui.adaptive.AdaptiveContentFrame
 import com.quantum_prof.vtscansuite.ui.dashboard.DashboardScreen
+import com.quantum_prof.vtscansuite.ui.dashboard.components.SharedUrlConfirmDialog
+import com.quantum_prof.vtscansuite.ui.dashboard.DashboardSubScreen
 import com.quantum_prof.vtscansuite.ui.dashboard.DashboardState
 import com.quantum_prof.vtscansuite.ui.dashboard.DashboardViewModel
+import com.quantum_prof.vtscansuite.ui.dashboard.rememberDashboardViewState
 import com.quantum_prof.vtscansuite.ui.intro.IntroScreen
 import com.quantum_prof.vtscansuite.ui.results.ResultsScreen
+import com.quantum_prof.vtscansuite.ui.WatchNoticeScreen
 import com.quantum_prof.vtscansuite.ui.theme.VTExpressTheme
 import com.quantum_prof.vtscansuite.ui.theme.fadeThrough
 import com.quantum_prof.vtscansuite.ui.util.triggerScanComplete
@@ -44,13 +53,40 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: DashboardViewModel by viewModels()
 
+    /** Erneute Analyse bei VirusTotal; app-weit, damit sie das Schließen des Berichts übersteht. */
+    @Inject lateinit var reanalysis: ReanalysisManager
+
+    /** Hochzählen heißt: zur Liste der installierten Apps wechseln. */
+    private var openAppListRequest by mutableIntStateOf(0)
+
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* optional */ }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handleIntent(intent)
+
+        // Auf einer Uhr (Telefon-APK per adb installiert) nur ein ehrlicher Hinweis statt
+        // einer abgeschnittenen Telefonoberfläche; Ergebnisse kommen als gespiegelte Benachrichtigungen.
+        val isWatch = (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
+            Configuration.UI_MODE_TYPE_WATCH
+        if (isWatch) {
+            setContent {
+                VTExpressTheme {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) { WatchNoticeScreen() }
+                }
+            }
+            return
+        }
+
+        // Nur beim ersten Start; nach einer Drehung oder Wiederherstellung wurde schon entschieden.
+        if (savedInstanceState == null) handleIntent(intent)
+        // Nur beim ersten Start: nach einer Drehung steht dieselbe Absicht noch im Intent,
+        // und die Liste soll nicht jedes Mal erneut aufspringen.
+        if (savedInstanceState == null) handleOpenAppList(intent)
         requestNotificationPermissionIfNeeded()
 
         setContent {
@@ -61,13 +97,15 @@ class MainActivity : ComponentActivity() {
                 ) {
                     val uiState by viewModel.uiState.collectAsState()
                     val appList by viewModel.appList.collectAsState()
-                    val clipboardUrl by viewModel.clipboardUrl.collectAsState()
+                    val pendingSharedUrl by viewModel.pendingSharedUrl.collectAsState()
                     val apiKey by viewModel.apiKey.collectAsState()
                     val savedScans by viewModel.savedScans.collectAsState()
                     val showHelp by viewModel.showHelp.collectAsState()
                     val askBeforeUpload by viewModel.askBeforeUpload.collectAsState()
                     val appRecords by viewModel.appRecords.collectAsState()
                     val bulkCheck by viewModel.bulkCheck.collectAsState()
+                    val uploadState by viewModel.uploadState.collectAsState()
+                    val uploadCandidates by viewModel.uploadCandidates.collectAsState()
                     val requestsUsedToday by viewModel.requestsUsedToday.collectAsState()
                     val showSystemApps by viewModel.showSystemApps.collectAsState()
                     val hideWebApks by viewModel.hideWebApks.collectAsState()
@@ -85,14 +123,39 @@ class MainActivity : ComponentActivity() {
 
                     // Lokaler State zur Steuerung der Bildschirmnavigation
                     var showIntro by rememberSaveable { mutableStateOf(true) }
+                    // Über dem Bildschirmwechsel angelegt: Unterbildschirm, Suche, Filter und
+                    // Scrollposition der Liste überstehen den Besuch der Ergebnisansicht.
+                    val dashboardViewState = rememberDashboardViewState()
+                    LaunchedEffect(openAppListRequest) {
+                        if (openAppListRequest > 0) {
+                            showIntro = false
+                            dashboardViewState.screenState.value = DashboardSubScreen.InstalledApps
+                        }
+                    }
                     var activeReport by remember { mutableStateOf<FileReportResponse?>(null) }
                     var activeLabel by remember { mutableStateOf("") }
+                    val reanalysisState by reanalysis.state.collectAsState()
+                    // Ist die erneute Analyse des offenen Berichts fertig, zeigt er das neue Ergebnis.
+                    LaunchedEffect(reanalysisState) {
+                        val done = reanalysisState as? ReanalysisState.Completed ?: return@LaunchedEffect
+                        if (activeReport?.data?.id == done.itemId) activeReport = done.report
+                    }
 
                     val report = activeReport
                     val topScreen: TopScreen = when {
                         showIntro -> TopScreen.Intro
                         report != null -> TopScreen.Results(report, activeLabel)
                         else -> TopScreen.Dashboard
+                    }
+
+                    // Geteilte Adresse: erst nach ausdrücklicher Bestätigung prüfen.
+                    pendingSharedUrl?.let { url ->
+                        SharedUrlConfirmDialog(
+                            url = url,
+                            apiKeySaved = apiKey.isNotEmpty(),
+                            onConfirm = { viewModel.confirmSharedUrl() },
+                            onDismiss = { viewModel.cancelSharedUrl() }
+                        )
                     }
 
                     AnimatedContent(
@@ -107,20 +170,32 @@ class MainActivity : ComponentActivity() {
                                 onSaveApiKey = { viewModel.saveApiKey(it) },
                                 onContinue = { showIntro = false }
                             )
-                            is TopScreen.Results -> ResultsScreen(
-                                report = screen.report,
-                                isSaved = savedScans.any { it.id == screen.report.data.id },
-                                onToggleSave = { viewModel.toggleSave(screen.report, screen.label) },
-                                onBackClick = {
-                                    activeReport = null
-                                    viewModel.resetState() // Setzt Dashboard zurück auf Idle
-                                },
-                                showHelp = showHelp
-                            )
+                            is TopScreen.Results -> AdaptiveContentFrame {
+                                ResultsScreen(
+                                    report = screen.report,
+                                    isSaved = savedScans.any { it.id == screen.report.data.id },
+                                    onToggleSave = { viewModel.toggleSave(screen.report, screen.label) },
+                                    onBackClick = {
+                                        activeReport = null
+                                        viewModel.resetState() // Setzt Dashboard zurück auf Idle
+                                    },
+                                    showHelp = showHelp,
+                                    reanalysis = ReanalysisUi(
+                                        state = reanalysisState,
+                                        onRequest = {
+                                            reanalysis.start(
+                                                itemId = screen.report.data.id,
+                                                isUrl = screen.report.data.type == "url",
+                                                label = screen.label
+                                            )
+                                        },
+                                        onDismiss = { reanalysis.dismiss(screen.report.data.id) }
+                                    )
+                                )
+                            }
                             TopScreen.Dashboard -> DashboardScreen(
                                 state = uiState,
                                 appList = appList,
-                                clipboardUrl = clipboardUrl,
                                 apiKeySaved = apiKey.isNotEmpty(),
                                 savedScans = savedScans,
                                 onAppSelected = { app -> viewModel.scanApp(app) },
@@ -152,7 +227,14 @@ class MainActivity : ComponentActivity() {
                                 onCheckAllHashes = { viewModel.checkAllHashes() },
                                 onCancelBulkCheck = { viewModel.cancelBulkCheck() },
                                 onAcknowledgeBulkCheck = { viewModel.acknowledgeBulkCheck() },
-                                onRefreshApps = { viewModel.refreshApps() }
+                                onRefreshApps = { viewModel.refreshApps() },
+                                uploadCandidates = uploadCandidates,
+                                uploadState = uploadState,
+                                onStartUpload = { viewModel.startUpload(it) },
+                                onCancelUpload = { viewModel.cancelUpload() },
+                                onResumeUpload = { viewModel.resumeUpload() },
+                                onAcknowledgeUpload = { viewModel.acknowledgeUpload() },
+                                viewState = dashboardViewState
                             )
                         }
                     }
@@ -165,16 +247,6 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Ergebnis-Notification entfernen, sobald der Nutzer in der App ist
         ScanNotifications.cancelResult(this)
-    }
-
-    /**
-     * Die Zwischenablage erst lesen, wenn das Fenster den Fokus hat. In onResume ist er
-     * noch nicht da, und Android verweigert den Zugriff dann wortlos ("application is not
-     * in focus") – der Vorschlag aus der Zwischenablage blieb deshalb manchmal aus.
-     */
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) checkClipboardForUrl()
     }
 
     private fun requestNotificationPermissionIfNeeded() {
@@ -190,31 +262,33 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
+        handleOpenAppList(intent)
     }
 
+    /** Die Benachrichtigung des Sammellaufs öffnet die Liste der installierten Apps. */
+    private fun handleOpenAppList(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_APP_LIST, false) == true) {
+            intent.removeExtra(EXTRA_OPEN_APP_LIST)
+            openAppListRequest++
+        }
+    }
+
+    /**
+     * Geteilter Text wird nie direkt geprüft: die Adresse wird nur zur Bestätigung angeboten
+     * (Dialog in setContent). Aus dem Verlauf neu gestartet heißt: schon entschieden.
+     */
     private fun handleIntent(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
-            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
-            if (!sharedText.isNullOrBlank() && Patterns.WEB_URL.matcher(sharedText).matches()) {
-                viewModel.scanUrl(sharedText)
-            }
+        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            viewModel.offerSharedUrl(intent.getStringExtra(Intent.EXTRA_TEXT))
         }
     }
 
-    private fun checkClipboardForUrl() {
-        val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-        if (clipboard.hasPrimaryClip()) {
-            val clipData = clipboard.primaryClip
-            if (clipData != null && clipData.itemCount > 0) {
-                val text = clipData.getItemAt(0).text?.toString() ?: ""
-                if (Patterns.WEB_URL.matcher(text).matches()) {
-                    viewModel.updateClipboardUrl(text)
-                    return
-                }
-            }
-        }
-        viewModel.updateClipboardUrl(null)
+    companion object {
+        /** Intent-Extra: die Liste der installierten Apps öffnen (aus der Benachrichtigung). */
+        const val EXTRA_OPEN_APP_LIST = "com.quantum_prof.vtscansuite.OPEN_APP_LIST"
     }
+
 }
 
 /** Top-Level-Ziele für den animierten Bildschirmwechsel. `order` dient als Übergangs-Key. */
