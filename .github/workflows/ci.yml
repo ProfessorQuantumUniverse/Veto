@@ -80,3 +80,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/dependency-submission@v6
+        with:
+          # Nur was in der App landet. Ohne Filter meldet Gradle auch die Werkzeuge
+          # des Builds (Android Gradle Plugin, Kotlin-Compiler, Lint) mit Netty,
+          # Bouncy Castle usw., und Dependabot warnt dann vor Paketen, die die App
+          # gar nicht enthält.
+          dependency-graph-include-configurations: 'releaseRuntimeClasspath'

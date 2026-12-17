@@ -29,7 +29,12 @@ A1:5A:53:19:48:0A:98:DA:0E:3A:B7:1D:3D:8D:68:4A:A3:A2:8E:16:8D:2D:15:63:7A:80:3C
 
 You can check it in several ways:
 
-- **[AppVerifier](https://github.com/soupslurpr/AppVerifier)**: pick Veto from the list of installed apps and compare the fingerprint above.
+- **[AppVerifier](https://github.com/soupslurpr/AppVerifier)**: copy the block below, open Veto in AppVerifier's app list and paste it. It covers GitHub, F-Droid and Google Play installs.
+  ```
+  com.quantum_prof.vtscansuite
+  A1:5A:53:19:48:0A:98:DA:0E:3A:B7:1D:3D:8D:68:4A:A3:A2:8E:16:8D:2D:15:63:7A:80:3C:BA:61:39:2D:F8
+  72:09:12:F5:6D:1A:3F:14:14:0B:B8:98:CA:A8:87:DE:1B:90:00:0A:1E:C6:C3:55:65:A2:4D:6F:C7:C0:F6:65
+  ```
 - **Command line:**
   ```bash
   apksigner verify --print-certs veto_all-platforms.apk
