@@ -147,6 +147,13 @@ h2{font-family:var(--display);font-weight:700;font-size:clamp(30px,4.5vw,52px);l
 .cta p{position:relative;z-index:1;color:var(--muted);font-size:19px;margin:18px auto 34px;max-width:520px}
 .cta .hero-actions{position:relative;z-index:1;justify-content:center}
 
+/* get it safely */
+.fp{margin-top:28px;padding:22px 26px;border-radius:20px;background:var(--surf);border:1px solid var(--line)}
+.fp .lbl{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2)}
+.fp code{display:block;margin-top:8px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;color:var(--ink);word-break:break-all;line-height:1.6}
+.fp p{color:var(--muted);font-size:14.5px;margin-top:10px}
+.card a,.fp a{color:var(--cyan);text-decoration:underline;text-underline-offset:3px}
+
 /* footer */
 footer{border-top:1px solid var(--line);padding:54px 0 40px;background:var(--bg2)}
 .foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:center}
@@ -189,6 +196,7 @@ footer{border-top:1px solid var(--line);padding:54px 0 40px;background:var(--bg2
       <a href="#features">Features</a>
       <a href="#screens">Screens</a>
       <a href="#open">Open source</a>
+      <a href="#get">Get it safely</a>
       <a class="nav-cta" href="https://github.com/ProfessorQuantumUniverse/Veto" target="_blank" rel="noopener">GitHub</a>
     </div>
   </nav>
@@ -207,11 +215,11 @@ footer{border-top:1px solid var(--line);padding:54px 0 40px;background:var(--bg2
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://f-droid.org/packages/com.quantum_prof.vtscansuite/" target="_blank" rel="noopener">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>
-            Get it on F-Droid (coming soon)
+            Get it on F-Droid
           </a>
             <a class="btn btn-primary" href="https://play.google.com/store/apps/details?id=com.quantum_prof.vtscansuite" target="_blank" rel="noopener">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg>
-            Get it on Google Play (coming soon)
+            Get it on Google Play
           </a>
           <a class="btn btn-ghost" href="https://github.com/ProfessorQuantumUniverse/Veto" target="_blank" rel="noopener">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49v-1.7c-2.78.62-3.37-1.36-3.37-1.36-.45-1.18-1.11-1.5-1.11-1.5-.9-.63.07-.62.07-.62 1 .07 1.53 1.05 1.53 1.05.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.36-2.22-.26-4.55-1.14-4.55-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.7 0 0 .84-.28 2.75 1.05a9.3 9.3 0 0 1 5 0c1.91-1.33 2.75-1.05 2.75-1.05.55 1.4.2 2.44.1 2.7.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.79-4.57 5.05.36.32.68.94.68 1.9v2.82c0 .27.18.59.69.49A10.02 10.02 0 0 0 22 12.25C22 6.58 17.52 2 12 2z"/></svg>
@@ -323,7 +331,7 @@ footer{border-top:1px solid var(--line);padding:54px 0 40px;background:var(--bg2
         <ul class="list">
           <li><span class="k"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#84D2E5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-11"/></svg></span><div><b>No accounts, no tracking, no ads.</b> <span>Veto has no backend of its own.</span></div></li>
           <li><span class="k"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#84D2E5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-11"/></svg></span><div><b>Reproducible friendly build.</b> <span>Pinned dependencies, no hidden timestamps.</span></div></li>
-          <li><span class="k"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#84D2E5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-11"/></svg></span><div><b>Coming to F-Droid.</b> <span>Built from source you can audit.</span></div></li>
+          <li><span class="k"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#84D2E5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-11"/></svg></span><div><b>Verified on F-Droid.</b> <span>F-Droid rebuilds every release from source and checks it matches.</span></div></li>
         </ul>
         <div class="hero-actions">
           <a class="btn btn-primary" href="https://github.com/ProfessorQuantumUniverse/Veto" target="_blank" rel="noopener">Explore the code</a>
@@ -348,6 +356,36 @@ footer{border-top:1px solid var(--line);padding:54px 0 40px;background:var(--bg2
     </div>
   </section>
 
+  <!-- GET IT SAFELY -->
+  <section id="get" class="section-pad" style="padding-top:0">
+    <div class="wrap">
+      <div class="section-head reveal">
+        <div class="eyebrow">Get it safely</div>
+        <h2>Only from the source.</h2>
+        <p>A security app is only as trustworthy as the copy you install. Veto is published in three places, and every build can be checked against the developer's signature.</p>
+      </div>
+      <div class="grid">
+        <div class="card reveal">
+          <h3>Official sources</h3>
+          <p><a href="https://f-droid.org/packages/com.quantum_prof.vtscansuite/" target="_blank" rel="noopener">F-Droid</a>, <a href="https://play.google.com/store/apps/details?id=com.quantum_prof.vtscansuite" target="_blank" rel="noopener">Google Play</a> and <a href="https://github.com/ProfessorQuantumUniverse/Veto/releases" target="_blank" rel="noopener">GitHub Releases</a> (also through Obtainium). This website hosts no APK files. Copies offered anywhere else are not from this project, even with the same name and icon.</p>
+        </div>
+        <div class="card reveal d1">
+          <h3>Check the signature</h3>
+          <p>GitHub and F-Droid builds carry the same developer signature. Compare it with <a href="https://github.com/soupslurpr/AppVerifier" target="_blank" rel="noopener">AppVerifier</a> or <code>apksigner</code>. Android itself refuses updates signed with a different key.</p>
+        </div>
+        <div class="card reveal d2">
+          <h3>What Veto never does</h3>
+          <p>It never asks for "All files access", has no server of its own, and does not start on boot. It only talks to VirusTotal, with your own API key.</p>
+        </div>
+      </div>
+      <div class="fp reveal">
+        <div class="lbl">Signing certificate SHA-256</div>
+        <code>A1:5A:53:19:48:0A:98:DA:0E:3A:B7:1D:3D:8D:68:4A:A3:A2:8E:16:8D:2D:15:63:7A:80:3C:BA:61:39:2D:F8</code>
+        <p>More on verifying your copy, known unofficial copies and reporting a problem in <a href="https://github.com/ProfessorQuantumUniverse/Veto/blob/master/SECURITY.md" target="_blank" rel="noopener">SECURITY.md</a>.</p>
+      </div>
+    </div>
+  </section>
+
 <footer>
   <div class="wrap">
     <div class="foot">
@@ -357,6 +395,7 @@ footer{border-top:1px solid var(--line);padding:54px 0 40px;background:var(--bg2
         <a href="https://github.com/ProfessorQuantumUniverse/Veto/releases" target="_blank" rel="noopener">Releases</a>
         <a href="https://github.com/ProfessorQuantumUniverse/Veto/issues" target="_blank" rel="noopener">Issues</a>
         <a href="https://github.com/ProfessorQuantumUniverse/Veto/blob/master/docs/PRIVACY.md" target="_blank" rel="noopener">Privacy</a>
+        <a href="https://github.com/ProfessorQuantumUniverse/Veto/blob/master/SECURITY.md" target="_blank" rel="noopener">Security</a>
         <a href="https://www.virustotal.com/gui/my-apikey" target="_blank" rel="noopener">API key</a>
       </div>
     </div>
