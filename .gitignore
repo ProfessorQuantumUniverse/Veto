@@ -47,3 +47,4 @@ output.json
 
 # Von Android Studio bei jedem Release-Build neu geschrieben
 app/release/output-metadata.json
+app/release/baselineProfiles/
