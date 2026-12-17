@@ -16,10 +16,13 @@ Free and open source. Bring your own VirusTotal API key to scan files, links, an
 <!-- INSTALL BUTTONS START -->
 <p align="center">
   <a href="https://f-droid.org/packages/com.quantum_prof.vtscansuite/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80"></a>
+  <a href="https://play.google.com/store/apps/details?id=com.quantum_prof.vtscansuite"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80"></a>
   <a href="https://github.com/ProfessorQuantumUniverse/Veto/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="80"></a>
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/ProfessorQuantumUniverse/Veto"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="80"></a>
 </p>
 <!-- INSTALL BUTTONS END -->
+
+<sub>These are the only official sources. <a href="SECURITY.md#verifying-your-copy">How to verify your copy</a></sub>
 
 </div>
 
@@ -125,14 +128,29 @@ The project is free and open source, containing no user accounts, tracking syste
 Clone the repository and compile the debug build using the command line:
 
 ```bash
-git clone https://github.com/ProfessorQuantumUniverse/VTScan.git
-cd VTScan
+git clone https://github.com/ProfessorQuantumUniverse/Veto.git
+cd Veto
 ./gradlew :app:assembleDebug
 ```
 
 Alternatively, open the root directory inside Android Studio and select the Run configuration.
 
 On the initial launch, enter your VirusTotal API key in the introduction setup screen. The key is stored locally on your device, encrypted with an AES-256-GCM key from the Android Keystore, and excluded from cloud backup and device to device transfer. Free API keys are typically subject to a limit of four lookups per minute.
+
+---
+
+## Official Sources and Verification
+
+Veto is published only on [F-Droid](https://f-droid.org/packages/com.quantum_prof.vtscansuite/), [Google Play](https://play.google.com/store/apps/details?id=com.quantum_prof.vtscansuite) and [GitHub Releases](https://github.com/ProfessorQuantumUniverse/Veto/releases) (also through Obtainium). APKs offered anywhere else are not from this project, even when they carry the same name and icon.
+
+GitHub and F-Droid builds are signed with the same key. F-Droid rebuilds every release from source and only publishes it if the result matches the signed release exactly.
+
+```
+Signing certificate SHA-256
+A1:5A:53:19:48:0A:98:DA:0E:3A:B7:1D:3D:8D:68:4A:A3:A2:8E:16:8D:2D:15:63:7A:80:3C:BA:61:39:2D:F8
+```
+
+The genuine app never asks for "All files access" and has no server of its own. See [SECURITY.md](SECURITY.md) for how to check your copy, known unofficial copies, and how to report a security issue.
 
 ---
 
