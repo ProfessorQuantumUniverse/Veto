@@ -17,8 +17,8 @@ android {
         applicationId = "com.quantum_prof.vtscansuite"
         minSdk = 30
         targetSdk = 36
-        versionCode = 7
-        versionName = "3.0.1"
+        versionCode = 8
+        versionName = "3.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

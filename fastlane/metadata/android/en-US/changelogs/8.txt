@@ -1,0 +1,11 @@
+Real quota, domain checks and community comments.
+
+The request counter now syncs with VirusTotal, so it is right across devices and shows the real limit of Premium keys.
+
+Link reports show a Domain card: verdict, registration date (very new domains are flagged), popularity and categories.
+
+Comments from VirusTotal users load on demand.
+
+The app list keeps its filter after a report, and back returns to the previous screen.
+
+Veto checks its own signature and only connects to virustotal.com.
