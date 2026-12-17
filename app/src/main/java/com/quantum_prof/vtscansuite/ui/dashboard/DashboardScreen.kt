@@ -198,6 +198,8 @@ fun DashboardScreen(
     /** Ob vor jedem Upload zurückgefragt wird (Einstellung). */
     askBeforeUpload: Boolean = true,
     onSetAskBeforeUpload: (Boolean) -> Unit = {},
+    showCommunity: Boolean = true,
+    onSetShowCommunity: (Boolean) -> Unit = {},
     hideWebApks: Boolean = true,
     onSetHideWebApks: (Boolean) -> Unit = {},
     webApkCount: Int = 0,
@@ -404,6 +406,8 @@ fun DashboardScreen(
                         onSetShowHelp = onSetShowHelp,
                         askBeforeUpload = askBeforeUpload,
                         onSetAskBeforeUpload = onSetAskBeforeUpload,
+                        showCommunity = showCommunity,
+                        onSetShowCommunity = onSetShowCommunity,
                         hideWebApks = hideWebApks,
                         onSetHideWebApks = onSetHideWebApks,
                         webApkCount = webApkCount
@@ -2328,6 +2332,8 @@ fun SettingsScreen(
     onSetShowHelp: (Boolean) -> Unit,
     askBeforeUpload: Boolean = true,
     onSetAskBeforeUpload: (Boolean) -> Unit = {},
+    showCommunity: Boolean = true,
+    onSetShowCommunity: (Boolean) -> Unit = {},
     hideWebApks: Boolean = true,
     onSetHideWebApks: (Boolean) -> Unit = {},
     webApkCount: Int = 0
@@ -2503,6 +2509,45 @@ fun SettingsScreen(
                     onCheckedChange = {
                         triggerHaptic(view, HapticType.CLICK)
                         onSetAskBeforeUpload(it)
+                    }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Community: Stimmen kommen mit dem Bericht, Kommentare nur auf Knopfdruck.
+        Text(
+            "Reports",
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium
+        )
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Community votes & comments", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        "Shows how VirusTotal users voted, and a button to load their comments. " +
+                            "Comments are only fetched when you tap it, and each load uses one request.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = showCommunity,
+                    onCheckedChange = {
+                        triggerHaptic(view, HapticType.CLICK)
+                        onSetShowCommunity(it)
                     }
                 )
             }

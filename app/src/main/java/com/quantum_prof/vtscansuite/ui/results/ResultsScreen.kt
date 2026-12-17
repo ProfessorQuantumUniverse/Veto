@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -60,10 +61,12 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -109,6 +112,7 @@ import com.quantum_prof.vtscansuite.ui.components.AnimatedCounter
 import com.quantum_prof.vtscansuite.ui.components.CopyableField
 import com.quantum_prof.vtscansuite.ui.components.ExpandableCard
 import com.quantum_prof.vtscansuite.ui.components.GradientButton
+import com.quantum_prof.vtscansuite.data.model.CommentData
 import com.quantum_prof.vtscansuite.ui.components.LocalShowHelp
 import com.quantum_prof.vtscansuite.ui.components.KeyValueRow
 import com.quantum_prof.vtscansuite.ui.components.Pill
@@ -159,6 +163,10 @@ private object Help {
         "• Registered — when the domain was registered. Very new domains are a common sign of phishing.\n" +
         "• Popularity — its rank in public top-site lists, if it is listed at all.\n" +
         "• Categories — topic labels vendors assign to the site."
+    const val COMMENTS = "Notes other VirusTotal users left about this item, newest first. They often explain what a file really does or warn about a scam.\n" +
+        "• Anyone with an account can write one, and nobody checks them. Treat them as hints, not facts.\n" +
+        "• ▲ / ▼ — how other users rated the comment.\n" +
+        "• Loading them is a separate request and counts against your daily quota."
     const val HASHES = "Cryptographic fingerprints of the file — unique IDs you can use to look it up elsewhere or to prove two files are identical. Tap any value to copy it.\n" +
         "• SHA-256 / SHA-1 / MD5 — standard content hashes (SHA-256 is the strongest).\n" +
         "• SSDEEP / TLSH — \"fuzzy\" hashes that also match near-identical files.\n" +
@@ -255,7 +263,11 @@ fun ResultsScreen(
     isSaved: Boolean,
     onToggleSave: () -> Unit,
     onBackClick: () -> Unit,
-    showHelp: Boolean = true
+    showHelp: Boolean = true,
+    /** Stimmen und Kommentar-Karte zeigen (Einstellung). */
+    showCommunity: Boolean = true,
+    comments: CommentsInfo = CommentsInfo.NotLoaded,
+    onLoadComments: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -369,7 +381,8 @@ fun ResultsScreen(
                 }
 
                 // History & Community gehören auch in die Quick-Zusammenfassung.
-                item { HistoryReputationCard(attr, e) }
+                item { HistoryReputationCard(attr, e, showCommunity) }
+                if (showCommunity) item { CommentsCard(comments, onLoadComments) }
 
                 // ----- Tiefe Details nur im Detailed-Modus -----
                 if (detailed) {
@@ -990,9 +1003,9 @@ private fun HashesCard(attr: ReportAttributes, fallbackSha256: String) {
 //  HISTORIE & REPUTATION
 // ============================================================================
 @Composable
-private fun HistoryReputationCard(attr: ReportAttributes, e: ExpressiveColors) {
+private fun HistoryReputationCard(attr: ReportAttributes, e: ExpressiveColors, showCommunity: Boolean) {
     SectionCard(
-        title = "History & community",
+        title = if (showCommunity) "History & community" else "History",
         icon = Icons.Default.CalendarMonth,
         accent = MaterialTheme.colorScheme.tertiary,
         help = Help.HISTORY
@@ -1008,13 +1021,112 @@ private fun HistoryReputationCard(attr: ReportAttributes, e: ExpressiveColors) {
             KeyValueRow("Reputation", "$it", repColor)
         }
 
-        attr.totalVotes?.let { votes ->
+        attr.totalVotes?.takeIf { showCommunity }?.let { votes ->
             Spacer(Modifier.height(4.dp))
             Text("Community votes", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 VoteChip(Icons.Default.ThumbUp, votes.harmless, "Harmless", e.safe, e.safeContainer, e.onSafeContainer)
                 VoteChip(Icons.Default.ThumbDown, votes.malicious, "Malicious", e.danger, e.dangerContainer, e.onDangerContainer)
             }
+        }
+    }
+}
+
+// ============================================================================
+//  COMMUNITY-KOMMENTARE (auf Knopfdruck)
+// ============================================================================
+@Composable
+private fun CommentsCard(info: CommentsInfo, onLoad: () -> Unit) {
+    SectionCard(
+        title = "Community comments",
+        icon = Icons.AutoMirrored.Filled.Comment,
+        accent = MaterialTheme.colorScheme.tertiary,
+        help = Help.COMMENTS
+    ) {
+        when (info) {
+            CommentsInfo.NotLoaded, CommentsInfo.Failed -> {
+                if (info == CommentsInfo.Failed) {
+                    Text(
+                        "The comments couldn't be loaded.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                Text(
+                    "Not part of the report: loading them uses one request from your daily quota.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedButton(onClick = onLoad) {
+                    Text(if (info == CommentsInfo.Failed) "Try again" else "Load comments")
+                }
+            }
+
+            CommentsInfo.Loading -> Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                Text("Loading comments…", style = MaterialTheme.typography.bodyMedium)
+            }
+
+            is CommentsInfo.Ready -> {
+                if (info.comments.isEmpty()) {
+                    Text(
+                        "Nobody has commented on this yet.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        "Written by VirusTotal users, not checked by anyone. Links in comments can't be opened from here.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    info.comments.forEach { CommentItem(it) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CommentItem(comment: CommentData) {
+    val a = comment.attributes
+    var expanded by remember(comment.id) { mutableStateOf(false) }
+    // Nur Klartext: kein Linkify, kein HTML. Sehr lange Kommentare werden gekürzt.
+    val text = remember(a.text) { a.text.trim().take(CommentsInfo.MAX_CHARS) }
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { expanded = !expanded }
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                a.date?.let {
+                    Text(
+                        formatEpochSeconds(it),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                a.votes?.takeIf { it.positive + it.negative > 0 }?.let { v ->
+                    Text(
+                        "▲ ${v.positive}  ▼ ${v.negative}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Text(
+                text,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = if (expanded) Int.MAX_VALUE else 6,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (a.tags.isNotEmpty()) TagFlow(tags = a.tags.take(8))
         }
     }
 }

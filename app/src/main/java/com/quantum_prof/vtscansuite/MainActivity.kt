@@ -36,6 +36,7 @@ import com.quantum_prof.vtscansuite.ui.dashboard.DashboardViewModel
 import com.quantum_prof.vtscansuite.ui.intro.IntroScreen
 import com.quantum_prof.vtscansuite.ui.results.ResultsScreen
 import com.quantum_prof.vtscansuite.ui.results.DomainInfo
+import com.quantum_prof.vtscansuite.ui.results.CommentsInfo
 import com.quantum_prof.vtscansuite.ui.theme.VTExpressTheme
 import com.quantum_prof.vtscansuite.ui.theme.fadeThrough
 import com.quantum_prof.vtscansuite.ui.util.triggerScanComplete
@@ -77,6 +78,8 @@ class MainActivity : ComponentActivity() {
                     val unofficialBuild by viewModel.unofficialBuild.collectAsState()
                     val dailyLimit by viewModel.dailyLimit.collectAsState()
                     val domainInfo by viewModel.domainInfo.collectAsState()
+                    val showCommunity by viewModel.showCommunity.collectAsState()
+                    val comments by viewModel.comments.collectAsState()
                     val context = LocalContext.current
 
                     // Deutliches Abschluss-Feedback, sobald ein Scan fertig ist (einmalig pro Wechsel)
@@ -131,7 +134,10 @@ class MainActivity : ComponentActivity() {
                                         viewModel.clearDomainInfo()
                                         viewModel.resetState() // Setzt Dashboard zurück auf Idle
                                     },
-                                    showHelp = showHelp
+                                    showHelp = showHelp,
+                                    showCommunity = showCommunity,
+                                    comments = comments[screen.report.data.id] ?: CommentsInfo.NotLoaded,
+                                    onLoadComments = { viewModel.loadComments(screen.report) }
                                 )
                             }
                             TopScreen.Dashboard -> dashboardStateHolder.SaveableStateProvider("dashboard") { DashboardScreen(
@@ -161,6 +167,8 @@ class MainActivity : ComponentActivity() {
                                 onDeclineUpload = { viewModel.declineUpload() },
                                 askBeforeUpload = askBeforeUpload,
                                 onSetAskBeforeUpload = { viewModel.setAskBeforeUpload(it) },
+                                showCommunity = showCommunity,
+                                onSetShowCommunity = { viewModel.setShowCommunity(it) },
                                 appRecords = appRecords,
                                 bulkCheck = bulkCheck,
                                 requestsUsedToday = requestsUsedToday,

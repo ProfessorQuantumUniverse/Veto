@@ -16,6 +16,7 @@ import com.quantum_prof.vtscansuite.data.repository.SavedScansRepository
 import com.quantum_prof.vtscansuite.domain.repository.ScanPhase
 import com.quantum_prof.vtscansuite.domain.repository.VirusTotalRepository
 import com.quantum_prof.vtscansuite.ui.results.DomainInfo
+import com.quantum_prof.vtscansuite.ui.results.CommentsInfo
 import com.quantum_prof.vtscansuite.data.remote.VtHttpException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -41,6 +42,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -251,6 +253,34 @@ class DashboardViewModel @Inject constructor(
 
     fun clearDomainInfo() {
         _domainInfo.value = null
+    }
+
+    // ---- Community-Kommentare ----
+
+    /** Ob Berichte Stimmen und Kommentare zeigen (Einstellung, Default an). */
+    val showCommunity: StateFlow<Boolean> = prefsRepository.showCommunityFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    fun setShowCommunity(enabled: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) { prefsRepository.setShowCommunity(enabled) }
+    }
+
+    /** Kommentare je Bericht-ID, für die laufende Sitzung. */
+    private val _comments = MutableStateFlow<Map<String, CommentsInfo>>(emptyMap())
+    val comments: StateFlow<Map<String, CommentsInfo>> = _comments.asStateFlow()
+
+    /** Auf Knopfdruck: eine Anfrage für die neuesten Kommentare. */
+    fun loadComments(report: FileReportResponse) {
+        val id = report.data.id
+        if (_comments.value[id] is CommentsInfo.Loading) return
+        _comments.update { it + (id to CommentsInfo.Loading) }
+        viewModelScope.launch {
+            val key = prefsRepository.apiKeyFlow.first()?.takeIf(String::isNotBlank)
+            val info: CommentsInfo = if (key == null) CommentsInfo.Failed else withContext(Dispatchers.IO) {
+                vtRepository.getComments(key, id, isUrl = report.data.attributes.url != null, limit = CommentsInfo.PAGE_SIZE)
+            }.fold(onSuccess = { CommentsInfo.Ready(it) }, onFailure = { CommentsInfo.Failed })
+            _comments.update { it + (id to info) }
+        }
     }
 
     /** Welche App gerade einzeln geprüft wird (für die Übernahme ins Ergebnis). */

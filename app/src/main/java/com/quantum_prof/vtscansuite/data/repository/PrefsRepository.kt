@@ -35,6 +35,8 @@ class PrefsRepository @Inject constructor(
 
     private val hideWebApks = booleanPreferencesKey("hide_web_apks")
 
+    private val showCommunity = booleanPreferencesKey("show_community")
+
     /**
      * Liefert den API-Key im Klartext (nur im Speicher). Solange [migrateLegacyKey] noch
      * nicht gelaufen ist, wird ersatzweise der alte Klartext-Wert gelesen, damit ein
@@ -85,6 +87,20 @@ class PrefsRepository @Inject constructor(
     suspend fun setHideWebApks(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[hideWebApks] = enabled
+        }
+    }
+
+    /**
+     * Ob Berichte Community-Stimmen und den Knopf zum Laden der Kommentare zeigen
+     * (Default: an). Die Kommentare selbst lädt erst der Knopf, weil das eine eigene Anfrage ist.
+     */
+    val showCommunityFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[showCommunity] ?: true
+    }
+
+    suspend fun setShowCommunity(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[showCommunity] = enabled
         }
     }
 

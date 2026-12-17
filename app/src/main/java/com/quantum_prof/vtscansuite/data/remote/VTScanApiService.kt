@@ -2,6 +2,7 @@
 package com.quantum_prof.vtscansuite.data.remote
 
 import com.quantum_prof.vtscansuite.data.model.AnalysisResponse
+import com.quantum_prof.vtscansuite.data.model.CommentsResponse
 import com.quantum_prof.vtscansuite.data.model.DomainReportResponse
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
 import com.quantum_prof.vtscansuite.data.model.FileUploadResponse
@@ -60,6 +61,15 @@ interface VTScanApiService {
         @Header("x-apikey") apiKey: String,
         @Path("id") analysisId: String
     ): Response<AnalysisResponse>
+
+    // ---- Community-Kommentare (nur auf Knopfdruck, kostet eine Anfrage) ----
+    @GET("{collection}/{id}/comments")
+    suspend fun getComments(
+        @Header("x-apikey") apiKey: String,
+        @Path("collection") collection: String,
+        @Path("id") id: String,
+        @Query("limit") limit: Int
+    ): Response<CommentsResponse>
 
     // ---- Domain-Bericht (für den Link-Scanner) ----
     @GET("domains/{domain}")

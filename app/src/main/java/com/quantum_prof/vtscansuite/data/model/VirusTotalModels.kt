@@ -430,3 +430,34 @@ data class DomainAttributes(
 data class PopularityRank(
     val rank: Int? = null
 )
+
+// ---- Community-Kommentare: GET /files/{id}/comments, /urls/{id}/comments ----
+// Nicht Teil des normalen Berichts: eine eigene Anfrage, die erst auf Knopfdruck läuft.
+
+@Serializable
+data class CommentsResponse(
+    val data: List<CommentData> = emptyList()
+)
+
+@Serializable
+data class CommentData(
+    val id: String,
+    val attributes: CommentAttributes = CommentAttributes()
+)
+
+@Serializable
+data class CommentAttributes(
+    /** Unix-Sekunden. */
+    val date: Long? = null,
+    /** Klartext, von Nutzern geschrieben. Wird nur als Text angezeigt, nie als Link oder HTML. */
+    val text: String = "",
+    val tags: List<String> = emptyList(),
+    val votes: CommentVotes? = null
+)
+
+@Serializable
+data class CommentVotes(
+    val positive: Int = 0,
+    val negative: Int = 0,
+    val abuse: Int = 0
+)

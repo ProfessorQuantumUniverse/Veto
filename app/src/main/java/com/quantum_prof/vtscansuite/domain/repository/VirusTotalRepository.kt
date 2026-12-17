@@ -1,6 +1,7 @@
 // domain/repository/VirusTotalRepository.kt
 package com.quantum_prof.vtscansuite.domain.repository
 
+import com.quantum_prof.vtscansuite.data.model.CommentData
 import com.quantum_prof.vtscansuite.data.model.DomainAttributes
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
 import java.io.File
@@ -39,6 +40,9 @@ interface VirusTotalRepository {
         url: String,
         onProgress: ProgressCallback = { _, _ -> }
     ): Result<FileReportResponse>
+
+    /** Neueste Community-Kommentare zu einer Datei oder einem Link. */
+    suspend fun getComments(apiKey: String, id: String, isUrl: Boolean, limit: Int = 10): Result<List<CommentData>>
 
     /** Domain-Bericht für den Host eines gescannten Links. */
     suspend fun getDomainReport(apiKey: String, domain: String): Result<DomainAttributes>

@@ -1,5 +1,7 @@
 package com.quantum_prof.vtscansuite
 
+import com.quantum_prof.vtscansuite.data.model.CommentData
+import com.quantum_prof.vtscansuite.data.model.CommentsResponse
 import com.quantum_prof.vtscansuite.data.model.DomainReportResponse
 import com.quantum_prof.vtscansuite.data.model.Quota
 import com.quantum_prof.vtscansuite.data.model.UserQuotaResponse
@@ -79,6 +81,24 @@ class QuotaAndDomainTest {
         assertEquals(0L, domainAgeDays(now - 3_600, now))
         assertEquals(12L, domainAgeDays(now - 12 * 86_400 - 5, now))
         assertNull(domainAgeDays(now + 86_400, now))
+    }
+
+    @Test
+    fun commentsParseWithAndWithoutOptionalFields() {
+        val body = """
+            {"meta": {"cursor": "abc"}, "data": [
+              {"id": "f-1", "type": "comment", "links": {"self": "x"}, "attributes": {
+                "date": 1765000000, "text": "Dropper, see #trojan", "html": "<b>x</b>",
+                "tags": ["trojan"], "votes": {"positive": 3, "negative": 1, "abuse": 0}}},
+              {"id": "f-2", "type": "comment", "attributes": {"text": "ok"}}
+            ]}
+        """.trimIndent()
+        val comments = json.decodeFromString(CommentsResponse.serializer(), body).data
+        assertEquals(2, comments.size)
+        assertEquals(listOf("trojan"), comments[0].attributes.tags)
+        assertEquals(3, comments[0].attributes.votes?.positive)
+        assertNull(comments[1].attributes.date)
+        assertEquals(emptyList<CommentData>(), json.decodeFromString(CommentsResponse.serializer(), """{"data": []}""").data)
     }
 
     @Test

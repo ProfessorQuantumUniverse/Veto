@@ -2,6 +2,7 @@
 package com.quantum_prof.vtscansuite.data.repository
 
 import android.util.Base64
+import com.quantum_prof.vtscansuite.data.model.CommentData
 import com.quantum_prof.vtscansuite.data.model.DomainAttributes
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
 import com.quantum_prof.vtscansuite.data.model.Quota
@@ -240,6 +241,16 @@ class VirusTotalRepositoryImpl @Inject constructor(
      * Alles andere behält seinen Status-Code, damit die Aufrufer ein echtes "nicht gefunden"
      * (404) von einem Fehlschlag unterscheiden können.
      */
+    override suspend fun getComments(apiKey: String, id: String, isUrl: Boolean, limit: Int): Result<List<CommentData>> =
+        try {
+            val response = api.getComments(apiKey, if (isUrl) "urls" else "files", id, limit)
+            val body = response.body()
+            if (response.isSuccessful && body != null) Result.success(body.data)
+            else Result.failure(httpError(response.code(), "Comments failed"))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+
     override suspend fun getDomainReport(apiKey: String, domain: String): Result<DomainAttributes> =
         try {
             val response = api.getDomainReport(apiKey, domain)
