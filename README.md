@@ -146,8 +146,11 @@ Veto is published only on [F-Droid](https://f-droid.org/packages/com.quantum_pro
 GitHub and F-Droid builds are signed with the same key. F-Droid rebuilds every release from source and only publishes it if the result matches the signed release exactly.
 
 ```
-Signing certificate SHA-256
+Signing certificate SHA-256 (GitHub, F-Droid)
 A1:5A:53:19:48:0A:98:DA:0E:3A:B7:1D:3D:8D:68:4A:A3:A2:8E:16:8D:2D:15:63:7A:80:3C:BA:61:39:2D:F8
+
+Signing certificate SHA-256 (Google Play)
+72:09:12:F5:6D:1A:3F:14:14:0B:B8:98:CA:A8:87:DE:1B:90:00:0A:1E:C6:C3:55:65:A2:4D:6F:C7:C0:F6:65
 ```
 
 The genuine app never asks for "All files access" and has no server of its own. See [SECURITY.md](SECURITY.md) for how to check your copy, known unofficial copies, and how to report a security issue.

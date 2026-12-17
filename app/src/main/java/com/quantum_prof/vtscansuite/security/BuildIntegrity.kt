@@ -64,8 +64,8 @@ class BuildIntegrity @Inject constructor(
         val OFFICIAL_SIGNERS: Set<String> = setOf(
             // GitHub Releases und F-Droid (reproduzierbarer Build, gleicher Schlüssel)
             "a15a5319480a98da0e3ab71d3d8d684aa3a28e168d2d15637a803cba61392df8",
-            // TODO: App-Signaturschlüssel aus der Play Console (Testen und veröffentlichen →
-            //  App-Integrität → App-Signatur) ergänzen, falls er von dem oben abweicht.
+            // Google Play (App-Signaturschlüssel aus der Play Console, Play App Signing)
+            "720912f56d1a3f14140bb898caa887de1b90000a1ec6c35565a24d6fc7c0f665",
         )
 
         /**

@@ -44,6 +44,13 @@ class BuildIntegrityTest {
     }
 
     @Test
+    fun playSigningKeyIsAcceptedWithoutPlayInstaller() {
+        // Etwa eine aus dem Play Store gezogene APK, die per Dateimanager installiert wurde.
+        val play = "720912f56d1a3f14140bb898caa887de1b90000a1ec6c35565a24d6fc7c0f665"
+        assertTrue(BuildIntegrity.isOfficial(listOf(play), installer = null))
+    }
+
+    @Test
     fun officialSetMatchesSecurityDoc() {
         assertTrue(official in BuildIntegrity.OFFICIAL_SIGNERS)
     }

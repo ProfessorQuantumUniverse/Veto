@@ -36,9 +36,15 @@ You can check it in several ways:
   ```
   The line `Signer #1 certificate SHA-256 digest` must match the value above.
 
-Copies installed from Google Play are signed through Google Play and checked by the Play Store itself.
+Copies installed from Google Play are signed by Google Play (Play App Signing) with a different key:
 
-Veto also checks its own signature when it starts. If the copy is not signed with the key above, the home screen shows a notice that it is not an official build. A determined attacker can remove that check, so it complements the steps above but does not replace them.
+```
+72:09:12:F5:6D:1A:3F:14:14:0B:B8:98:CA:A8:87:DE:1B:90:00:0A:1E:C6:C3:55:65:A2:4D:6F:C7:C0:F6:65
+```
+
+Because the keys differ, Android cannot update a Play install with an APK from GitHub or F-Droid, or the other way round. To switch, uninstall first.
+
+Veto also checks its own signature when it starts. If the copy is signed with neither of the keys above, the home screen shows a notice that it is not an official build. A determined attacker can remove that check, so it complements the steps above but does not replace them.
 
 Android also protects you after installation: an APK signed with a different key cannot be installed as an update over the genuine Veto. If Android refuses an "update" with a message about a conflicting or incompatible package, do not uninstall Veto to make room for it.
 
