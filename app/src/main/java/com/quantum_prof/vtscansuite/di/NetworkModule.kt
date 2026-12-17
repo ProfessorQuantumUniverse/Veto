@@ -4,6 +4,7 @@ package com.quantum_prof.vtscansuite.di
 import com.quantum_prof.vtscansuite.BuildConfig
 import com.quantum_prof.vtscansuite.data.remote.VTScanApiService
 import com.quantum_prof.vtscansuite.data.remote.VtApiKeyGuard
+import com.quantum_prof.vtscansuite.data.remote.VtHostAllowlist
 import com.quantum_prof.vtscansuite.data.remote.VtRequestCounter
 import com.quantum_prof.vtscansuite.data.repository.ApiBudgetRepository
 import dagger.Module
@@ -42,6 +43,8 @@ object NetworkModule {
             // Netzwerk-Interceptor: der API-Schlüssel verlässt das Gerät nur in Richtung
             // virustotal.com – auch über jeden Redirect-Hop hinweg.
             .addNetworkInterceptor(VtApiKeyGuard())
+            // Und überhaupt keine Anfrage an einen anderen Host als VirusTotal.
+            .addNetworkInterceptor(VtHostAllowlist())
             // Zählt verbrauchte Anfragen für die Kontingent-Anzeige.
             .addInterceptor(VtRequestCounter(budget::recordRequest))
 
@@ -53,7 +56,15 @@ object NetworkModule {
                 level = HttpLoggingInterceptor.Level.HEADERS
                 redactHeader("x-apikey")
             }
-            builder.addInterceptor(logging)
+            // Die Kontingent-Abfrage trägt den Schlüssel im Pfad (users/{key}). redactHeader
+            // greift dort nicht, also wird sie gar nicht geloggt.
+            builder.addInterceptor { chain ->
+                if (chain.request().url.encodedPath.startsWith("/api/v3/users/")) {
+                    chain.proceed(chain.request())
+                } else {
+                    logging.intercept(chain)
+                }
+            }
         }
 
         return builder.build()

@@ -2,13 +2,16 @@
 package com.quantum_prof.vtscansuite.data.repository
 
 import android.util.Base64
+import com.quantum_prof.vtscansuite.data.model.DomainAttributes
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
+import com.quantum_prof.vtscansuite.data.model.Quota
 import com.quantum_prof.vtscansuite.data.remote.PollSchedule
 import com.quantum_prof.vtscansuite.data.remote.ProgressRequestBody
 import com.quantum_prof.vtscansuite.data.remote.RateLimitException
 import com.quantum_prof.vtscansuite.data.remote.VTScanApiService
 import com.quantum_prof.vtscansuite.data.remote.VtApiKeyGuard
 import com.quantum_prof.vtscansuite.data.remote.VtHttpException
+import com.quantum_prof.vtscansuite.domain.repository.DailyQuota
 import com.quantum_prof.vtscansuite.domain.repository.ProgressCallback
 import com.quantum_prof.vtscansuite.domain.repository.ScanPhase
 import com.quantum_prof.vtscansuite.domain.repository.VirusTotalRepository
@@ -237,6 +240,29 @@ class VirusTotalRepositoryImpl @Inject constructor(
      * Alles andere behält seinen Status-Code, damit die Aufrufer ein echtes "nicht gefunden"
      * (404) von einem Fehlschlag unterscheiden können.
      */
+    override suspend fun getDomainReport(apiKey: String, domain: String): Result<DomainAttributes> =
+        try {
+            val response = api.getDomainReport(apiKey, domain)
+            val body = response.body()
+            if (response.isSuccessful && body != null) Result.success(body.data.attributes)
+            else Result.failure(httpError(response.code(), "Domain lookup failed"))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+
+    override suspend fun getDailyQuota(apiKey: String): Result<DailyQuota?> =
+        try {
+            val response = api.getUserQuotas(apiKey, apiKey)
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                Result.success(dailyQuotaOf(body.data.attributes.quotas))
+            } else {
+                Result.failure(httpError(response.code(), "Quota lookup failed"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+
     private fun httpError(code: Int, context: String): Exception =
         if (code == 429) RateLimitException() else VtHttpException(code, "$context (code $code)")
 
@@ -266,4 +292,18 @@ class VirusTotalRepositoryImpl @Inject constructor(
             url.toByteArray(Charsets.UTF_8),
             Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP
         )
+}
+
+/**
+ * Liest das Tageskontingent aus der Kontingent-Liste des User-Objekts. Reine Funktion,
+ * damit sie ohne Netzwerk testbar ist. Fehlt der Eintrag oder ist er unplausibel, gibt es
+ * null, und Veto bleibt bei seiner eigenen Zählung.
+ */
+internal fun dailyQuotaOf(quotas: Map<String, Quota>): DailyQuota? {
+    val daily = quotas["api_requests_daily"] ?: return null
+    if (daily.allowed <= 0) return null
+    return DailyQuota(
+        used = daily.used.coerceIn(0, Int.MAX_VALUE.toLong()).toInt(),
+        allowed = daily.allowed.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    )
 }

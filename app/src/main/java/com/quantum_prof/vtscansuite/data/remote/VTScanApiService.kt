@@ -2,10 +2,12 @@
 package com.quantum_prof.vtscansuite.data.remote
 
 import com.quantum_prof.vtscansuite.data.model.AnalysisResponse
+import com.quantum_prof.vtscansuite.data.model.DomainReportResponse
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
 import com.quantum_prof.vtscansuite.data.model.FileUploadResponse
 import com.quantum_prof.vtscansuite.data.model.UploadUrlResponse
 import com.quantum_prof.vtscansuite.data.model.UrlSubmitResponse
+import com.quantum_prof.vtscansuite.data.model.UserQuotaResponse
 import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.*
@@ -58,4 +60,22 @@ interface VTScanApiService {
         @Header("x-apikey") apiKey: String,
         @Path("id") analysisId: String
     ): Response<AnalysisResponse>
+
+    // ---- Domain-Bericht (für den Link-Scanner) ----
+    @GET("domains/{domain}")
+    suspend fun getDomainReport(
+        @Header("x-apikey") apiKey: String,
+        @Path("domain") domain: String
+    ): Response<DomainReportResponse>
+
+    /**
+     * User-Objekt mit den Kontingenten. Laut Doku geht als {id} auch der API-Key selbst.
+     * Achtung: Der Schlüssel steht damit im Pfad. NetworkModule nimmt diese Anfrage deshalb
+     * vom Debug-Logging aus.
+     */
+    @GET("users/{key}")
+    suspend fun getUserQuotas(
+        @Header("x-apikey") apiKey: String,
+        @Path("key") pathKey: String
+    ): Response<UserQuotaResponse>
 }

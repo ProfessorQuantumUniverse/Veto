@@ -369,3 +369,64 @@ data class UrlSubmitData(
     val id: String,
     val type: String = "analysis"
 )
+
+// ---- Kontingent: GET /users/{API-Key} ----
+// Bewusst nur die Kontingente: Das User-Objekt enthält auch E-Mail, Name und den Schlüssel
+// selbst. Was hier nicht modelliert ist, verwirft ignoreUnknownKeys sofort.
+
+@Serializable
+data class UserQuotaResponse(
+    val data: UserQuotaData
+)
+
+@Serializable
+data class UserQuotaData(
+    val attributes: UserQuotaAttributes = UserQuotaAttributes()
+)
+
+@Serializable
+data class UserQuotaAttributes(
+    val quotas: Map<String, Quota> = emptyMap()
+)
+
+@Serializable
+data class Quota(
+    val allowed: Long = 0,
+    val used: Long = 0
+)
+
+// ---- Domain-Bericht: GET /domains/{domain} ----
+
+@Serializable
+data class DomainReportResponse(
+    val data: DomainReportData
+)
+
+@Serializable
+data class DomainReportData(
+    val id: String,
+    val attributes: DomainAttributes = DomainAttributes()
+)
+
+@Serializable
+data class DomainAttributes(
+    @SerialName("last_analysis_stats")
+    val lastAnalysisStats: AnalysisStats = AnalysisStats(),
+    val reputation: Int? = null,
+    /** Themen-Kategorien je Anbieter, z.B. "Forcepoint ThreatSeeker" -> "phishing". */
+    val categories: Map<String, String> = emptyMap(),
+    /** Registrierungsdatum (Unix-Sekunden), aus dem WHOIS. Fehlt bei manchen TLDs. */
+    @SerialName("creation_date")
+    val creationDate: Long? = null,
+    val registrar: String? = null,
+    @SerialName("popularity_ranks")
+    val popularityRanks: Map<String, PopularityRank> = emptyMap(),
+    @SerialName("total_votes")
+    val totalVotes: Votes? = null,
+    val tags: List<String> = emptyList()
+)
+
+@Serializable
+data class PopularityRank(
+    val rank: Int? = null
+)

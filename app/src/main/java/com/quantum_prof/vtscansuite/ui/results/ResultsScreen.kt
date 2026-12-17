@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Android
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
@@ -61,6 +62,7 @@ import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -152,6 +154,11 @@ private object Help {
         "• Page title & HTTP status — what the server returned.\n" +
         "• Categories — topic labels vendors assign to the site.\n" +
         "• Threat names — threats associated with the URL, if any."
+    const val DOMAIN = "What VirusTotal knows about the website the link belongs to, independent of this one page.\n" +
+        "• Verdict — how security engines judge the whole domain.\n" +
+        "• Registered — when the domain was registered. Very new domains are a common sign of phishing.\n" +
+        "• Popularity — its rank in public top-site lists, if it is listed at all.\n" +
+        "• Categories — topic labels vendors assign to the site."
     const val HASHES = "Cryptographic fingerprints of the file — unique IDs you can use to look it up elsewhere or to prove two files are identical. Tap any value to copy it.\n" +
         "• SHA-256 / SHA-1 / MD5 — standard content hashes (SHA-256 is the strongest).\n" +
         "• SSDEEP / TLSH — \"fuzzy\" hashes that also match near-identical files.\n" +
@@ -243,6 +250,8 @@ private fun verdictStyleFor(verdict: Verdict, e: ExpressiveColors): VerdictStyle
 @Composable
 fun ResultsScreen(
     report: FileReportResponse,
+    /** Nur bei Link-Berichten: Prüfung der Domain, zu der der Link gehört. */
+    domainInfo: DomainInfo? = null,
     isSaved: Boolean,
     onToggleSave: () -> Unit,
     onBackClick: () -> Unit,
@@ -354,6 +363,7 @@ fun ResultsScreen(
 
                 if (isUrl) {
                     item { UrlInfoCard(attr, detailed) }
+                    domainInfo?.let { info -> item { DomainCard(info, e) } }
                 } else {
                     item { FileIdentityCard(attr) }
                 }
@@ -857,6 +867,101 @@ private fun UrlInfoCard(attr: ReportAttributes, detailed: Boolean) {
         }
     }
 }
+
+// ============================================================================
+//  DOMAIN (nur Link-Berichte)
+// ============================================================================
+@Composable
+private fun DomainCard(info: DomainInfo, e: ExpressiveColors) {
+    SectionCard(
+        title = "Domain",
+        subtitle = info.domain,
+        icon = Icons.Default.Public,
+        accent = MaterialTheme.colorScheme.secondary,
+        help = Help.DOMAIN
+    ) {
+        when (info) {
+            is DomainInfo.Loading -> Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp))
+                Text(
+                    "Checking the domain…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            is DomainInfo.Unavailable -> Text(
+                if (info.notFound) "VirusTotal has no record of this domain yet."
+                else "The domain report couldn't be loaded. It is tried again the next time you open this report.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            is DomainInfo.Ready -> {
+                val a = info.attributes
+                val s = a.lastAnalysisStats
+                val flagged = s.malicious + s.suspicious
+                KeyValueRow(
+                    "Verdict",
+                    when {
+                        s.total == 0 -> "Not analyzed"
+                        flagged == 0 -> "Clean (${s.total} engines)"
+                        else -> "$flagged of ${s.total} engines flag it"
+                    },
+                    when {
+                        s.malicious > 0 -> e.danger
+                        s.suspicious > 0 -> e.warning
+                        s.total > 0 -> e.safe
+                        else -> MaterialTheme.colorScheme.onSurface
+                    }
+                )
+                a.creationDate?.let { created ->
+                    val ageDays = domainAgeDays(created, System.currentTimeMillis() / 1000)
+                    val isNew = ageDays != null && ageDays < NEW_DOMAIN_DAYS
+                    KeyValueRow(
+                        "Registered",
+                        formatEpochSeconds(created) + if (isNew) " · only $ageDays days ago" else "",
+                        if (isNew) e.warning else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                a.registrar?.let { KeyValueRow("Registrar", it) }
+                a.reputation?.let {
+                    val repColor = if (it < 0) e.danger else if (it > 0) e.safe else MaterialTheme.colorScheme.onSurface
+                    KeyValueRow("Reputation", "$it", repColor)
+                }
+                val best = remember(a.popularityRanks) {
+                    a.popularityRanks.mapNotNull { (list, r) -> r.rank?.let { list to it } }.minByOrNull { it.second }
+                }
+                KeyValueRow(
+                    "Popularity",
+                    best?.let { (list, rank) -> "Top ${"%,d".format(rank)} ($list)" } ?: "Not in any top-site list"
+                )
+                a.totalVotes?.takeIf { it.harmless + it.malicious > 0 }?.let { v ->
+                    KeyValueRow("Community votes", "${v.harmless} harmless · ${v.malicious} malicious")
+                }
+                val categories = remember(a.categories) { a.categories.values.distinct() }
+                if (categories.isNotEmpty()) {
+                    Text("Categories", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TagFlow(
+                        tags = categories,
+                        container = MaterialTheme.colorScheme.secondaryContainer,
+                        content = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Ab wann eine Domain als "neu" gilt. Phishing-Seiten sind meist nur Tage oder Wochen alt. */
+internal const val NEW_DOMAIN_DAYS = 30
+
+/** Alter in Tagen; null bei Daten in der Zukunft (fehlerhafte WHOIS-Angaben). */
+internal fun domainAgeDays(createdEpochSec: Long, nowEpochSec: Long): Long? =
+    (nowEpochSec - createdEpochSec).takeIf { it >= 0 }?.div(86_400)
 
 // ============================================================================
 //  HASHES

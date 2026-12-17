@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.quantum_prof.vtscansuite.data.model.AppScanRecord
+import com.quantum_prof.vtscansuite.data.model.DomainAttributes
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
 import com.quantum_prof.vtscansuite.data.model.SavedScan
 import com.quantum_prof.vtscansuite.data.model.savedScanFrom
@@ -13,6 +14,11 @@ import com.quantum_prof.vtscansuite.data.repository.AppScanCacheRepository
 import com.quantum_prof.vtscansuite.data.repository.PrefsRepository
 import com.quantum_prof.vtscansuite.data.repository.SavedScansRepository
 import com.quantum_prof.vtscansuite.domain.repository.ScanPhase
+import com.quantum_prof.vtscansuite.domain.repository.VirusTotalRepository
+import com.quantum_prof.vtscansuite.ui.results.DomainInfo
+import com.quantum_prof.vtscansuite.data.remote.VtHttpException
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.graphics.ImageBitmap
 import com.quantum_prof.vtscansuite.domain.usecase.AppIconLoader
 import com.quantum_prof.vtscansuite.domain.usecase.ExtractApkUseCase
@@ -22,6 +28,7 @@ import com.quantum_prof.vtscansuite.scan.BulkCheckState
 import com.quantum_prof.vtscansuite.scan.ScanManager
 import com.quantum_prof.vtscansuite.scan.ScanState
 import com.quantum_prof.vtscansuite.scan.UploadSubject
+import com.quantum_prof.vtscansuite.security.BuildIntegrity
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -48,7 +55,9 @@ class DashboardViewModel @Inject constructor(
     private val extractApkUseCase: ExtractApkUseCase,
     private val appIconLoader: AppIconLoader,
     private val prefsRepository: PrefsRepository,
-    private val savedScansRepository: SavedScansRepository
+    private val savedScansRepository: SavedScansRepository,
+    private val buildIntegrity: BuildIntegrity,
+    private val vtRepository: VirusTotalRepository
 ) : ViewModel() {
 
     // UI-Status leitet sich vom app-weiten ScanManager ab (überlebt die Activity)
@@ -104,6 +113,10 @@ class DashboardViewModel @Inject constructor(
     val requestsUsedToday: StateFlow<Int> = apiBudget.usedToday
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
+    /** Tageslimit: 500, bis der Abgleich mit VirusTotal das echte Limit des Schlüssels kennt. */
+    val dailyLimit: StateFlow<Int> = apiBudget.dailyLimit
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ApiBudgetRepository.DAILY_LIMIT)
+
     val showSystemApps: StateFlow<Boolean> = prefsRepository.showSystemAppsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
@@ -124,11 +137,49 @@ class DashboardViewModel @Inject constructor(
     val showHelp: StateFlow<Boolean> = prefsRepository.showHelpFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
+    /**
+     * Nicht null, wenn diese Installation nicht mit dem Schlüssel des Entwicklers signiert
+     * ist. Wegtippen gilt nur bis zum nächsten Start: Eine veränderte Kopie soll ihre Nutzer
+     * nicht dauerhaft stummschalten können.
+     */
+    private val _unofficialBuild = MutableStateFlow<BuildIntegrity.Result?>(null)
+    val unofficialBuild: StateFlow<BuildIntegrity.Result?> = _unofficialBuild.asStateFlow()
+
+    fun dismissUnofficialBuildNotice() {
+        _unofficialBuild.value = null
+    }
+
     /** Rückfrage vor jedem Upload – an, solange der Nutzer sie nicht abgeschaltet hat. */
     val askBeforeUpload: StateFlow<Boolean> = prefsRepository.askBeforeUploadFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     init {
+        viewModelScope.launch(Dispatchers.Default) {
+            val result = buildIntegrity.check()
+            if (!result.official) _unofficialBuild.value = result
+        }
+
+        // Kontingent mit VirusTotal abgleichen: beim Start und nach jedem Schlüsselwechsel.
+        viewModelScope.launch {
+            var previousKey: String? = null
+            prefsRepository.apiKeyFlow
+                .map { it?.takeIf(String::isNotBlank) }
+                .distinctUntilChanged()
+                .collect { key ->
+                    if (previousKey != null && key != previousKey) apiBudget.resetServerQuota()
+                    previousKey = key
+                    if (key != null) syncQuota(key)
+                }
+        }
+
+        // ... und nach jedem Sammellauf, damit die Planung des nächsten Laufs stimmt.
+        viewModelScope.launch {
+            appCheckManager.state
+                .map { it is BulkCheckState.Finished }
+                .distinctUntilChanged()
+                .collect { finished -> if (finished) syncQuota() }
+        }
+
         // Ergebnisse zu deinstallierten Apps verwerfen. Bewusst über *alle* Pakete, nicht
         // über die gefilterte Liste: sonst flöge beim Ausblenden von System-Apps deren
         // Ergebnis gleich mit.
@@ -157,6 +208,49 @@ class DashboardViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * Holt den Tagesstand von VirusTotal. Still: Schlägt der Abgleich fehl (offline,
+     * Limit erreicht), bleibt Veto bei seiner eigenen Zählung.
+     */
+    private suspend fun syncQuota(knownKey: String? = null) {
+        val key = knownKey ?: prefsRepository.apiKeyFlow.first()?.takeIf(String::isNotBlank) ?: return
+        val quota = withContext(Dispatchers.IO) { vtRepository.getDailyQuota(key) }.getOrNull() ?: return
+        apiBudget.applyServerQuota(quota.used, quota.allowed)
+    }
+
+    // ---- Domain-Prüfung im Link-Bericht ----
+
+    private val _domainInfo = MutableStateFlow<DomainInfo?>(null)
+    val domainInfo: StateFlow<DomainInfo?> = _domainInfo.asStateFlow()
+
+    /** Pro Sitzung nur einmal je Domain fragen: jeder Aufruf kostet Kontingent. */
+    private val domainCache = mutableMapOf<String, DomainInfo>()
+
+    /** Für Link-Berichte den Domain-Bericht laden; für Datei-Berichte nichts tun. */
+    fun loadDomainFor(report: FileReportResponse) {
+        val attr = report.data.attributes
+        val domain = DomainInfo.hostOf(attr.url) ?: run { _domainInfo.value = null; return }
+        domainCache[domain]?.let { _domainInfo.value = it; return }
+        _domainInfo.value = DomainInfo.Loading(domain)
+        viewModelScope.launch {
+            val key = prefsRepository.apiKeyFlow.first()?.takeIf(String::isNotBlank)
+            val result = if (key == null) null
+            else withContext(Dispatchers.IO) { vtRepository.getDomainReport(key, domain) }
+            val info: DomainInfo = result?.fold<DomainInfo, DomainAttributes>(
+                onSuccess = { DomainInfo.Ready(domain, it) },
+                onFailure = { DomainInfo.Unavailable(domain, notFound = (it as? VtHttpException)?.code == 404) }
+            ) ?: DomainInfo.Unavailable(domain, notFound = false)
+            // Nur Erfolge merken; ein Fehler (offline, Limit) darf beim nächsten Öffnen
+            // erneut versucht werden.
+            if (info !is DomainInfo.Unavailable || info.notFound) domainCache[domain] = info
+            if (_domainInfo.value?.domain == domain) _domainInfo.value = info
+        }
+    }
+
+    fun clearDomainInfo() {
+        _domainInfo.value = null
     }
 
     /** Welche App gerade einzeln geprüft wird (für die Übernahme ins Ergebnis). */

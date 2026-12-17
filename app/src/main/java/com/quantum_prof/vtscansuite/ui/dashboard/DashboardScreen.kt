@@ -112,11 +112,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -144,6 +147,8 @@ import com.quantum_prof.vtscansuite.ui.components.ExpressiveProgressBar
 import com.quantum_prof.vtscansuite.ui.components.GradientButton
 import com.quantum_prof.vtscansuite.ui.components.StaggeredReveal
 import com.quantum_prof.vtscansuite.ui.dashboard.components.ClipboardBanner
+import com.quantum_prof.vtscansuite.ui.dashboard.components.UnofficialBuildBanner
+import com.quantum_prof.vtscansuite.security.BuildIntegrity
 import com.quantum_prof.vtscansuite.ui.theme.CookieShape
 import com.quantum_prof.vtscansuite.ui.theme.auroraBrush
 import com.quantum_prof.vtscansuite.ui.theme.expressive
@@ -206,12 +211,22 @@ fun DashboardScreen(
     onCheckAllHashes: () -> Unit = {},
     onCancelBulkCheck: () -> Unit = {},
     onAcknowledgeBulkCheck: () -> Unit = {},
-    onRefreshApps: () -> Unit = {}
+    onRefreshApps: () -> Unit = {},
+    /** Tageslimit des Schlüssels, laut letztem Abgleich mit VirusTotal. */
+    dailyLimit: Int = ApiBudgetRepository.DAILY_LIMIT,
+    /** Nicht null, wenn diese Installation nicht vom Entwickler signiert ist. */
+    unofficialBuild: BuildIntegrity.Result? = null,
+    onDismissUnofficialBuild: () -> Unit = {}
 ) {
     val view = LocalView.current
-    var currentScreen by remember { mutableStateOf(DashboardSubScreen.Home) }
+    // rememberSaveable: Zusammen mit dem SaveableStateHolder in MainActivity bleibt die
+    // Unterseite erhalten, während ein Bericht offen ist (Issue #7).
+    var currentScreen by rememberSaveable { mutableStateOf(DashboardSubScreen.Home) }
 
-    // Systemzurück auf einem Unterbildschirm -> zurück zur Startseite (App nicht schließen)
+    // Systemzurück auf einem Unterbildschirm -> zurück zur Startseite (App nicht schließen).
+    // Unterseiten sind nur von der Startseite aus erreichbar, die Startseite ist also immer
+    // der vorherige Bildschirm. Aus einem Bericht kommt man über MainActivity zurück auf die
+    // Unterseite, von der aus er geöffnet wurde.
     BackHandler(enabled = currentScreen != DashboardSubScreen.Home) {
         triggerHaptic(view, HapticType.CLICK)
         currentScreen = DashboardSubScreen.Home
@@ -245,6 +260,15 @@ fun DashboardScreen(
         if (state is DashboardState.Loading) backgrounded = false
     }
 
+    // Zurück, während das Scan-Overlay sichtbar ist: wie "Im Hintergrund weiter".
+    // Ohne diesen Handler griff der obere, und die Unterseite unter dem Overlay sprang
+    // unbemerkt auf die Startseite - nach dem Bericht landete man dann dort statt z.B.
+    // im App Scanner. Steht nach dem oberen Handler und hat deshalb Vorrang.
+    BackHandler(enabled = state is DashboardState.Loading && !backgrounded) {
+        triggerHaptic(view, HapticType.CLICK)
+        backgrounded = true
+    }
+
     // Navigationstrigger bei erfolgreichem Scan-Durchlauf
     LaunchedEffect(state) {
         if (state is DashboardState.Success) {
@@ -254,6 +278,8 @@ fun DashboardScreen(
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
+    // Das echte Tageslimit für alle Anzeigen darunter (Startseite, App Scanner, Dialoge).
+    CompositionLocalProvider(LocalDailyLimit provides dailyLimit) {
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -326,6 +352,8 @@ fun DashboardScreen(
                 when (screen) {
                     DashboardSubScreen.Home -> HomeScreen(
                         apiKeySaved = apiKeySaved,
+                        unofficialBuild = unofficialBuild,
+                        onDismissUnofficialBuild = onDismissUnofficialBuild,
                         clipboardUrl = clipboardUrl,
                         savedCount = savedScans.size,
                         requestsUsedToday = requestsUsedToday,
@@ -440,7 +468,7 @@ fun DashboardScreen(
             BulkRunWarningDialog(
                 pendingApps = pendingAppCount,
                 estimateMinutes = ((pendingAppCount * ApiBudgetRepository.MIN_INTERVAL_MS) / 60_000L).toInt(),
-                remainingRequests = ApiBudgetRepository.remaining(requestsUsedToday),
+                remainingRequests = ApiBudgetRepository.remaining(requestsUsedToday, dailyLimit),
                 apiKeySaved = apiKeySaved,
                 onConfirm = {
                     showRunWarning = false
@@ -546,7 +574,11 @@ fun DashboardScreen(
             )
         }
     }
+    }
 }
+
+/** Tageslimit des API-Schlüssels; Vorgabe ist das des kostenlosen Schlüssels. */
+private val LocalDailyLimit = staticCompositionLocalOf { ApiBudgetRepository.DAILY_LIMIT }
 
 // ====================================================================================
 // SCANNING OVERLAY (mit Zeitschätzung & Hintergrund-Option)
@@ -672,7 +704,9 @@ fun HomeScreen(
     /** Heute verbrauchte VirusTotal-Anfragen, lokal mitgezählt. */
     requestsUsedToday: Int = 0,
     onScanClipboard: (String) -> Unit,
-    onNavigateTo: (DashboardSubScreen) -> Unit
+    onNavigateTo: (DashboardSubScreen) -> Unit,
+    unofficialBuild: BuildIntegrity.Result? = null,
+    onDismissUnofficialBuild: () -> Unit = {}
 ) {
     val view = LocalView.current
     val scrollState = rememberScrollState()
@@ -684,6 +718,10 @@ fun HomeScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
+        unofficialBuild?.let {
+            UnofficialBuildBanner(result = it, onDismiss = onDismissUnofficialBuild)
+        }
+
         // Status Card mit lebendigem "Aurora"-Verlauf
         val statusGradient = if (apiKeySaved) {
             auroraBrush()
@@ -765,7 +803,7 @@ fun HomeScreen(
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
-                                        "$requestsUsedToday / ${ApiBudgetRepository.DAILY_LIMIT} requests today",
+                                        "$requestsUsedToday / ${LocalDailyLimit.current} requests today",
                                         color = onGradient,
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold
@@ -1186,8 +1224,10 @@ fun InstalledAppsScreen(
     onRefreshApps: () -> Unit = {}
 ) {
     val view = LocalView.current
-    var searchQuery by remember { mutableStateOf("") }
-    var filter by remember { mutableStateOf(AppFilter.ALL) }
+    // Suche und Filter überleben den Ausflug in einen Bericht (Issue #7). Die Scroll-
+    // position merkt sich die LazyColumn selbst (rememberLazyListState ist speicherbar).
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var filter by rememberSaveable { mutableStateOf(AppFilter.ALL) }
     var detailApp by remember { mutableStateOf<InstalledApp?>(null) }
 
     val apps = appList.appsOrEmpty
@@ -1472,7 +1512,7 @@ private enum class AppFilter(val label: String) {
 /** Zeigt, was vom Tageskontingent übrig ist – und was ein voller Lauf davon kosten würde. */
 @Composable
 private fun QuotaChip(used: Int, pendingApps: Int, estimateMinutes: Int) {
-    val remaining = ApiBudgetRepository.remaining(used)
+    val remaining = ApiBudgetRepository.remaining(used, LocalDailyLimit.current)
     val low = remaining < LOW_BUDGET
     Surface(
         shape = RoundedCornerShape(50),
@@ -1498,7 +1538,7 @@ private fun QuotaChip(used: Int, pendingApps: Int, estimateMinutes: Int) {
             )
             Text(
                 buildString {
-                    append("$used / ${ApiBudgetRepository.DAILY_LIMIT} requests today")
+                    append("$used / ${LocalDailyLimit.current} requests today")
                     if (pendingApps > 0) {
                         append(" · $pendingApps ")
                         append(if (pendingApps == 1) "app" else "apps")
@@ -1818,7 +1858,7 @@ private fun BulkRunWarningDialog(
                             buildString {
                                 append("$planned ")
                                 append(if (planned == 1) "app" else "apps")
-                                append(", so $planned of your ${ApiBudgetRepository.DAILY_LIMIT} ")
+                                append(", so $planned of your ${LocalDailyLimit.current} ")
                                 append("daily requests. The free key allows ")
                                 append("${ApiBudgetRepository.PER_MINUTE_LIMIT} per minute, so this takes ")
                                 append(
@@ -2051,7 +2091,7 @@ private fun BulkFinishedBanner(
     val detail = when (state.reason) {
         StopReason.NO_API_KEY -> "Add your VirusTotal key in Settings first."
         StopReason.DAILY_LIMIT ->
-            "The free key allows ${ApiBudgetRepository.DAILY_LIMIT} requests a day. " +
+            "Your key allows ${LocalDailyLimit.current} requests a day. " +
                 "${state.remainingApps} apps are left for tomorrow."
 
         StopReason.RATE_LIMITED ->

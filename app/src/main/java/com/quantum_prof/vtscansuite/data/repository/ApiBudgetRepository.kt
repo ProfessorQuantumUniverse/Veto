@@ -21,8 +21,9 @@ import javax.inject.Singleton
 /**
  * Mitgezählte VirusTotal-Anfragen des laufenden Tages.
  *
- * Das ist eine lokale Schätzung, keine Auskunft von VirusTotal: Anfragen von anderen
- * Geräten oder Programmen mit demselben Schlüssel sieht Veto nicht. Gezählt wird beim
+ * Grundlage ist eine lokale Zählung. Zusätzlich gleicht [applyServerQuota] sie mit dem
+ * Stand ab, den VirusTotal selbst führt (GET /users/{key}): Dann stimmen auch Anfragen von
+ * anderen Geräten, und Premium-Schlüssel bekommen ihr echtes Limit statt 500. Gezählt wird beim
  * Absenden, und der Zähler springt zur selben Zeit zurück wie das Kontingent bei
  * VirusTotal, nämlich um Mitternacht UTC.
  */
@@ -34,9 +35,32 @@ class ApiBudgetRepository @Inject constructor(
 
     private val dayKey = stringPreferencesKey("day_utc")
     private val usedKey = intPreferencesKey("used_today")
+    private val limitKey = intPreferencesKey("daily_limit")
 
     val usedToday: Flow<Int> = context.budgetStore.data.map { preferences ->
         if (preferences[dayKey] == todayUtc()) preferences[usedKey] ?: 0 else 0
+    }
+
+    /** Tageslimit laut letztem Abgleich, sonst das des kostenlosen Schlüssels. */
+    val dailyLimit: Flow<Int> = context.budgetStore.data.map { preferences ->
+        preferences[limitKey] ?: DAILY_LIMIT
+    }
+
+    /**
+     * Übernimmt den Stand von VirusTotal. Er ersetzt die lokale Zählung des Tages; die zählt
+     * danach von dort aus weiter, bis zum nächsten Abgleich.
+     */
+    suspend fun applyServerQuota(used: Int, allowed: Int) {
+        context.budgetStore.edit { preferences ->
+            preferences[dayKey] = todayUtc()
+            preferences[usedKey] = used
+            preferences[limitKey] = allowed
+        }
+    }
+
+    /** Nach einem Schlüsselwechsel gilt das gemerkte Limit nicht mehr. */
+    suspend fun resetServerQuota() {
+        context.budgetStore.edit { preferences -> preferences.remove(limitKey) }
     }
 
     /** Aus dem Netzwerk-Interceptor aufgerufen; darf nicht blockieren. */
@@ -56,7 +80,7 @@ class ApiBudgetRepository @Inject constructor(
     private fun todayUtc(): String = LocalDate.now(ZoneOffset.UTC).toString()
 
     companion object {
-        /** Free-Tier: 500 Anfragen pro Tag ... */
+        /** Free-Tier: 500 Anfragen pro Tag (Vorgabe, bis der erste Abgleich das echte Limit kennt) ... */
         const val DAILY_LIMIT = 500
 
         /** ... und 4 pro Minute. */
@@ -68,7 +92,7 @@ class ApiBudgetRepository @Inject constructor(
         /** So viele Apps nimmt sich ein Sammellauf höchstens vor. */
         const val MAX_PER_RUN = 100
 
-        fun remaining(usedToday: Int): Int = (DAILY_LIMIT - usedToday).coerceAtLeast(0)
+        fun remaining(usedToday: Int, dailyLimit: Int = DAILY_LIMIT): Int = (dailyLimit - usedToday).coerceAtLeast(0)
     }
 }
 

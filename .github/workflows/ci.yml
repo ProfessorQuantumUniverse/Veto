@@ -38,6 +38,11 @@ jobs:
       - name: Lint, unit tests and debug build
         run: ./gradlew --no-daemon lintDebug testDebugUnitTest assembleDebug
 
+      # Neue Berechtigungen, Hosts oder Paketquellen dürfen nicht nebenbei in einen PR
+      # rutschen. Gewollte Änderungen passen die Listen in .github/surface/ mit an.
+      - name: Check permissions, hosts and package sources
+        run: bash .github/scripts/check-surface.sh "$(find app/build/outputs/apk/debug -name '*.apk' | head -1)"
+
       - name: Upload lint and test reports
         if: failure()
         uses: actions/upload-artifact@v7
@@ -48,3 +53,30 @@ jobs:
             **/build/reports/tests/
           if-no-files-found: ignore
           retention-days: 7
+
+  dependency-review:
+    name: Review new dependencies
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      # Meldet neue oder geänderte Abhängigkeiten im PR, mit bekannten Schwachstellen
+      # und Lizenzen. Liest nur, baut nichts.
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: moderate
+
+  dependency-graph:
+    # Meldet die Gradle-Abhängigkeiten von master an GitHub. Ohne das kennt der
+    # Dependency Graph (und damit die Review oben) nur einen Teil davon.
+    name: Submit dependency graph
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/dependency-submission@v6

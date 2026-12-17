@@ -1,0 +1,17 @@
+# Berechtigungen im fertigen APK (aapt2 dump permissions), eine pro Zeile.
+# Geprüft von .github/scripts/check-surface.sh. Eine neue Zeile hier muss im Review
+# begründet sein.
+
+# VirusTotal-API
+android.permission.INTERNET
+# App-Scanner: installierte Apps auflisten
+android.permission.QUERY_ALL_PACKAGES
+# Ergebnis- und Fortschrittsbenachrichtigungen
+android.permission.POST_NOTIFICATIONS
+# Haptisches Feedback
+android.permission.VIBRATE
+# Scans laufen weiter, wenn die App im Hintergrund ist (ScanService, AppCheckService)
+android.permission.FOREGROUND_SERVICE
+android.permission.FOREGROUND_SERVICE_DATA_SYNC
+# Von androidx.core automatisch ergänzt, schützt app-interne Broadcasts
+com.quantum_prof.vtscansuite.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION

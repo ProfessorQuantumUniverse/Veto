@@ -1,0 +1,19 @@
+# Hosts, die in App-Code, Ressourcen oder Build-Dateien vorkommen dürfen.
+# Geprüft von .github/scripts/check-surface.sh. Eine neue Zeile hier muss im Review
+# begründet sein: Mit welchem Server will die App reden, und warum?
+
+# Der einzige Dienst, mit dem die App spricht (zusätzlich hart erzwungen durch
+# VtHostAllowlist und network_security_config.xml)
+www.virustotal.com
+
+# Nur als Link im Browser geöffnet, nie von der App selbst abgerufen
+github.com
+
+# Keine Netzwerkziele: XML-Namespace, Kommentar-Quellen, Platzhaltertext
+schemas.android.com
+pki.goog
+example.com
+developer.android.com
+
+# Build: Gradle-Distribution des Wrappers
+services.gradle.org

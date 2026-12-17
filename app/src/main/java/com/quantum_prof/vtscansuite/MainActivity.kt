@@ -25,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,6 +35,7 @@ import com.quantum_prof.vtscansuite.ui.dashboard.DashboardState
 import com.quantum_prof.vtscansuite.ui.dashboard.DashboardViewModel
 import com.quantum_prof.vtscansuite.ui.intro.IntroScreen
 import com.quantum_prof.vtscansuite.ui.results.ResultsScreen
+import com.quantum_prof.vtscansuite.ui.results.DomainInfo
 import com.quantum_prof.vtscansuite.ui.theme.VTExpressTheme
 import com.quantum_prof.vtscansuite.ui.theme.fadeThrough
 import com.quantum_prof.vtscansuite.ui.util.triggerScanComplete
@@ -72,6 +74,9 @@ class MainActivity : ComponentActivity() {
                     val showSystemApps by viewModel.showSystemApps.collectAsState()
                     val hideWebApks by viewModel.hideWebApks.collectAsState()
                     val webApkCount by viewModel.webApkCount.collectAsState()
+                    val unofficialBuild by viewModel.unofficialBuild.collectAsState()
+                    val dailyLimit by viewModel.dailyLimit.collectAsState()
+                    val domainInfo by viewModel.domainInfo.collectAsState()
                     val context = LocalContext.current
 
                     // Deutliches Abschluss-Feedback, sobald ein Scan fertig ist (einmalig pro Wechsel)
@@ -87,6 +92,11 @@ class MainActivity : ComponentActivity() {
                     var showIntro by rememberSaveable { mutableStateOf(true) }
                     var activeReport by remember { mutableStateOf<FileReportResponse?>(null) }
                     var activeLabel by remember { mutableStateOf("") }
+
+                    // Hält den Zustand des Dashboards (Unterseite, Suche, Filter, Scrollposition),
+                    // während ein Bericht offen ist. AnimatedContent entfernt das Dashboard sonst
+                    // ganz aus der Komposition, und "Zurück" landete wieder auf der Startseite (#7).
+                    val dashboardStateHolder = rememberSaveableStateHolder()
 
                     val report = activeReport
                     val topScreen: TopScreen = when {
@@ -107,17 +117,24 @@ class MainActivity : ComponentActivity() {
                                 onSaveApiKey = { viewModel.saveApiKey(it) },
                                 onContinue = { showIntro = false }
                             )
-                            is TopScreen.Results -> ResultsScreen(
-                                report = screen.report,
-                                isSaved = savedScans.any { it.id == screen.report.data.id },
-                                onToggleSave = { viewModel.toggleSave(screen.report, screen.label) },
-                                onBackClick = {
-                                    activeReport = null
-                                    viewModel.resetState() // Setzt Dashboard zurück auf Idle
-                                },
-                                showHelp = showHelp
-                            )
-                            TopScreen.Dashboard -> DashboardScreen(
+                            is TopScreen.Results -> {
+                                // Link-Berichte: Domain dazu laden (einmal je Domain und Sitzung).
+                                LaunchedEffect(screen.report.data.id) { viewModel.loadDomainFor(screen.report) }
+                                val reportDomain = DomainInfo.hostOf(screen.report.data.attributes.url)
+                                ResultsScreen(
+                                    report = screen.report,
+                                    domainInfo = domainInfo?.takeIf { it.domain == reportDomain },
+                                    isSaved = savedScans.any { it.id == screen.report.data.id },
+                                    onToggleSave = { viewModel.toggleSave(screen.report, screen.label) },
+                                    onBackClick = {
+                                        activeReport = null
+                                        viewModel.clearDomainInfo()
+                                        viewModel.resetState() // Setzt Dashboard zurück auf Idle
+                                    },
+                                    showHelp = showHelp
+                                )
+                            }
+                            TopScreen.Dashboard -> dashboardStateHolder.SaveableStateProvider("dashboard") { DashboardScreen(
                                 state = uiState,
                                 appList = appList,
                                 clipboardUrl = clipboardUrl,
@@ -147,13 +164,16 @@ class MainActivity : ComponentActivity() {
                                 appRecords = appRecords,
                                 bulkCheck = bulkCheck,
                                 requestsUsedToday = requestsUsedToday,
+                                dailyLimit = dailyLimit,
                                 showSystemApps = showSystemApps,
                                 onSetShowSystemApps = { viewModel.setShowSystemApps(it) },
                                 onCheckAllHashes = { viewModel.checkAllHashes() },
                                 onCancelBulkCheck = { viewModel.cancelBulkCheck() },
                                 onAcknowledgeBulkCheck = { viewModel.acknowledgeBulkCheck() },
-                                onRefreshApps = { viewModel.refreshApps() }
-                            )
+                                onRefreshApps = { viewModel.refreshApps() },
+                                unofficialBuild = unofficialBuild,
+                                onDismissUnofficialBuild = { viewModel.dismissUnofficialBuildNotice() }
+                            ) }
                         }
                     }
                 }

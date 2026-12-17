@@ -28,8 +28,8 @@ object BulkCheckPlan {
      * Wie viele Apps ein einzelner Lauf höchstens prüft: die Obergrenze pro Lauf, begrenzt
      * durch das, was vom Tageskontingent übrig ist. Nie negativ.
      */
-    fun allowance(usedToday: Int): Int = minOf(
+    fun allowance(usedToday: Int, dailyLimit: Int = ApiBudgetRepository.DAILY_LIMIT): Int = minOf(
         ApiBudgetRepository.MAX_PER_RUN,
-        ApiBudgetRepository.remaining(usedToday)
+        ApiBudgetRepository.remaining(usedToday, dailyLimit)
     ).coerceAtLeast(0)
 }

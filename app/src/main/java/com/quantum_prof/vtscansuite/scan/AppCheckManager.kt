@@ -111,7 +111,7 @@ class AppCheckManager @Inject constructor(
             val known = cache.records.first()
             val pending = BulkCheckPlan.pending(apps, known)
 
-            val allowance = BulkCheckPlan.allowance(budget.usedToday.first())
+            val allowance = BulkCheckPlan.allowance(budget.usedToday.first(), budget.dailyLimit.first())
             if (allowance <= 0) {
                 _state.value = finished(remainingApps = pending.size, reason = StopReason.DAILY_LIMIT)
                 return@launch

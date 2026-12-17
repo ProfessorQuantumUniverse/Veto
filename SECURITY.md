@@ -38,6 +38,8 @@ You can check it in several ways:
 
 Copies installed from Google Play are signed through Google Play and checked by the Play Store itself.
 
+Veto also checks its own signature when it starts. If the copy is not signed with the key above, the home screen shows a notice that it is not an official build. A determined attacker can remove that check, so it complements the steps above but does not replace them.
+
 Android also protects you after installation: an APK signed with a different key cannot be installed as an update over the genuine Veto. If Android refuses an "update" with a message about a conflicting or incompatible package, do not uninstall Veto to make room for it.
 
 ## What the genuine Veto does and does not do
@@ -69,6 +71,19 @@ If you installed Veto from anywhere else:
 2. Revoke its file access first if it had any (Settings → Apps → Veto → Permissions).
 3. Install Veto again from one of the official sources above.
 4. Create a new VirusTotal API key, since the old one was entered into an untrusted app.
+
+## How the app is hardened
+
+- **One server only.** Every request goes to `virustotal.com` over HTTPS. Anything else is blocked inside the app, including redirects, and the API key is never sent anywhere else.
+- **No user-installed certificates.** Only the system's certificate authorities are trusted, and `virustotal.com` is pinned to Google Trust Services. A certificate installed on the device cannot be used to read the traffic.
+- **No new permissions or servers by accident.** CI fails when a change adds a permission, a host or a package source that is not on the reviewed lists in [`.github/surface/`](.github/surface/).
+
+## Releases
+
+Checklist for maintainers before each release:
+
+1. Check the pins in `app/src/main/res/xml/network_security_config.xml` against https://pki.goog/roots.pem and move the `expiration` date about a year ahead. After that date the pinning switches itself off, so an outdated version keeps working if Google changes its certificate authorities.
+2. Confirm the release APK is signed with the fingerprint above (`apksigner verify --print-certs`).
 
 ## Reporting a security issue
 

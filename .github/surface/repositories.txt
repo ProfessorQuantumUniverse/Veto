@@ -1,0 +1,5 @@
+# Paketquellen in settings.gradle.kts, build.gradle.kts und app/build.gradle.kts,
+# als "<Anzahl> <Quelle>". Geprüft von .github/scripts/check-surface.sh.
+2 google
+1 gradlePluginPortal
+2 mavenCentral

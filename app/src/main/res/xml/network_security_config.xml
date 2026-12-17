@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Netzwerk-Härtung für Veto.
+
+    - Kein Klartext-HTTP, nirgends.
+    - Nur die System-CAs zählen, keine vom Nutzer oder einer MDM nachinstallierten.
+      Damit kann ein auf dem Gerät eingeschleustes Zertifikat den Verkehr zu VirusTotal
+      (und damit den API-Schlüssel) nicht mitlesen.
+    - virustotal.com ist auf die Root-CAs von Google Trust Services gepinnt (SPKI-SHA-256).
+      Die Kette lautet heute: www.virustotal.com -> WR3 -> GTS Root R1. Gepinnt sind alle
+      vier GTS-Roots plus GlobalSign ECC R4, über die Google seine ECC-Ketten ausstellt.
+      Quelle der Schlüssel: https://pki.goog/roots.pem
+
+    WICHTIG: Das Pinning schaltet sich nach "expiration" von selbst ab. Eine alte Version,
+    die niemand mehr aktualisiert, fällt dann auf die normale Prüfung zurück, statt bei einem
+    CA-Wechsel von Google dauerhaft keine Verbindung mehr zu bekommen. Vor jedem Release
+    prüfen und das Datum nach vorne schieben (siehe SECURITY.md, Abschnitt Releases).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">virustotal.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+        <pin-set expiration="2027-12-31">
+            <!-- GTS Root R1 -->
+            <pin digest="SHA-256">hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc=</pin>
+            <!-- GTS Root R2 -->
+            <pin digest="SHA-256">Vfd95BwDeSQo+NUYxVEEIlvkOlWY2SalKK1lPhzOx78=</pin>
+            <!-- GTS Root R3 -->
+            <pin digest="SHA-256">QXnt2YHvdHR3tJYmQIr0Paosp6t/nggsEGD4QJZ3Q0g=</pin>
+            <!-- GTS Root R4 -->
+            <pin digest="SHA-256">mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=</pin>
+            <!-- GlobalSign ECC Root CA - R4 -->
+            <pin digest="SHA-256">CLOmM1/OXvSPjw5UOYbAf9GKOxImEp9hhku9W90fHMk=</pin>
+        </pin-set>
+    </domain-config>
+</network-security-config>
