@@ -26,13 +26,6 @@ Free and open source. Bring your own VirusTotal API key to scan files, links, an
 
 </div>
 
-## Launch film
-
-<div align="center">
-  <a href="docs/launch/veto-launch.mp4"><img src="docs/launch/veto-launch.mp4" width="100%" alt="Watch the Veto launch film"/></a>
-  <sub>Click to watch the launch film (56 s, with sound)</sub>
-</div>
-
 ---
 
 ## What is Veto?
