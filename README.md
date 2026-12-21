@@ -26,6 +26,15 @@ Free and open source. Bring your own VirusTotal API key to scan files, links, an
 
 </div>
 
+## Launch film
+
+<div align="center">
+  <a href="docs/launch/veto-launch.mp4"><img src="docs/launch/poster.jpg" width="100%" alt="Watch the Veto launch film"/></a>
+  <sub>Click to watch the launch film (56 s, with sound)</sub>
+</div>
+
+---
+
 ## What is Veto?
 
 Veto is an Android client for VirusTotal. Submit a file, a link, or an installed application to view real-time analysis results. The application displays a clear report ranging from a single unified verdict to the complete set of fields returned by the service.
