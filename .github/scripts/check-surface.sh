@@ -40,8 +40,9 @@ fi
 
 # --- 2. Hosts ----------------------------------------------------------------------
 # Alles, was nach http(s)://host aussieht, in App-Quellen, Ressourcen und Build-Dateien.
+# Alle Ordner unter app/src außer den Tests, damit auch supportOn und künftige dazugehören.
 actual_hosts="$(cd "$root" && grep -rhoE 'https?\\?://[A-Za-z0-9.-]+' \
-    app/src/main \
+    $(find app/src -mindepth 1 -maxdepth 1 -type d ! -name 'test*' ! -name 'androidTest*') \
     app/build.gradle.kts build.gradle.kts settings.gradle.kts \
     gradle/libs.versions.toml gradle/wrapper/gradle-wrapper.properties \
     app/proguard-rules.pro 2>/dev/null \

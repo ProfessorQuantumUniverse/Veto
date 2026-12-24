@@ -11,6 +11,18 @@ plugins {
 // the Ko-fi code, texts and logo out; every APK build (F-Droid, GitHub, Run in Android Studio) has them.
 val forPlay = gradle.startParameter.taskNames.any { it.substringAfterLast(':').startsWith("bundle") }
 
+// The check above only sees the names as typed, so an abbreviation such as `bR` would slip through.
+// The task graph has the real tasks: stop before a bundle with the Ko-fi button gets built.
+gradle.taskGraph.whenReady {
+    val buildsBundle = allTasks.any { it.project == project && it.name.matches(Regex("package.*Bundle")) }
+    if (buildsBundle && !forPlay) {
+        throw GradleException(
+            "This bundle would contain the Ko-fi button, which is not allowed on Google Play. " +
+                "Write the task name out in full, e.g. ./gradlew bundleRelease"
+        )
+    }
+}
+
 android {
     sourceSets["main"].apply {
         kotlin.srcDir(if (forPlay) "src/supportOff/kotlin" else "src/supportOn/kotlin")

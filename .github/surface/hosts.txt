@@ -8,6 +8,8 @@ www.virustotal.com
 
 # Nur als Link im Browser geöffnet, nie von der App selbst abgerufen
 github.com
+# Ko-fi-Button in den Einstellungen, nur in APKs (src/supportOn), nicht im Play-Bundle
+ko-fi.com
 
 # Keine Netzwerkziele: XML-Namespace, Kommentar-Quellen, Platzhaltertext
 schemas.android.com
