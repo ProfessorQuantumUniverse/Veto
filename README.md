@@ -182,5 +182,8 @@ For more details, please see the [LICENSE](LICENSE) file in this repository.
 ---
 
 <div align="center">
+<a href="https://ko-fi.com/professorquantumuniverse"><img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="Support me on Ko-fi" height="30"></a>
+<br /><br />
+
 Powered by the VirusTotal API. Not affiliated with or endorsed by VirusTotal.
 </div>
