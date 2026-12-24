@@ -146,6 +146,7 @@ import com.quantum_prof.vtscansuite.domain.usecase.InstalledApp
 import com.quantum_prof.vtscansuite.ui.components.ExpressiveProgressBar
 import com.quantum_prof.vtscansuite.ui.components.GradientButton
 import com.quantum_prof.vtscansuite.ui.components.StaggeredReveal
+import com.quantum_prof.vtscansuite.ui.components.SupportSection
 import com.quantum_prof.vtscansuite.ui.dashboard.components.ClipboardBanner
 import com.quantum_prof.vtscansuite.ui.dashboard.components.UnofficialBuildBanner
 import com.quantum_prof.vtscansuite.security.BuildIntegrity
@@ -2648,5 +2649,7 @@ fun SettingsScreen(
                 }
             }
         }
+
+        SupportSection()
     }
 }

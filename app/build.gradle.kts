@@ -7,7 +7,16 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Google Play gets the app bundle, and it must not contain a donation link. Building a bundle leaves
+// the Ko-fi code, texts and logo out; every APK build (F-Droid, GitHub, Run in Android Studio) has them.
+val forPlay = gradle.startParameter.taskNames.any { it.substringAfterLast(':').startsWith("bundle") }
+
 android {
+    sourceSets["main"].apply {
+        kotlin.srcDir(if (forPlay) "src/supportOff/kotlin" else "src/supportOn/kotlin")
+        if (!forPlay) res.srcDir("src/supportOn/res")
+    }
+
     namespace = "com.quantum_prof.vtscansuite"
     compileSdk {
         version = release(36)
