@@ -6,12 +6,15 @@ import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.quantum_prof.vtscansuite.ui.theme.VTExpressTheme
+import com.quantum_prof.vtscansuite.ui.wording.LocalWording
+import com.quantum_prof.vtscansuite.ui.wording.Wording
 import org.junit.Rule
 import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
@@ -50,9 +53,15 @@ abstract class ScreenshotTest {
         RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.001f))
     )
 
-    protected fun show(dark: Boolean = false, content: @Composable () -> Unit) = compose.setContent {
-        VTExpressTheme(darkTheme = dark) {
-            Surface(color = MaterialTheme.colorScheme.background, content = content)
+    protected fun show(
+        dark: Boolean = false,
+        wording: Wording = Wording.VETO,
+        content: @Composable () -> Unit
+    ) = compose.setContent {
+        CompositionLocalProvider(LocalWording provides wording) {
+            VTExpressTheme(darkTheme = dark) {
+                Surface(color = MaterialTheme.colorScheme.background, content = content)
+            }
         }
     }
 }

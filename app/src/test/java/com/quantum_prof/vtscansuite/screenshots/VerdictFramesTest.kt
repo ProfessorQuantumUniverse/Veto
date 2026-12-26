@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import com.quantum_prof.vtscansuite.DemoReports
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
@@ -16,8 +15,8 @@ import com.quantum_prof.vtscansuite.ui.components.votering.toTally
 import com.quantum_prof.vtscansuite.ui.results.VerdictHero
 import com.quantum_prof.vtscansuite.ui.results.VerdictReveal
 import com.quantum_prof.vtscansuite.ui.results.verdictStyleFor
-import com.quantum_prof.vtscansuite.ui.results.verdictText
 import com.quantum_prof.vtscansuite.ui.theme.expressive
+import com.quantum_prof.vtscansuite.ui.wording.words
 import org.junit.Test
 import org.robolectric.annotation.Config
 
@@ -34,7 +33,7 @@ class VerdictFramesTest : ScreenshotTest() {
                     Box(Modifier.width(296.dp)) {
                         VerdictHero(
                             style = verdictStyleFor(tally, MaterialTheme.expressive),
-                            text = verdictText(LocalResources.current, tally),
+                            text = words().verdict(tally),
                             ballots = ballotsOf(attr.lastAnalysisResults.values, attr.lastAnalysisStats),
                             tally = tally,
                             threatLabel = null,

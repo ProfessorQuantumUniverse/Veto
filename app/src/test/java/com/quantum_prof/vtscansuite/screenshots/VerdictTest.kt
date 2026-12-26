@@ -7,7 +7,8 @@ import com.quantum_prof.vtscansuite.ui.components.votering.VoteTally
 import com.quantum_prof.vtscansuite.ui.components.votering.toTally
 import com.quantum_prof.vtscansuite.ui.results.VerdictReveal
 import com.quantum_prof.vtscansuite.ui.results.rememberVerdictReveal
-import com.quantum_prof.vtscansuite.ui.results.verdictText
+import com.quantum_prof.vtscansuite.ui.wording.Wording
+import com.quantum_prof.vtscansuite.ui.wording.Words
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -17,8 +18,8 @@ import org.robolectric.RuntimeEnvironment
 /** Was das Urteil sagt und wann es verkündet wird. */
 class VerdictTest : ScreenshotTest() {
 
-    private fun textOf(report: FileReportResponse) =
-        verdictText(RuntimeEnvironment.getApplication().resources, report.data.attributes.lastAnalysisStats.toTally())
+    private fun textOf(report: FileReportResponse, wording: Wording = Wording.VETO) =
+        Words(RuntimeEnvironment.getApplication().resources, wording).verdict(report.data.attributes.lastAnalysisStats.toTally())
 
     @Test
     fun texts_followTheDesign() {
@@ -38,11 +39,33 @@ class VerdictTest : ScreenshotTest() {
     }
 
     @Test
-    fun texts_neverPromiseSafety_norRepeatThemselves() {
+    fun plainTexts_stateTheNumbers() {
+        fun sentence(report: FileReportResponse) =
+            textOf(report, Wording.DETECTION).let { listOfNotNull(it.title, it.headline, it.detail) }
+        assertEquals(listOf("No detections", "0 of 67 engines flagged this."), sentence(DemoReports.clean))
+        assertEquals(
+            listOf("1 detection", "1 of 67 engines flagged this as malicious.", "This can be a false positive."),
+            sentence(DemoReports.oneVeto)
+        )
+        assertEquals(
+            listOf(
+                "3 detections", "3 of 67 engines flagged this as malicious.",
+                "1 of 67 engines flagged this as suspicious."
+            ),
+            sentence(DemoReports.threeVetoes)
+        )
+        assertEquals(
+            listOf("2 suspicious", "2 of 67 engines flagged this as suspicious."),
+            sentence(DemoReports.onlyDoubts)
+        )
+    }
+
+    @Test
+    fun texts_neverPromiseSafety_norRepeatThemselves() = Wording.entries.forEach { wording ->
         DemoReports.all.forEach { (name, report) ->
-            val text = textOf(report)
+            val text = textOf(report, wording)
             val all = "${text.title} ${text.headline} ${text.detail}".lowercase()
-            assertFalse(name, "safe" in all || "100%" in all || "threat" in all)
+            assertFalse(name, "safe" in all || "100%" in all || "threat" in all || "clean" in all)
             assertFalse(name, text.headline.startsWith(text.title))
         }
     }

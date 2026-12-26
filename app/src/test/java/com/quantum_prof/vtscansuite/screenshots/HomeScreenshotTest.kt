@@ -6,6 +6,7 @@ import androidx.compose.ui.test.performClick
 import com.quantum_prof.vtscansuite.DemoApps
 import com.quantum_prof.vtscansuite.scan.BulkCheckState
 import com.quantum_prof.vtscansuite.ui.components.votering.RingTimeline
+import com.quantum_prof.vtscansuite.ui.dashboard.AppFilter
 import com.quantum_prof.vtscansuite.ui.dashboard.AppListState
 import com.quantum_prof.vtscansuite.ui.dashboard.AppRingState
 import com.quantum_prof.vtscansuite.ui.dashboard.HomeScreen
@@ -21,7 +22,7 @@ class HomeScreenshotTest : ScreenshotTest() {
     private val some = DemoApps.apps(58).let {
         appRingOf(it, DemoApps.records(it, checked = 41, unknown = setOf(4, 17, 30), vetoes = setOf(12)))
     }
-    private val opened = mutableListOf<Boolean>()
+    private val opened = mutableListOf<AppFilter>()
 
     private fun home(
         ring: AppRingState?,
@@ -94,7 +95,7 @@ class HomeScreenshotTest : ScreenshotTest() {
         home(some)
         compose.onNodeWithText("3 unknown · 1 with vetoes").assertIsDisplayed().performClick()
         compose.onNodeWithText("Apps").performClick()
-        assertEquals(listOf(true, false), opened)
+        assertEquals(listOf(AppFilter.VETOES, AppFilter.ALL), opened)
     }
 
     @Test
