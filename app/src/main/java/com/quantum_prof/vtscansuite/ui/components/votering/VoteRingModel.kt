@@ -3,6 +3,7 @@ package com.quantum_prof.vtscansuite.ui.components.votering
 
 import com.quantum_prof.vtscansuite.data.model.AnalysisStats
 import com.quantum_prof.vtscansuite.data.model.EngineResult
+import kotlin.math.roundToInt
 
 /**
  * Die Logik hinter dem Stimmenring, ohne Compose und Android: Welche Engine stimmt wie,
@@ -23,6 +24,9 @@ enum class Vote {
 
     /** Noch kein Ergebnis. */
     OPEN;
+
+    /** Einwände stehen nach außen. */
+    val isRaised: Boolean get() = this == VETO || this == DOUBT
 
     companion object {
         /** Unbekannte Kategorien gelten als Enthaltung – nie als Freispruch. */
@@ -101,21 +105,64 @@ data class RingArc(val start: Float, val sweep: Float, val vote: Vote) {
 }
 
 /**
- * Was aus dem Mini-Ring heraussteht. Benachbarte gleiche Stimmen werden ein Stück, jedes
- * Stück ist mindestens [minSweep] Grad breit, und was sich dadurch berührt, verschmilzt.
- * Überdecken sich Veto und Verdacht, gewinnt das Veto.
+ * Was aus dem Mini-Ring heraussteht: höchstens so viele Plätze, dass jeder mindestens
+ * [minSweep] Grad breit ist, benachbarte gleiche als ein Bogen. Dadurch sind auch die Lücken
+ * dazwischen nie schmaler, und 40 von 70 Vetos sehen nicht nach Einstimmigkeit aus.
  */
 fun miniArcs(votes: List<Vote>, minSweep: Float): List<RingArc> {
-    val vetoes = mergeOnCircle(runsOf(votes, Vote.VETO, minSweep))
-    val doubts = mergeOnCircle(runsOf(votes, Vote.DOUBT, minSweep))
-        .flatMap { doubt -> doubt.without(vetoes) }
-    return (vetoes + doubts).sortedBy { it.start }
+    if (votes.isEmpty()) return emptyList()
+    val raised = votes.map { if (it.isRaised) it else Vote.CLEAR }
+    val seats = condense(raised, (360f / minSweep).toInt().coerceAtLeast(1))
+    return (runsOf(seats, Vote.VETO) + runsOf(seats, Vote.DOUBT)).sortedBy { it.start }
+}
+
+/** So viele benachbarte Plätze teilen sich beim Zusammenfassen einen Anteil. */
+private const val SECTOR = 4
+
+/**
+ * Fasst [votes] auf höchstens [slots] Plätze zusammen, ohne die Reihenfolge zu verlieren.
+ *
+ * Seltene Stimmen behalten jede ihren Platz. Häufige werden anteilig verteilt: Je Sektor
+ * entsteht ein zusammenhängendes Stück, so breit wie ihr Anteil dort. Vetos kommen zuerst
+ * dran, und was es gibt, bleibt mit mindestens einem Platz sichtbar.
+ */
+fun condense(votes: List<Vote>, slots: Int): List<Vote> {
+    val n = votes.size
+    if (n <= slots) return votes
+    val result = arrayOfNulls<Vote>(slots)
+    for (vote in listOf(Vote.VETO, Vote.DOUBT, Vote.ABSTAINED, Vote.OPEN)) {
+        val count = votes.count { it == vote }
+        if (count == 0) continue
+        if (count == n) return List(slots) { vote }
+        val density = IntArray(slots)
+        votes.forEachIndexed { i, v -> if (v == vote) density[i * slots / n]++ }
+
+        if (count <= slots / SECTOR) {
+            for (slot in 0 until slots) if (density[slot] > 0 && result[slot] == null) result[slot] = vote
+        } else {
+            var carry = 0f
+            for (from in 0 until slots step SECTOR) {
+                val sector = from until minOf(from + SECTOR, slots)
+                val share = sector.sumOf { density[it] } * slots.toFloat() / n + carry
+                val width = share.roundToInt().coerceIn(0, sector.count())
+                carry = share - width
+                if (width == 0) continue
+                val start = (sector.first..sector.last + 1 - width).maxBy { first ->
+                    (first until first + width).sumOf { if (result[it] == null) density[it] else -n }
+                }
+                for (slot in start until start + width) if (result[slot] == null) result[slot] = vote
+            }
+        }
+        if (vote !in result) {
+            (0 until slots).filter { result[it] == null }.maxByOrNull { density[it] }?.let { result[it] = vote }
+        }
+    }
+    return result.map { it ?: Vote.CLEAR }
 }
 
 /** Zusammenhängende Plätze mit derselben Stimme, auch über 12 Uhr hinweg. */
-private fun runsOf(votes: List<Vote>, vote: Vote, minSweep: Float): List<RingArc> {
+private fun runsOf(votes: List<Vote>, vote: Vote): List<RingArc> {
     val n = votes.size
-    if (n == 0) return emptyList()
     if (votes.all { it == vote }) return listOf(RingArc(0f, 360f, vote))
     val pitch = 360f / n
     return votes.indices
@@ -123,41 +170,6 @@ private fun runsOf(votes: List<Vote>, vote: Vote, minSweep: Float): List<RingArc
         .map { first ->
             var length = 1
             while (votes[(first + length) % n] == vote) length++
-            val sweep = (length * pitch).coerceIn(minOf(minSweep, 360f), 360f)
-            val center = (first + length / 2f) * pitch
-            RingArc((center - sweep / 2f).mod(360f), sweep, vote)
+            RingArc(first * pitch, length * pitch, vote)
         }
 }
-
-private fun mergeOnCircle(arcs: List<RingArc>): List<RingArc> {
-    if (arcs.size < 2) return arcs
-    val merged = mutableListOf<RingArc>()
-    for (arc in arcs.sortedBy { it.start }) {
-        val last = merged.lastOrNull()
-        if (last != null && arc.start <= last.end + EPSILON) {
-            merged[merged.lastIndex] = last.copy(sweep = maxOf(last.end, arc.end) - last.start)
-        } else {
-            merged += arc
-        }
-    }
-    // Das letzte Stück kann über 12 Uhr hinaus in die ersten hineinreichen.
-    while (merged.size > 1 && merged.last().end - 360f >= merged.first().start - EPSILON) {
-        val first = merged.removeAt(0)
-        val last = merged.removeAt(merged.lastIndex)
-        merged += last.copy(sweep = maxOf(last.end, first.end + 360f) - last.start)
-    }
-    return merged.map { if (it.sweep >= 360f - EPSILON) RingArc(0f, 360f, it.vote) else it }
-}
-
-private fun RingArc.without(others: List<RingArc>): List<RingArc> {
-    var rest = listOf(start to end)
-    for (other in others) for (turn in listOf(-360f, 0f, 360f)) {
-        val from = other.start + turn
-        val to = other.end + turn
-        rest = rest.flatMap { (a, b) -> listOf(a to minOf(b, from), maxOf(a, to) to b) }
-            .filter { (a, b) -> b - a > EPSILON }
-    }
-    return rest.map { (a, b) -> RingArc(a.mod(360f), b - a, vote) }
-}
-
-private const val EPSILON = 0.01f

@@ -39,7 +39,12 @@ sealed interface ScanState {
         val startedAt: Long,
         val label: String
     ) : ScanState
-    data class Success(val report: FileReportResponse, val label: String) : ScanState
+    /** [isNew]: gerade gescannt. Bei einem wieder geöffneten gespeicherten Bericht false. */
+    data class Success(
+        val report: FileReportResponse,
+        val label: String,
+        val isNew: Boolean
+    ) : ScanState
     data class Error(val message: String, val label: String, val isRateLimit: Boolean = false) : ScanState
 
     /**
@@ -137,9 +142,9 @@ class ScanManager @Inject constructor(
 
             if (fresh != null && fresh.data.attributes.lastAnalysisResults.isNotEmpty()) {
                 runCatching { savedScansRepository.upsert(saved.copy(report = fresh)) }
-                _state.value = ScanState.Success(fresh, saved.label)
+                _state.value = ScanState.Success(fresh, saved.label, isNew = false)
             } else {
-                _state.value = ScanState.Success(saved.report, saved.label)
+                _state.value = ScanState.Success(saved.report, saved.label, isNew = false)
             }
         }
     }
@@ -252,7 +257,7 @@ class ScanManager @Inject constructor(
 
             val result = runCatching { block(key, onProgress) }.getOrElse { Result.failure(it) }
             _state.value = result.fold(
-                onSuccess = { ScanState.Success(it, label) },
+                onSuccess = { ScanState.Success(it, label, isNew = true) },
                 onFailure = {
                     // Eine abgelehnte Upload-Rückfrage ist kein Fehler, sondern ein Abbruch.
                     if (it is UploadDeclinedException) ScanState.Idle

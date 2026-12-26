@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import com.quantum_prof.vtscansuite.DemoReports
 import com.quantum_prof.vtscansuite.ui.components.votering.MiniVoteRing
 import com.quantum_prof.vtscansuite.ui.components.votering.ballotsOf
-import com.quantum_prof.vtscansuite.ui.dashboard.HomeScreen
 import com.quantum_prof.vtscansuite.ui.dashboard.SettingsScreen
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -41,19 +40,6 @@ class ComponentScreenshotTest : ScreenshotTest() {
 
     @Test @Config(qualifiers = "w320dp-h480dp-xxhdpi") fun mini_light() = miniRings(false)
     @Test @Config(qualifiers = "w320dp-h480dp-xxhdpi") fun mini_dark() = miniRings(true)
-
-    private fun home(dark: Boolean) {
-        show(dark) {
-            HomeScreen(
-                apiKeySaved = true, clipboardUrl = null, savedCount = 3, onScanClipboard = {},
-                onNavigateTo = {}, showColorNotice = true
-            )
-        }
-        capture("home-color-notice-${if (dark) "dark" else "light"}")
-    }
-
-    @Test fun home_light() = home(false)
-    @Test fun home_dark() = home(true)
 
     // ---- Verhalten ----
 

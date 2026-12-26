@@ -1,6 +1,7 @@
 // ui/dashboard/DashboardScreen.kt
 package com.quantum_prof.vtscansuite.ui.dashboard
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -10,6 +11,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -26,19 +31,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.core.graphics.drawable.toBitmap
 import com.quantum_prof.vtscansuite.data.model.AppScanOutcome
 import com.quantum_prof.vtscansuite.data.model.AppScanRecord
 import com.quantum_prof.vtscansuite.data.repository.ApiBudgetRepository
@@ -46,6 +47,7 @@ import com.quantum_prof.vtscansuite.scan.BulkCheckState
 import com.quantum_prof.vtscansuite.scan.StopReason
 import com.quantum_prof.vtscansuite.ui.components.Pill
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,12 +74,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.GppBad
 import androidx.compose.material.icons.filled.GppGood
@@ -93,7 +93,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.TravelExplore
-import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -128,11 +127,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -142,8 +141,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.quantum_prof.vtscansuite.data.model.FileReportResponse
 import com.quantum_prof.vtscansuite.data.model.SavedScan
 import com.quantum_prof.vtscansuite.domain.repository.ScanPhase
 import com.quantum_prof.vtscansuite.domain.usecase.InstalledApp
@@ -152,12 +149,10 @@ import com.quantum_prof.vtscansuite.ui.components.GradientButton
 import com.quantum_prof.vtscansuite.ui.components.StaggeredReveal
 import com.quantum_prof.vtscansuite.ui.components.SupportSection
 import com.quantum_prof.vtscansuite.R
-import com.quantum_prof.vtscansuite.ui.dashboard.components.ClipboardBanner
-import com.quantum_prof.vtscansuite.ui.dashboard.components.ColorNoticeBanner
-import com.quantum_prof.vtscansuite.ui.dashboard.components.UnofficialBuildBanner
 import com.quantum_prof.vtscansuite.security.BuildIntegrity
+import com.quantum_prof.vtscansuite.ui.components.BarTitle
+import com.quantum_prof.vtscansuite.ui.components.votering.RingTimeline
 import com.quantum_prof.vtscansuite.ui.theme.CookieShape
-import com.quantum_prof.vtscansuite.ui.theme.auroraBrush
 import com.quantum_prof.vtscansuite.ui.theme.expressive
 import com.quantum_prof.vtscansuite.ui.theme.fadeThrough
 import com.quantum_prof.vtscansuite.ui.util.HapticType
@@ -180,7 +175,7 @@ enum class DashboardSubScreen {
     Settings
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun DashboardScreen(
     state: DashboardState,
@@ -194,7 +189,7 @@ fun DashboardScreen(
     onSaveApiKey: (String) -> Unit,
     onOpenSavedScan: (SavedScan) -> Unit,
     onDeleteSavedScan: (SavedScan) -> Unit,
-    onNavigateToResults: (FileReportResponse, String) -> Unit,
+    onNavigateToResults: (DashboardState.Success) -> Unit,
     onDismissError: () -> Unit,
     showHelp: Boolean,
     onSetShowHelp: (Boolean) -> Unit,
@@ -286,11 +281,29 @@ fun DashboardScreen(
     // Navigationstrigger bei erfolgreichem Scan-Durchlauf
     LaunchedEffect(state) {
         if (state is DashboardState.Success) {
-            onNavigateToResults(state.report, state.label)
+            onNavigateToResults(state)
         }
     }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+
+    val appRing = remember(appList, appRecords) {
+        (appList as? AppListState.Ready)?.let { appRingOf(it.apps, appRecords) }
+    }
+    // Baut sich beim ersten Anzeigen einmal auf, danach steht der Ring sofort da.
+    var ringAssembled by rememberSaveable { mutableStateOf(false) }
+    val ringTime = remember {
+        Animatable(
+            if (ringAssembled || !ValueAnimator.areAnimatorsEnabled()) RingTimeline.END else RingTimeline.QUIET
+        )
+    }
+    LaunchedEffect(appRing != null) {
+        if (appRing != null && !ringAssembled) {
+            ringAssembled = true
+            ringTime.animateTo(RingTimeline.END, tween(700, easing = LinearEasing))
+        }
+    }
+    var appsFilter by rememberSaveable { mutableStateOf(AppFilter.ALL) }
 
     // Das echte Tageslimit für alle Anzeigen darunter (Startseite, App Scanner, Dialoge).
     CompositionLocalProvider(LocalDailyLimit provides dailyLimit) {
@@ -301,7 +314,7 @@ fun DashboardScreen(
                 CenterAlignedTopAppBar(
                     scrollBehavior = scrollBehavior,
                     title = {
-                        Text(
+                        BarTitle(
                             when (currentScreen) {
                                 DashboardSubScreen.Home -> "Veto"
                                 DashboardSubScreen.UrlScan -> "Link Scanner"
@@ -309,9 +322,7 @@ fun DashboardScreen(
                                 DashboardSubScreen.InstalledApps -> "App Scanner"
                                 DashboardSubScreen.SavedScans -> "Saved Scans"
                                 DashboardSubScreen.Settings -> "Settings"
-                            },
-                            fontWeight = FontWeight.Black,
-                            style = MaterialTheme.typography.titleLarge
+                            }
                         )
                     },
                     navigationIcon = {
@@ -354,6 +365,7 @@ fun DashboardScreen(
                 )
             }
         ) { innerPadding ->
+            SharedTransitionLayout {
             AnimatedContent(
                 targetState = currentScreen,
                 transitionSpec = { fadeThrough() },
@@ -362,10 +374,29 @@ fun DashboardScreen(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) { screen ->
+                // Der Ring der Apps wandert zwischen Startseite und Liste mit.
+                val sharedRing = Modifier.sharedElement(
+                    rememberSharedContentState("app-ring"),
+                    animatedVisibilityScope = this@AnimatedContent
+                )
                 // Navigations-Routing für Sub-Screens
                 when (screen) {
                     DashboardSubScreen.Home -> HomeScreen(
                         apiKeySaved = apiKeySaved,
+                        appRing = appRing,
+                        bulkCheck = bulkCheck,
+                        dailyLimit = dailyLimit,
+                        ringTime = { ringTime.value },
+                        ringModifier = sharedRing,
+                        // Die Zahl steht schon am Ziel, der Ring fliegt noch: erst nach ihm zeigen.
+                        ringAnswerModifier = Modifier.animateEnterExit(
+                            enter = fadeIn(tween(180, delayMillis = 260)),
+                            exit = fadeOut(tween(60))
+                        ),
+                        onOpenApps = { onlyVetoes ->
+                            appsFilter = if (onlyVetoes) AppFilter.VETOES else AppFilter.ALL
+                            currentScreen = DashboardSubScreen.InstalledApps
+                        },
                         unofficialBuild = unofficialBuild,
                         onDismissUnofficialBuild = onDismissUnofficialBuild,
                         showColorNotice = showColorNotice,
@@ -392,6 +423,9 @@ fun DashboardScreen(
                     )
                     DashboardSubScreen.InstalledApps -> InstalledAppsScreen(
                         appList = appList,
+                        ring = appRing,
+                        ringModifier = sharedRing,
+                        initialFilter = appsFilter,
                         apiKeySaved = apiKeySaved,
                         onAppSelected = { onAppSelected(it) },
                         loadIcon = loadIcon,
@@ -431,6 +465,7 @@ fun DashboardScreen(
                     )
                 }
             }
+            }
         }
 
         // 1. SATISFYING FULL SCREEN LOADING OVERLAY
@@ -439,7 +474,9 @@ fun DashboardScreen(
             enter = fadeIn() + scaleIn(initialScale = 0.9f),
             exit = fadeOut() + scaleOut(targetScale = 0.9f)
         ) {
-            val loading = state as? DashboardState.Loading
+            // Beim Ausblenden ist der Scan schon vorbei: den letzten Stand stehen lassen.
+            var loading by remember { mutableStateOf<DashboardState.Loading?>(null) }
+            (state as? DashboardState.Loading)?.let { loading = it }
             ScanningOverlay(
                 loading = loading,
                 onRunInBackground = { backgrounded = true }
@@ -599,7 +636,7 @@ fun DashboardScreen(
 }
 
 /** Farben aus dem Hintergrundbild gibt es erst ab Android 12. */
-private val supportsWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+internal val supportsWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 /** Tageslimit des API-Schlüssels; Vorgabe ist das des kostenlosen Schlüssels. */
 private val LocalDailyLimit = staticCompositionLocalOf { ApiBudgetRepository.DAILY_LIMIT }
@@ -715,261 +752,6 @@ private fun estimateText(phase: ScanPhase?, elapsedSec: Long): String = when (ph
         else "still analyzing — large or brand-new files can take several minutes"
     ScanPhase.FETCHING -> "almost done…"
     else -> "checking database…"
-}
-
-// ====================================================================================
-// SUB-SCREEN 1: HOMEPAGE (Satisfying Grid & Overview)
-// ====================================================================================
-@Composable
-fun HomeScreen(
-    apiKeySaved: Boolean,
-    clipboardUrl: String?,
-    savedCount: Int,
-    /** Heute verbrauchte VirusTotal-Anfragen, lokal mitgezählt. */
-    requestsUsedToday: Int = 0,
-    onScanClipboard: (String) -> Unit,
-    onNavigateTo: (DashboardSubScreen) -> Unit,
-    unofficialBuild: BuildIntegrity.Result? = null,
-    onDismissUnofficialBuild: () -> Unit = {},
-    showColorNotice: Boolean = false,
-    onUseWallpaperColors: () -> Unit = {},
-    onDismissColorNotice: () -> Unit = {}
-) {
-    val view = LocalView.current
-    val scrollState = rememberScrollState()
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
-    ) {
-        unofficialBuild?.let {
-            UnofficialBuildBanner(result = it, onDismiss = onDismissUnofficialBuild)
-        }
-
-        // Vor Android 12 gibt es keine Hintergrundbild-Farben, dort hat sich nichts geändert.
-        if (showColorNotice && supportsWallpaperColors) {
-            ColorNoticeBanner(onUseWallpaperColors = onUseWallpaperColors, onKeep = onDismissColorNotice)
-        }
-
-        // Status Card mit lebendigem "Aurora"-Verlauf
-        val statusGradient = if (apiKeySaved) {
-            auroraBrush()
-        } else {
-            Brush.linearGradient(
-                colors = listOf(
-                    MaterialTheme.colorScheme.error,
-                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f)
-                )
-            )
-        }
-        val onGradient = if (apiKeySaved) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onError
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(containerColor = Color.Transparent)
-        ) {
-            Box(modifier = Modifier.background(statusGradient)) {
-                // Dekoratives Cookie-Siegel im Hintergrund
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 8.dp, end = 8.dp)
-                        .size(120.dp)
-                        .clip(CookieShape(scallops = 12, amplitude = 0.06f))
-                        .background(onGradient.copy(alpha = 0.10f))
-                )
-                Row(
-                    modifier = Modifier.padding(28.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(18.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(54.dp)
-                            .clip(CircleShape)
-                            .background(onGradient.copy(alpha = 0.18f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            if (apiKeySaved) Icons.Default.VerifiedUser else Icons.Default.Key,
-                            contentDescription = null,
-                            tint = onGradient,
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = if (apiKeySaved) "Ready to scan" else "API key required",
-                            color = onGradient,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 24.sp
-                        )
-                        Text(
-                            text = if (apiKeySaved) {
-                                "Pick a module below to deep-scan links, files or installed apps against 70+ antivirus engines."
-                            } else {
-                                "Add your VirusTotal API key in Settings to activate the scan engine."
-                            },
-                            color = onGradient.copy(alpha = 0.88f),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        // Das Tageskontingent gehört dorthin, wo man vor dem Scannen hinschaut.
-                        if (apiKeySaved) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = onGradient.copy(alpha = 0.18f)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Default.HourglassTop,
-                                        contentDescription = null,
-                                        tint = onGradient,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        "$requestsUsedToday / ${LocalDailyLimit.current} requests today",
-                                        color = onGradient,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // Clipboard Banner (Schnittstelle zu URL)
-        ClipboardBanner(
-            visible = !clipboardUrl.isNullOrBlank() && apiKeySaved,
-            url = clipboardUrl ?: "",
-            onScanClick = {
-                triggerHaptic(view, HapticType.CLICK)
-                onScanClipboard(clipboardUrl ?: "")
-            }
-        )
-
-        Text(
-            "SCAN METHODS",
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 4.dp)
-        )
-
-        // Expressive Card 1: URL / Links
-        HomeMenuCard(
-            title = "Scan a URL / link",
-            subtitle = "Check web addresses & downloads",
-            icon = Icons.Default.TravelExplore,
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            onClick = { onNavigateTo(DashboardSubScreen.UrlScan) }
-        )
-
-        // Expressive Card 2: Custom File
-        HomeMenuCard(
-            title = "Check your own file",
-            subtitle = "Analyze documents, images or APKs",
-            icon = Icons.Default.Description,
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            onClick = { onNavigateTo(DashboardSubScreen.CustomFileScan) }
-        )
-
-        // Expressive Card 3: Installed Apps
-        HomeMenuCard(
-            title = "Installed apps",
-            subtitle = "Security check for your installed apps",
-            icon = Icons.Default.Android,
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-            onClick = { onNavigateTo(DashboardSubScreen.InstalledApps) }
-        )
-
-        // Expressive Card 4: Saved Scans
-        HomeMenuCard(
-            title = "Saved scans",
-            subtitle = if (savedCount > 0) "$savedCount saved · refreshed on reopen" else "Bookmark results to revisit them",
-            icon = Icons.Default.Bookmark,
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            onClick = { onNavigateTo(DashboardSubScreen.SavedScans) }
-        )
-    }
-}
-
-@Composable
-fun HomeMenuCard(
-    title: String,
-    subtitle: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    containerColor: Color,
-    contentColor: Color,
-    onClick: () -> Unit
-) {
-    val view = LocalView.current
-    val interaction = remember { MutableInteractionSource() }
-    val scale = pressScale(interaction, scaleDown = 0.96f)
-    Card(
-        onClick = {
-            triggerHaptic(view, HapticType.CLICK)
-            onClick()
-        },
-        modifier = Modifier
-            .fillMaxWidth()
-            .scaleOnPress(scale),
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        interactionSource = interaction
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(24.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    title,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = contentColor
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = contentColor.copy(alpha = 0.8f)
-                )
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CookieShape(scallops = 8, amplitude = 0.08f))
-                    .background(contentColor.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = contentColor,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-        }
-    }
 }
 
 // ====================================================================================
@@ -1238,6 +1020,7 @@ private fun getFileName(context: Context, uri: Uri): String? {
 // ====================================================================================
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
+@Suppress("ModifierParameter") // gilt dem Ring, nicht dem ganzen Bildschirm
 fun InstalledAppsScreen(
     appList: AppListState,
     apiKeySaved: Boolean,
@@ -1245,6 +1028,9 @@ fun InstalledAppsScreen(
     onAppSelected: (InstalledApp) -> Unit,
     loadIcon: suspend (String) -> ImageBitmap? = { null },
     records: Map<String, AppScanRecord> = emptyMap(),
+    ring: AppRingState? = null,
+    ringModifier: Modifier = Modifier,
+    initialFilter: AppFilter = AppFilter.ALL,
     bulkCheck: BulkCheckState = BulkCheckState.Idle,
     requestsUsedToday: Int = 0,
     showSystemApps: Boolean = false,
@@ -1259,24 +1045,15 @@ fun InstalledAppsScreen(
     // Suche und Filter überleben den Ausflug in einen Bericht (Issue #7). Die Scroll-
     // position merkt sich die LazyColumn selbst (rememberLazyListState ist speicherbar).
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var filter by rememberSaveable { mutableStateOf(AppFilter.ALL) }
+    var filter by rememberSaveable { mutableStateOf(initialFilter) }
     var detailApp by remember { mutableStateOf<InstalledApp?>(null) }
 
     val apps = appList.appsOrEmpty
     val isLoading = appList is AppListState.Loading
 
-    fun recordFor(app: InstalledApp): AppScanRecord? =
-        records[app.packageName]?.takeIf { it.matches(app.versionCode, app.apkSize) }
+    fun recordFor(app: InstalledApp): AppScanRecord? = records.currentFor(app)
 
-    val userApps = remember(apps) { apps.filterNot { it.isSystem } }
-    val checkedApps = remember(userApps, records) { userApps.filter { recordFor(it) != null } }
-    val unknownCount = remember(checkedApps, records) {
-        checkedApps.count { recordFor(it)?.outcome == AppScanOutcome.UNKNOWN }
-    }
-    val detectionCount = remember(checkedApps, records) {
-        checkedApps.count { (recordFor(it)?.flagged ?: 0) > 0 }
-    }
-    val pendingCount = userApps.size - checkedApps.size
+    val pendingCount = ring?.let { it.apps - it.checked } ?: 0
     val estimateMinutes = ((pendingCount * ApiBudgetRepository.MIN_INTERVAL_MS) / 60_000L).toInt()
 
     val visibleApps = remember(apps, searchQuery, filter, records) {
@@ -1291,7 +1068,8 @@ fun InstalledAppsScreen(
                 when (filter) {
                     AppFilter.ALL -> true
                     AppFilter.UNCHECKED -> recordFor(app) == null
-                    AppFilter.UNKNOWN -> recordFor(app)?.outcome == AppScanOutcome.UNKNOWN
+                    AppFilter.UNKNOWN -> recordFor(app)?.hasNoVotes == true
+                    AppFilter.VETOES -> (recordFor(app)?.malicious ?: 0) > 0
                 }
             }
             // Treffer nach oben: sonst verschwinden sie irgendwo im Alphabet.
@@ -1318,17 +1096,26 @@ fun InstalledAppsScreen(
                 contentPadding = PaddingValues(top = 16.dp, bottom = 108.dp)
             ) {
                 item(key = "counts") {
-                    Text(
-                        if (isLoading) "Reading the app list…" else buildString {
-                            append("${userApps.size} apps")
-                            append(" · ${checkedApps.size} checked")
-                            if (unknownCount > 0) append(" · $unknownCount unknown")
-                            if (detectionCount > 0) append(" · $detectionCount with detections")
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 24.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        AppRing(ring, ringModifier, diameter = 72.dp)
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                ring?.summary() ?: stringResource(R.string.app_ring_reading),
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            if (ring != null && ring.apps > 0) {
+                                Text(
+                                    stringResource(R.string.app_ring_a11y, ring.checked, ring.apps),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
                 }
 
                 item(key = "quota") {
@@ -1368,6 +1155,7 @@ fun InstalledAppsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(MaterialTheme.colorScheme.background)
+                            .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 24.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -1414,6 +1202,7 @@ fun InstalledAppsScreen(
                                     apps.isEmpty() -> "No apps found."
                                     filter == AppFilter.UNCHECKED -> "Every app has been checked."
                                     filter == AppFilter.UNKNOWN -> "No app is unknown to VirusTotal."
+                                    filter == AppFilter.VETOES -> "No app has a veto."
                                     else -> "Nothing matches that search."
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
@@ -1535,10 +1324,11 @@ private fun BulkRunAction(
 }
 
 /** Filter über der Liste. Bewusst nur Zustände, keine Bewertung. */
-private enum class AppFilter(val label: String) {
+enum class AppFilter(val label: String) {
     ALL("All"),
     UNCHECKED("Unchecked"),
-    UNKNOWN("Unknown")
+    UNKNOWN("Unknown"),
+    VETOES("Vetoes")
 }
 
 /** Zeigt, was vom Tageskontingent übrig ist – und was ein voller Lauf davon kosten würde. */
@@ -1672,7 +1462,7 @@ private fun statusFor(record: AppScanRecord?, isSystem: Boolean): AppStatus {
             AppStatus("No verdict yet", neutral, onNeutral, Icons.Default.Shield, 0f)
 
         else -> AppStatus(
-            "No detections",
+            "No vetoes",
             e.safeContainer, e.onSafeContainer, Icons.Default.GppGood, 0.22f
         )
     }
@@ -2132,7 +1922,7 @@ private fun BulkFinishedBanner(
         else -> buildString {
             append("${state.checked} checked")
             if (state.unknown > 0) append(", ${state.unknown} unknown to VirusTotal")
-            if (state.flagged > 0) append(", ${state.flagged} with detections")
+            if (state.flagged > 0) append(", ${state.flagged} with vetoes")
             if (state.failed > 0) append(", ${state.failed} could not be read")
             if (state.remainingApps > 0) append(". ${state.remainingApps} left")
         }
@@ -2285,7 +2075,12 @@ private fun SavedScanCard(
         stats.total > 0 -> e.safe to Icons.Default.GppGood
         else -> MaterialTheme.colorScheme.outline to Icons.Default.Shield
     }
-    val verdictText = if (flagged > 0) "$flagged/${stats.total} detections" else "No detections"
+    val verdictText = when {
+        stats.malicious > 0 -> pluralStringResource(R.plurals.saved_vetoes, stats.malicious, stats.malicious)
+        stats.suspicious > 0 -> pluralStringResource(R.plurals.saved_doubts, stats.suspicious, stats.suspicious)
+        stats.total > 0 -> stringResource(R.string.saved_no_vetoes)
+        else -> stringResource(R.string.saved_no_votes)
+    }
 
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction)

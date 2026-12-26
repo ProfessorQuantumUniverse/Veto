@@ -327,6 +327,18 @@ class DashboardViewModel @Inject constructor(
 
     fun resetState() = scanManager.acknowledge()
 
+    private var announced: FileReportResponse? = null
+
+    /**
+     * Ob das Urteil jetzt verkündet werden darf: nur nach einem neuen Scan und je Bericht
+     * einmal. Nach einer Drehung ist es schon bekannt und steht sofort da.
+     */
+    fun claimAnnouncement(state: DashboardState.Success): Boolean {
+        if (!state.isNew || announced === state.report) return false
+        announced = state.report
+        return true
+    }
+
     /** Upload dieser einen Datei freigeben bzw. ablehnen. */
     fun confirmUpload() = scanManager.confirmUpload()
 
@@ -396,7 +408,7 @@ class DashboardViewModel @Inject constructor(
             phase = phase,
             startedAt = startedAt
         )
-        is ScanState.Success -> DashboardState.Success(report, label)
+        is ScanState.Success -> DashboardState.Success(report, label, isNew)
         is ScanState.Error -> DashboardState.Error(message, isRateLimit)
         is ScanState.UploadConsent -> DashboardState.UploadConsent(
             label = label,

@@ -4,7 +4,6 @@ package com.quantum_prof.vtscansuite.ui.results
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,16 +13,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -85,22 +83,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.quantum_prof.vtscansuite.R
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import com.quantum_prof.vtscansuite.data.model.AndroguardInfo
 import com.quantum_prof.vtscansuite.data.model.EngineResult
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
@@ -116,11 +115,14 @@ import com.quantum_prof.vtscansuite.ui.components.SectionCard
 import com.quantum_prof.vtscansuite.ui.components.SectionHeader
 import com.quantum_prof.vtscansuite.ui.components.StatBar
 import com.quantum_prof.vtscansuite.ui.components.TagFlow
+import com.quantum_prof.vtscansuite.ui.components.votering.RingTimeline
 import com.quantum_prof.vtscansuite.ui.components.votering.Ballot
+import com.quantum_prof.vtscansuite.ui.components.votering.RingAnswer
 import com.quantum_prof.vtscansuite.ui.components.votering.VoteRing
 import com.quantum_prof.vtscansuite.ui.components.votering.VoteRingDefaults
+import com.quantum_prof.vtscansuite.ui.components.votering.VoteTally
 import com.quantum_prof.vtscansuite.ui.components.votering.ballotsOf
-import com.quantum_prof.vtscansuite.ui.theme.CookieShape
+import com.quantum_prof.vtscansuite.ui.components.votering.toTally
 import com.quantum_prof.vtscansuite.ui.theme.ExpressiveColors
 import com.quantum_prof.vtscansuite.ui.theme.expressive
 import com.quantum_prof.vtscansuite.ui.util.HapticType
@@ -128,6 +130,7 @@ import com.quantum_prof.vtscansuite.ui.util.asDisplayString
 import com.quantum_prof.vtscansuite.ui.util.formatEpochSeconds
 import com.quantum_prof.vtscansuite.ui.util.formatFileSize
 import com.quantum_prof.vtscansuite.ui.util.triggerHaptic
+import com.quantum_prof.vtscansuite.ui.components.BarTitle
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -217,41 +220,23 @@ private val HANDLED_ATTR_KEYS = setOf(
     "redirection_chain", "outgoing_links", "threat_names"
 )
 
-private data class VerdictStyle(
+internal data class VerdictStyle(
     val color: Color,
     val container: Color,
-    val onContainer: Color,
-    val icon: ImageVector,
-    val title: String,
-    val subtitle: String
+    val onContainer: Color
 )
 
 @Composable
-private fun verdictStyleFor(verdict: Verdict, e: ExpressiveColors): VerdictStyle = when (verdict) {
-    Verdict.MALICIOUS -> VerdictStyle(
-        color = e.danger, container = e.dangerContainer, onContainer = e.onDangerContainer,
-        icon = Icons.Default.GppBad, title = "Threat detected",
-        subtitle = "Multiple engines flag this as malicious."
-    )
-    Verdict.SUSPICIOUS -> VerdictStyle(
-        color = e.warning, container = e.warningContainer, onContainer = e.onWarningContainer,
-        icon = Icons.Default.GppMaybe, title = "Suspicious",
-        subtitle = "Some engines report suspicious behaviour."
-    )
-    Verdict.SAFE -> VerdictStyle(
-        color = e.safe, container = e.safeContainer, onContainer = e.onSafeContainer,
-        // Bewusst nicht "Clean": null Treffer heißt, dass keine Engine etwas gemeldet hat –
-        // nicht, dass die Datei geprüft und für sicher erklärt wurde.
-        icon = Icons.Default.GppGood, title = "No detections",
-        subtitle = "No engine reported a threat."
-    )
-    Verdict.UNKNOWN -> VerdictStyle(
+internal fun verdictStyleFor(tally: VoteTally, e: ExpressiveColors): VerdictStyle = when {
+    tally.vetoes > 1 -> VerdictStyle(e.danger, e.dangerContainer, e.onDangerContainer)
+    // Ein einzelnes Veto kann ein Fehlalarm sein: rot ist dann nur das Segment, nicht die Karte.
+    tally.vetoes == 1 || tally.total == 0 -> VerdictStyle(
         color = MaterialTheme.colorScheme.primary,
         container = MaterialTheme.colorScheme.surfaceContainerHighest,
-        onContainer = MaterialTheme.colorScheme.onSurface,
-        icon = Icons.Default.Shield, title = "No verdict",
-        subtitle = "No analysis results are available yet for this item."
+        onContainer = MaterialTheme.colorScheme.onSurface
     )
+    tally.doubts > 0 -> VerdictStyle(e.warning, e.warningContainer, e.onWarningContainer)
+    else -> VerdictStyle(e.safe, e.safeContainer, e.onSafeContainer)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -267,7 +252,8 @@ fun ResultsScreen(
     /** Stimmen und Kommentar-Karte zeigen (Einstellung). */
     showCommunity: Boolean = true,
     comments: CommentsInfo = CommentsInfo.NotLoaded,
-    onLoadComments: () -> Unit = {}
+    onLoadComments: () -> Unit = {},
+    reveal: VerdictReveal = VerdictReveal.Done
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -284,13 +270,10 @@ fun ResultsScreen(
         stats.total > 0 -> Verdict.SAFE
         else -> Verdict.UNKNOWN
     }
-    val style = verdictStyleFor(verdict, e).let {
-        // Ein einzelnes Veto kann ein Fehlalarm sein: rot ist dann nur das Segment, nicht die Karte.
-        if (stats.malicious == 1) it.copy(
-            container = MaterialTheme.colorScheme.surfaceContainerHighest,
-            onContainer = MaterialTheme.colorScheme.onSurface
-        ) else it
-    }
+    val tally = remember(stats) { stats.toTally() }
+    val style = verdictStyleFor(tally, e)
+    val res = LocalResources.current
+    val text = remember(tally, res) { verdictText(res, tally) }
     val isUrl = attr.url != null
     val hasHashes = attr.sha256 != null || attr.sha1 != null || attr.md5 != null ||
             attr.ssdeep != null || attr.tlsh != null || attr.vhash != null
@@ -326,9 +309,19 @@ fun ResultsScreen(
     }
 
     androidx.compose.material3.Scaffold(
+        modifier = Modifier
+            // Einmal ansagen genügt: Die Schritte dazwischen sind nur zu sehen.
+            .semantics { if (reveal.isNew) paneTitle = "${text.title}. ${text.headline}" }
+            // Jede Berührung überspringt die Verkündung, ohne dem Ziel darunter etwas wegzunehmen.
+            .pointerInput(reveal) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    reveal.skip()
+                }
+            },
         topBar = {
             TopAppBar(
-                title = { Text("Analysis report", fontWeight = FontWeight.Bold) },
+                title = { BarTitle("Analysis report") },
                 navigationIcon = {
                     IconButton(onClick = {
                         triggerHaptic(view, HapticType.CLICK)
@@ -371,47 +364,47 @@ fun ResultsScreen(
         ) {
                 item { ReportModeToggle(detailed = detailed, onChange = { detailed = it }) }
 
-                val heroTagline = attr.popularThreatClassification?.suggestedThreatLabel
-                    ?: if (stats.total > 0) "${stats.total} engines analyzed" else null
-                item { VerdictHero(verdict, style, ballots, stats.malicious, heroTagline) }
+                item {
+                    VerdictHero(style, text, ballots, tally, attr.popularThreatClassification?.suggestedThreatLabel, reveal)
+                }
 
-                item { DetectionBreakdownCard(stats, e) }
+                detailItem(reveal) { DetectionBreakdownCard(stats, e) }
 
                 attr.popularThreatClassification?.let { threat ->
-                    item { ThreatClassificationCard(threat) }
+                    detailItem(reveal) { ThreatClassificationCard(threat) }
                 }
 
                 if (isUrl) {
-                    item { UrlInfoCard(attr, detailed) }
-                    domainInfo?.let { info -> item { DomainCard(info, e) } }
+                    detailItem(reveal) { UrlInfoCard(attr, detailed) }
+                    domainInfo?.let { info -> detailItem(reveal) { DomainCard(info, e) } }
                 } else {
-                    item { FileIdentityCard(attr) }
+                    detailItem(reveal) { FileIdentityCard(attr) }
                 }
 
                 // History & Community gehören auch in die Quick-Zusammenfassung.
-                item { HistoryReputationCard(attr, e, showCommunity) }
-                if (showCommunity) item { CommentsCard(comments, onLoadComments) }
+                detailItem(reveal) { HistoryReputationCard(attr, e, showCommunity) }
+                if (showCommunity) detailItem(reveal) { CommentsCard(comments, onLoadComments) }
 
                 // ----- Tiefe Details nur im Detailed-Modus -----
                 if (detailed) {
                     if (hasHashes) {
-                        item { HashesCard(attr, report.data.id) }
+                        detailItem(reveal) { HashesCard(attr, report.data.id) }
                     }
 
                     attr.androguard?.let { ag ->
-                        item { AndroidCard(ag) }
+                        detailItem(reveal) { AndroidCard(ag) }
                     }
 
                     if (attr.sandboxVerdicts.isNotEmpty()) {
-                        item { SandboxCard(attr) }
+                        detailItem(reveal) { SandboxCard(attr) }
                     }
 
                     if (attr.crowdsourcedYaraResults.isNotEmpty()) {
-                        item { YaraCard(attr) }
+                        detailItem(reveal) { YaraCard(attr) }
                     }
 
                     attr.signatureInfo?.let { sig ->
-                        item {
+                        detailItem(reveal) {
                             SectionCard(title = "Signature info", icon = Icons.Default.Verified, accent = MaterialTheme.colorScheme.tertiary, help = Help.SIGNATURE) {
                                 JsonDetailList(sig)
                             }
@@ -419,7 +412,7 @@ fun ResultsScreen(
                     }
 
                     attr.peInfo?.let { pe ->
-                        item {
+                        detailItem(reveal) {
                             ExpandableCard(title = "PE file structure", icon = Icons.Default.Code, accent = MaterialTheme.colorScheme.secondary, help = Help.PE) {
                                 JsonDetailList(pe)
                             }
@@ -427,7 +420,7 @@ fun ResultsScreen(
                     }
 
                     attr.exiftool?.let { ex ->
-                        item {
+                        detailItem(reveal) {
                             ExpandableCard(title = "ExifTool metadata", icon = Icons.Default.Description, accent = MaterialTheme.colorScheme.secondary, help = Help.EXIF) {
                                 JsonDetailList(ex)
                             }
@@ -436,7 +429,7 @@ fun ResultsScreen(
 
                     // Alles Übrige, was die API liefert (auch dem Modell unbekannte Felder).
                     if (extraAttributes.isNotEmpty()) {
-                        item {
+                        detailItem(reveal) {
                             ExpandableCard(
                                 title = "Additional data",
                                 icon = Icons.Default.DataObject,
@@ -452,7 +445,7 @@ fun ResultsScreen(
 
                 // ----- Engine-Ergebnisse (in Quick nur, wenn es Detektionen gibt) -----
                 if (detailed || detectionEngines.isNotEmpty()) {
-                    item {
+                    detailItem(reveal) {
                         EnginesHeader(
                             total = sortedEngines.size,
                             detections = detectionCount,
@@ -463,11 +456,11 @@ fun ResultsScreen(
                     }
 
                     items(enginesToShow, key = { it.engineName }, contentType = { "engine" }) { engine ->
-                        EngineRow(engine, e)
+                        Box(Modifier.appearsWith(reveal)) { EngineRow(engine, e) }
                     }
                 }
 
-                item {
+                detailItem(reveal) {
                     GradientButton(
                         text = "View full report on VirusTotal",
                         icon = Icons.AutoMirrored.Filled.OpenInNew,
@@ -478,7 +471,7 @@ fun ResultsScreen(
                     )
                 }
 
-                item { Spacer(Modifier.height(8.dp)) }
+                detailItem(reveal) { Spacer(Modifier.height(8.dp)) }
             }
         }
     }
@@ -491,6 +484,10 @@ fun ResultsScreen(
 @Composable
 private fun ReportModeToggle(detailed: Boolean, onChange: (Boolean) -> Unit) {
     val view = LocalView.current
+    val colors = SegmentedButtonDefaults.colors(
+        activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    )
     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
         SegmentedButton(
             selected = !detailed,
@@ -498,7 +495,8 @@ private fun ReportModeToggle(detailed: Boolean, onChange: (Boolean) -> Unit) {
                 triggerHaptic(view, HapticType.CLICK)
                 onChange(false)
             },
-            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
+            shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+            colors = colors
         ) { Text("Quick") }
         SegmentedButton(
             selected = detailed,
@@ -506,7 +504,8 @@ private fun ReportModeToggle(detailed: Boolean, onChange: (Boolean) -> Unit) {
                 triggerHaptic(view, HapticType.CLICK)
                 onChange(true)
             },
-            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
+            shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+            colors = colors
         ) { Text("Detailed") }
     }
 }
@@ -515,56 +514,76 @@ private fun ReportModeToggle(detailed: Boolean, onChange: (Boolean) -> Unit) {
 //  HERO – Animierter Verdikt-Block
 // ============================================================================
 @Composable
-private fun VerdictHero(
-    verdict: Verdict,
+internal fun VerdictHero(
     style: VerdictStyle,
+    text: VerdictText,
     ballots: List<Ballot>,
-    vetoes: Int,
-    tagline: String?
+    tally: VoteTally,
+    threatLabel: String?,
+    reveal: VerdictReveal
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = style.container
+    val neutral = MaterialTheme.colorScheme.surfaceContainerHighest
+    val onNeutral = MaterialTheme.colorScheme.onSurface
+    val clear = tally.vetoes == 0 && tally.doubts == 0
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.extraLarge)
+            .drawBehind { drawRect(lerp(neutral, style.container, reveal.verdict())) }
+            .padding(vertical = 32.dp, horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box {
-            // Dekoratives Cookie-Siegel, in die Ecke gerückt, damit es den Ring nicht berührt
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 20.dp, y = (-20).dp)
-                    .size(96.dp)
-                    .clip(CookieShape(scallops = 12, amplitude = 0.06f))
-                    .background(style.onContainer.copy(alpha = 0.06f))
+        VoteRing(
+            ballots = ballots,
+            time = reveal.time,
+            castColor = onNeutral.copy(alpha = 0.45f),
+            colors = VoteRingDefaults.colors(
+                // Nur ohne Einwände trägt der ganze Ring die Farbe des Urteils. Sonst treten die
+                // übrigen Stimmen zurück, damit Vetos und Verdachtsfälle sofort auffallen.
+                clear = if (clear) style.color else style.onContainer.copy(alpha = 0.3f),
+                abstained = style.onContainer.copy(alpha = 0.6f),
+                open = onNeutral.copy(alpha = 0.45f)
             )
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 32.dp, horizontal = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                VerdictGauge(verdict, style, ballots, vetoes)
-
+        ) {
+            RingAnswer(
+                text.answer,
+                style.onContainer,
+                Modifier.graphicsLayer {
+                    val shown = reveal.verdict()
+                    alpha = shown
+                    scaleX = 0.8f + 0.2f * shown
+                    scaleY = scaleX
+                }
+            )
+        }
+        Column(
+            modifier = Modifier
+                .padding(top = 20.dp)
+                .appearsWith(reveal),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = text.headline,
+                style = MaterialTheme.typography.titleLarge,
+                color = style.onContainer,
+                textAlign = TextAlign.Center
+            )
+            text.detail?.let {
                 Text(
-                    text = style.title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Black,
-                    color = style.onContainer,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = style.subtitle,
+                    text = it,
                     style = MaterialTheme.typography.bodyMedium,
                     color = style.onContainer.copy(alpha = 0.82f),
                     textAlign = TextAlign.Center
                 )
-                if (tagline != null) {
+            }
+            if (threatLabel != null) {
+                Box(Modifier.padding(top = 6.dp)) {
                     Pill(
-                        text = tagline,
+                        text = threatLabel,
                         container = style.onContainer.copy(alpha = 0.14f),
                         content = style.onContainer,
-                        icon = if (verdict == Verdict.MALICIOUS || verdict == Verdict.SUSPICIOUS) Icons.Default.BugReport else Icons.Default.Verified
+                        icon = Icons.Default.BugReport
                     )
                 }
             }
@@ -572,52 +591,17 @@ private fun VerdictHero(
     }
 }
 
-/** Der Stimmenring mit der Antwort in der Mitte. Unbewegt, bis das Urteil animiert wird. */
-@Composable
-private fun VerdictGauge(verdict: Verdict, style: VerdictStyle, ballots: List<Ballot>, vetoes: Int) {
-    VoteRing(
-        ballots = ballots,
-        colors = VoteRingDefaults.colors(
-            // Nur ohne Einwände trägt der ganze Ring die Farbe des Urteils. Sonst treten die
-            // übrigen Stimmen zurück, damit Vetos und Verdachtsfälle sofort auffallen.
-            clear = if (verdict == Verdict.SAFE) style.color else style.onContainer.copy(alpha = 0.3f),
-            abstained = style.onContainer.copy(alpha = 0.6f),
-            open = style.onContainer.copy(alpha = 0.45f)
-        )
-    ) {
-        val answer = when (verdict) {
-            Verdict.MALICIOUS -> pluralStringResource(R.plurals.ring_answer_vetoes, vetoes, vetoes)
-            Verdict.SUSPICIOUS -> stringResource(R.string.ring_answer_doubts)
-            Verdict.SAFE -> stringResource(R.string.ring_answer_clear)
-            Verdict.UNKNOWN -> stringResource(R.string.ring_answer_unknown)
-        }
-        Column(
-            modifier = Modifier.width(124.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            RingLine(answer.substringBefore('\n'), 52.sp, 60.dp, FontWeight.Black, style.onContainer)
-            RingLine(answer.substringAfter('\n'), 20.sp, 28.dp, FontWeight.Bold, style.onContainer)
-        }
-    }
+/** Erscheint mit dem Urteil: Die Zahlen darunter dürfen es nicht vorwegnehmen. */
+private fun Modifier.appearsWith(reveal: VerdictReveal): Modifier = graphicsLayer {
+    val shown = reveal.verdict()
+    // In der Stille unsichtbar vorzeichnen: Sonst geschieht das erste Zeichnen genau beim
+    // Urteil und verschluckt dessen Bilder.
+    alpha = if (reveal.time() < RingTimeline.QUIET) 0.004f else shown
+    translationY = (1f - shown) * 16.dp.toPx()
 }
 
-/** Eine Zeile im Ring: wächst mit der Schriftgröße, aber nie über den Ring hinaus. */
-@Composable
-private fun RingLine(text: String, size: TextUnit, limit: Dp, weight: FontWeight, color: Color) {
-    val max = with(LocalDensity.current) { minOf(size.toPx(), limit.toPx()).toSp() }
-    BasicText(
-        text = text,
-        maxLines = 1,
-        softWrap = false,
-        style = MaterialTheme.typography.displayMedium.copy(
-            color = color,
-            fontWeight = weight,
-            lineHeight = TextUnit.Unspecified,
-            textAlign = TextAlign.Center
-        ),
-        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = max, stepSize = 0.5.sp)
-    )
-}
+private fun LazyListScope.detailItem(reveal: VerdictReveal, content: @Composable () -> Unit) =
+    item { Box(Modifier.appearsWith(reveal)) { content() } }
 
 // ============================================================================
 //  ERKENNUNGS-AUFSCHLÜSSELUNG

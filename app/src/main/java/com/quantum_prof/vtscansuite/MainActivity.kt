@@ -16,6 +16,7 @@ import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
 import com.quantum_prof.vtscansuite.scan.ScanNotifications
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,9 +38,11 @@ import com.quantum_prof.vtscansuite.ui.intro.IntroScreen
 import com.quantum_prof.vtscansuite.ui.results.ResultsScreen
 import com.quantum_prof.vtscansuite.ui.results.DomainInfo
 import com.quantum_prof.vtscansuite.ui.results.CommentsInfo
+import com.quantum_prof.vtscansuite.ui.results.rememberVerdictReveal
 import com.quantum_prof.vtscansuite.ui.theme.VTExpressTheme
 import com.quantum_prof.vtscansuite.ui.theme.fadeThrough
 import com.quantum_prof.vtscansuite.ui.util.triggerScanComplete
+import com.quantum_prof.vtscansuite.ui.components.votering.toTally
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
@@ -84,19 +87,20 @@ class MainActivity : ComponentActivity() {
                     val showColorNotice by viewModel.showColorNotice.collectAsState()
                     val context = LocalContext.current
 
-                    // Deutliches Abschluss-Feedback, sobald ein Scan fertig ist (einmalig pro Wechsel)
+                    // Nur Fehler melden sich hier. Ein Ergebnis ist erst mit dem Urteil zu spüren.
                     LaunchedEffect(uiState) {
-                        when (uiState) {
-                            is DashboardState.Success -> triggerScanComplete(context, success = true)
-                            is DashboardState.Error -> triggerScanComplete(context, success = false)
-                            else -> {}
-                        }
+                        if (uiState is DashboardState.Error) triggerScanComplete(context, success = false)
                     }
 
                     // Lokaler State zur Steuerung der Bildschirmnavigation
                     var showIntro by rememberSaveable { mutableStateOf(true) }
-                    var activeReport by remember { mutableStateOf<FileReportResponse?>(null) }
-                    var activeLabel by remember { mutableStateOf("") }
+                    // Nach einer Drehung ist das Ergebnis noch da: gleich zeigen, ohne Umweg.
+                    val finished = remember { viewModel.uiState.value as? DashboardState.Success }
+                    var activeReport by remember { mutableStateOf(finished?.report) }
+                    var activeLabel by remember { mutableStateOf(finished?.label.orEmpty()) }
+                    var announce by remember {
+                        mutableStateOf(finished != null && viewModel.claimAnnouncement(finished))
+                    }
 
                     // Hält den Zustand des Dashboards (Unterseite, Suche, Filter, Scrollposition),
                     // während ein Bericht offen ist. AnimatedContent entfernt das Dashboard sonst
@@ -126,7 +130,14 @@ class MainActivity : ComponentActivity() {
                                 // Link-Berichte: Domain dazu laden (einmal je Domain und Sitzung).
                                 LaunchedEffect(screen.report.data.id) { viewModel.loadDomainFor(screen.report) }
                                 val reportDomain = DomainInfo.hostOf(screen.report.data.attributes.url)
+                                val attr = screen.report.data.attributes
+                                val reveal = rememberVerdictReveal(
+                                    animate = announce,
+                                    ready = transition.currentState == EnterExitState.Visible,
+                                    tally = attr.lastAnalysisStats.toTally()
+                                )
                                 ResultsScreen(
+                                    reveal = reveal,
                                     report = screen.report,
                                     domainInfo = domainInfo?.takeIf { it.domain == reportDomain },
                                     isSaved = savedScans.any { it.id == screen.report.data.id },
@@ -158,9 +169,10 @@ class MainActivity : ComponentActivity() {
                                 onSaveApiKey = { newKey -> viewModel.saveApiKey(newKey) },
                                 onOpenSavedScan = { saved -> viewModel.openSavedScan(saved) },
                                 onDeleteSavedScan = { saved -> viewModel.deleteSavedScan(saved) },
-                                onNavigateToResults = { r, label ->
-                                    activeReport = r
-                                    activeLabel = label
+                                onNavigateToResults = { success ->
+                                    announce = viewModel.claimAnnouncement(success)
+                                    activeReport = success.report
+                                    activeLabel = success.label
                                 },
                                 onDismissError = { viewModel.resetState() },
                                 showHelp = showHelp,
@@ -193,6 +205,23 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        isVisible = true
+    }
+
+    override fun onStop() {
+        isVisible = false
+        super.onStop()
+    }
+
+    companion object {
+        /** Ob die App gerade zu sehen ist. Dann braucht ein Ergebnis keine Benachrichtigung. */
+        @Volatile
+        var isVisible = false
+            private set
     }
 
     override fun onResume() {

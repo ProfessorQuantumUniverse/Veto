@@ -26,7 +26,12 @@ sealed interface DashboardState {
         val phase: ScanPhase? = null,
         val startedAt: Long = 0L
     ) : DashboardState
-    data class Success(val report: FileReportResponse, val label: String = "") : DashboardState
+    /** [isNew]: frisch gescannt, das Urteil wird einmal verkündet. */
+    data class Success(
+        val report: FileReportResponse,
+        val label: String = "",
+        val isNew: Boolean = false
+    ) : DashboardState
     data class Error(val errorMsg: String, val isRateLimit: Boolean = false) : DashboardState
 
     /**

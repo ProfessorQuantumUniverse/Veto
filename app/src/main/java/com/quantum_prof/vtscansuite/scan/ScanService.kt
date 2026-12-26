@@ -9,6 +9,9 @@ import android.os.IBinder
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import com.quantum_prof.vtscansuite.domain.repository.ScanPhase
+import com.quantum_prof.vtscansuite.MainActivity
+import com.quantum_prof.vtscansuite.ui.components.votering.toTally
+import com.quantum_prof.vtscansuite.ui.results.verdictText
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +51,8 @@ class ScanService : Service() {
                     // die Meldung sagt aber, worauf gewartet wird.
                     is ScanState.UploadConsent -> awaitConsent(state)
                     is ScanState.Success -> {
-                        ScanNotifications.showResult(this@ScanService, resultTitle(state), resultText(state))
+                        // In der offenen App verkündet der Bericht das Urteil, nicht die Meldung davor.
+                        if (!MainActivity.isVisible) showVerdict(state)
                         finish()
                     }
                     is ScanState.Error -> {
@@ -95,25 +99,9 @@ class ScanService : Service() {
         }
     }
 
-    private fun resultTitle(state: ScanState.Success): String {
-        val stats = state.report.data.attributes.lastAnalysisStats
-        // Kein Emoji, kein Gedankenstrich, und kein "clean": null Treffer ist eine Aussage
-        // über die Engines, nicht über die Datei.
-        return when {
-            stats.malicious > 0 -> "Threat detected"
-            stats.suspicious > 0 -> "Suspicious item"
-            else -> "Scan complete, no detections"
-        }
-    }
-
-    private fun resultText(state: ScanState.Success): String {
-        val stats = state.report.data.attributes.lastAnalysisStats
-        val verdict = when {
-            stats.malicious > 0 -> "${stats.malicious}/${stats.total} engines flagged it as malicious"
-            stats.suspicious > 0 -> "${stats.suspicious}/${stats.total} engines flagged it as suspicious"
-            else -> "No engine reported a threat"
-        }
-        return "${state.label}: $verdict. Tap to view the full report."
+    private fun showVerdict(state: ScanState.Success) {
+        val text = verdictText(resources, state.report.data.attributes.lastAnalysisStats.toTally())
+        ScanNotifications.showResult(this, text.title, "${state.label}: ${text.headline}")
     }
 
     private fun finish() {

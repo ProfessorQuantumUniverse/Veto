@@ -10,6 +10,7 @@ import com.quantum_prof.vtscansuite.ui.components.votering.Vote.CLEAR
 import com.quantum_prof.vtscansuite.ui.components.votering.Vote.DOUBT
 import com.quantum_prof.vtscansuite.ui.components.votering.Vote.VETO
 import com.quantum_prof.vtscansuite.ui.components.votering.ballotsOf
+import com.quantum_prof.vtscansuite.ui.components.votering.condense
 import com.quantum_prof.vtscansuite.ui.components.votering.miniArcs
 import com.quantum_prof.vtscansuite.ui.components.votering.tallyOf
 import com.quantum_prof.vtscansuite.ui.components.votering.toTally
@@ -92,46 +93,38 @@ class VoteRingModelTest {
     }
 
     @Test
-    fun `a single veto is widened around its seat`() {
-        // 72 Plätze zu je 5 Grad: Platz 18 hat seine Mitte bei 92,5 Grad.
-        assertArc(87.5f, 10f, VETO, miniArcs(votes(72, 18 to VETO), 10f).single())
+    fun `few vetoes keep one seat each, never narrower than the minimum`() {
+        val arcs = miniArcs(votes(72, 10 to VETO, 30 to VETO, 50 to VETO), 10f)
+        assertEquals(3, arcs.size)
+        arcs.forEach { assertArc(it.start, 10f, VETO, it) }
+        assertArc(50f, 10f, VETO, arcs[0])
     }
 
     @Test
-    fun `neighbours merge without growing beyond their seats`() {
-        assertArc(90f, 15f, VETO, miniArcs(votes(72, 18 to VETO, 19 to VETO, 20 to VETO), 10f).single())
+    fun `neighbours merge into one arc, also across twelve o'clock`() {
+        assertArc(50f, 20f, VETO, miniArcs(votes(72, 10 to VETO, 12 to VETO), 10f).single())
+        assertArc(350f, 20f, VETO, miniArcs(votes(72, 71 to VETO, 0 to VETO), 10f).single())
     }
 
     @Test
-    fun `vetoes that touch after widening merge`() {
-        assertArc(87.5f, 20f, VETO, miniArcs(votes(72, 18 to VETO, 20 to VETO), 10f).single())
-        assertEquals(2, miniArcs(votes(72, 18 to VETO, 21 to VETO), 10f).size)
-    }
-
-    @Test
-    fun `merging works across twelve o'clock`() {
-        assertArc(355f, 10f, VETO, miniArcs(votes(72, 71 to VETO, 0 to VETO), 10f).single())
-        assertArc(347.5f, 20f, VETO, miniArcs(votes(72, 70 to VETO, 0 to VETO), 10f).single())
-    }
-
-    @Test
-    fun `a veto wins over an overlapping doubt`() {
-        val arcs = miniArcs(votes(72, 18 to VETO, 19 to DOUBT), 10f)
-        assertEquals(2, arcs.size)
-        assertArc(87.5f, 10f, VETO, arcs[0])
-        assertArc(97.5f, 5f, DOUBT, arcs[1])
-    }
-
-    @Test
-    fun `a doubt next to a veto across twelve o'clock is cut, not doubled`() {
-        val arcs = miniArcs(votes(72, 71 to VETO, 0 to DOUBT), 10f)
-        assertEquals(1, arcs.count { it.vote == DOUBT })
-        assertArc(2.5f, 5f, DOUBT, arcs.single { it.vote == DOUBT })
+    fun `a veto wins over a doubt in the same seat`() {
+        val arcs = miniArcs(votes(72, 10 to DOUBT, 11 to VETO, 40 to DOUBT), 10f)
+        assertEquals(listOf(VETO, DOUBT), arcs.map { it.vote })
     }
 
     @Test
     fun `unanimous vetoes close the ring`() {
         assertEquals(listOf(RingArc(0f, 360f, VETO)), miniArcs(List(5) { VETO }, 10f))
+        assertEquals(listOf(RingArc(0f, 360f, VETO)), miniArcs(List(72) { VETO }, 10f))
+    }
+
+    @Test
+    fun `forty of seventy-two stay close to their share and leave visible gaps`() {
+        val a = DemoReports.fortyVetoes.data.attributes
+        val arcs = miniArcs(ballotsOf(a.lastAnalysisResults.values, a.lastAnalysisStats).map { it.vote }, 9f)
+        val share = arcs.filter { it.vote == VETO }.sumOf { it.sweep.toDouble() } / 360
+        assertEquals(40 / 72.0, share, 0.05)
+        assertTrue(arcs.count { it.vote == VETO } in 5..12)
     }
 
     @Test
@@ -142,5 +135,23 @@ class VoteRingModelTest {
             arcs.zipWithNext { x, y -> assertTrue(name, x.end <= y.start + 0.05f) }
             if (arcs.size > 1) assertTrue(name, arcs.last().end - 360f <= arcs.first().start + 0.05f)
         }
+    }
+
+    // ---- Zusammenfassen ----
+
+    @Test
+    fun `condensing keeps the proportions and a lone veto`() {
+        val votes = List(200) { if (it == 77) VETO else if (it < 100) CLEAR else Vote.OPEN }
+        val seats = condense(votes, 72)
+        assertEquals(72, seats.size)
+        assertEquals(1, seats.count { it == VETO })
+        assertEquals(36, seats.count { it == Vote.OPEN })
+        assertTrue(seats.take(27).none { it == Vote.OPEN })
+    }
+
+    @Test
+    fun `nothing is condensed while everyone has a seat`() {
+        val votes = votes(72, 3 to VETO)
+        assertEquals(votes, condense(votes, 72))
     }
 }

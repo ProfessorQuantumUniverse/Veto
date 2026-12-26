@@ -1,4 +1,5 @@
-<resources>
+<!-- PluralsCandidate: the counts that need a singular form are plurals already. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="PluralsCandidate">
     <string name="app_name">Veto</string>
 
     <!-- Vote ring, center: the first line is large, the second small. -->
@@ -24,6 +25,59 @@
     <string name="ring_a11y_abstained">%d abstained</string>
     <string name="ring_a11y_no_votes">No votes yet</string>
 
+    <!-- The verdict in words, below the ring and in notifications. Never "safe". -->
+    <plurals name="verdict_no_objection">
+        <item quantity="one">%d engine had no objection.</item>
+        <item quantity="other">%d engines had no objection.</item>
+    </plurals>
+    <string name="verdict_no_objection_of">%1$d of %2$d engines had no objection.</string>
+    <string name="verdict_false_alarm">This can be a false alarm.</string>
+    <string name="verdict_do_not_open">Best not to open this.</string>
+    <plurals name="verdict_doubts">
+        <item quantity="one">%d engine found something suspicious.</item>
+        <item quantity="other">%d engines found something suspicious.</item>
+    </plurals>
+    <string name="verdict_unknown">VirusTotal has no results for this.</string>
+
+    <!-- App ring on the home screen: one segment is one app, not one engine. -->
+    <string name="app_ring_checked">%d\nchecked</string>
+    <plurals name="app_ring_apps">
+        <item quantity="one">%d\napp</item>
+        <item quantity="other">%d\napps</item>
+    </plurals>
+    <string name="app_ring_unknown">%d unknown</string>
+    <string name="app_ring_vetoes">%d with vetoes</string>
+    <string name="app_ring_doubts">%d with doubts</string>
+    <string name="app_ring_no_vetoes">No vetoes so far.</string>
+    <string name="app_ring_unchecked">Your apps haven\u2019t been checked yet.</string>
+    <string name="app_ring_reading">Reading your apps\u2026</string>
+    <string name="app_ring_empty">No apps to check.</string>
+    <string name="app_ring_checking">Checking %1$d of %2$d\u2026</string>
+    <plurals name="app_ring_legend">
+        <item quantity="one">The segment is your %d app.</item>
+        <item quantity="other">Each segment is one of your %d apps.</item>
+    </plurals>
+    <string name="app_ring_legend_grouped">Your %1$d apps, grouped into %2$d segments.</string>
+    <string name="app_ring_no_key">API key required</string>
+    <string name="app_ring_no_key_text">The ring closes once you add your free VirusTotal key.</string>
+    <string name="app_ring_add_key">Add API key</string>
+    <string name="app_ring_a11y">%1$d of %2$d apps checked</string>
+    <string name="app_ring_open">Open the app list</string>
+    <string name="home_requests_today">%1$d of %2$d requests used today</string>
+
+    <string name="home_scan_link">Link</string>
+    <string name="home_scan_link_text">Check a web address</string>
+    <string name="home_scan_file">File</string>
+    <string name="home_scan_file_text">Check a file or APK</string>
+    <string name="home_scan_apps">Apps</string>
+    <string name="home_scan_apps_text">Check what\u2019s installed</string>
+    <string name="home_saved">Saved</string>
+    <string name="home_saved_text">Results you kept</string>
+    <plurals name="home_saved_count">
+        <item quantity="one">%d result kept</item>
+        <item quantity="other">%d results kept</item>
+    </plurals>
+
     <!-- Colors -->
     <string name="settings_appearance">Appearance</string>
     <string name="settings_wallpaper_colors">Use wallpaper colors</string>
@@ -31,4 +85,14 @@
     <string name="color_notice_title">Veto has its own colors now</string>
     <string name="color_notice_text">Indigo is the new default. You can switch back to your wallpaper colors here or in Settings.</string>
     <string name="color_notice_keep">Keep indigo</string>
+    <plurals name="saved_vetoes">
+        <item quantity="one">%d veto</item>
+        <item quantity="other">%d vetoes</item>
+    </plurals>
+    <plurals name="saved_doubts">
+        <item quantity="one">%d doubt</item>
+        <item quantity="other">%d doubts</item>
+    </plurals>
+    <string name="saved_no_vetoes">No vetoes</string>
+    <string name="saved_no_votes">No votes yet</string>
 </resources>
