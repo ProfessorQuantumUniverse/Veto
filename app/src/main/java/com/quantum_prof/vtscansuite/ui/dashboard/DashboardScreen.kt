@@ -137,6 +137,13 @@ import com.quantum_prof.vtscansuite.ui.components.votering.MiniVoteRing
 import com.quantum_prof.vtscansuite.ui.components.votering.OPEN_SEATS
 import com.quantum_prof.vtscansuite.ui.components.votering.RingTimeline
 import com.quantum_prof.vtscansuite.ui.components.votering.Vote
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import kotlin.math.roundToInt
 import com.quantum_prof.vtscansuite.ui.components.votering.VoteRing
 import com.quantum_prof.vtscansuite.ui.components.votering.ballotsOf
 import com.quantum_prof.vtscansuite.ui.components.votering.toTally
@@ -383,6 +390,8 @@ fun DashboardScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
+                    .consumeWindowInsets(innerPadding)
+                    .imePadding()
             ) { screen ->
                 // Der Ring der Apps wandert zwischen Startseite und Liste mit.
                 val sharedRing = Modifier.sharedElement(
@@ -958,11 +967,22 @@ fun InstalledAppsScreen(
                 }
 
                 stickyHeader(key = "filters") {
+                    val chips = rememberScrollState()
+                    val places = remember { mutableStateMapOf<AppFilter, IntRange>() }
+                    val chosen = places[filter]
+                    val margin = with(LocalDensity.current) { 24.dp.roundToPx() }
+                    // Der gewählte Filter ist immer ganz zu sehen, auch der von der Startseite mitgebrachte.
+                    LaunchedEffect(chosen, chips.viewportSize) {
+                        if (chosen == null || chips.viewportSize == 0) return@LaunchedEffect
+                        val last = chosen.last + 2 * margin - chips.viewportSize
+                        if (chips.value > chosen.first) chips.animateScrollTo(chosen.first)
+                        else if (chips.value < last) chips.animateScrollTo(last)
+                    }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(MaterialTheme.colorScheme.background)
-                            .horizontalScroll(rememberScrollState())
+                            .horizontalScroll(chips)
                             .padding(horizontal = 24.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -972,6 +992,10 @@ fun InstalledAppsScreen(
                             val count = if (option.vote == null) found.size else counts[option.vote] ?: 0
                             FilterChip(
                                 selected = filter == option,
+                                modifier = Modifier.onPlaced {
+                                    val left = it.positionInParent().x.roundToInt()
+                                    places[option] = left..left + it.size.width
+                                },
                                 onClick = {
                                     triggerHaptic(view, HapticType.CLICK)
                                     filter = option
@@ -1222,7 +1246,31 @@ private fun SystemAppsToggle(
     }
 }
 
-/** Das Ergebnis einer App in Worten; rot oder orange nur, wenn wirklich etwas gemeldet ist. */
+/** Wie eine Zeile zeigt, was über die App oder den Bericht bekannt ist. */
+private data class RowColors(val container: Color, val border: Color, val status: Color, val text: Color)
+
+/**
+ * Jedes Ergebnis hat seine eigene Fläche: Vetos rot, Verdacht orange, ohne Veto ein Hauch Grün.
+ * Unbekannt ist neutral gefüllt, noch nicht geprüft nur umrandet.
+ */
+@Composable
+private fun rowColors(vote: Vote): RowColors {
+    val e = MaterialTheme.expressive
+    val scheme = MaterialTheme.colorScheme
+    return when (vote) {
+        Vote.VETO -> RowColors(e.dangerContainer, e.danger.copy(alpha = 0.55f), e.danger, e.onDangerContainer)
+        Vote.DOUBT -> RowColors(e.warningContainer, e.warning.copy(alpha = 0.55f), e.warning, e.onWarningContainer)
+        Vote.CLEAR -> RowColors(
+            lerp(scheme.surfaceContainerHigh, e.safeContainer, 0.3f), e.safe.copy(alpha = 0.3f), e.safe, scheme.onSurface
+        )
+        Vote.ABSTAINED -> RowColors(
+            scheme.surfaceContainerHighest, scheme.outlineVariant, scheme.onSurfaceVariant, scheme.onSurface
+        )
+        Vote.OPEN -> RowColors(Color.Transparent, scheme.outlineVariant, scheme.onSurfaceVariant, scheme.onSurface)
+    }
+}
+
+/** Das Ergebnis einer App in Worten. */
 @Composable
 private fun AppStatusText(record: AppScanRecord?, isSystem: Boolean) {
     Text(
@@ -1234,15 +1282,8 @@ private fun AppStatusText(record: AppScanRecord?, isSystem: Boolean) {
         },
         style = MaterialTheme.typography.bodyMedium,
         fontWeight = FontWeight.SemiBold,
-        color = verdictColor(record?.malicious ?: 0, record?.suspicious ?: 0)
+        color = rowColors(voteOf(record)).status
     )
-}
-
-@Composable
-private fun verdictColor(vetoes: Int, doubts: Int): Color = when {
-    vetoes > 0 -> MaterialTheme.expressive.danger
-    doubts > 0 -> MaterialTheme.expressive.warning
-    else -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 /** Platzhalter, solange die App-Liste aufgebaut wird. */
@@ -1304,16 +1345,15 @@ private fun AppScanRow(
     var icon by remember(app.packageName) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(app.packageName) { icon = loadIcon(app.packageName) }
 
+    val colors = rowColors(voteOf(record))
     OutlinedCard(
         onClick = onOpen,
         modifier = Modifier
             .fillMaxWidth()
             .scaleOnPress(scale),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.outlinedCardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        colors = CardDefaults.outlinedCardColors(containerColor = colors.container, contentColor = colors.text),
+        border = BorderStroke(1.dp, colors.border),
         interactionSource = interaction
     ) {
         Row(
@@ -1351,16 +1391,28 @@ private fun AppScanRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 AppStatusText(record, app.isSystem)
+                val quiet = if (record?.flagged == 0 || record == null) MaterialTheme.colorScheme.onSurfaceVariant
+                else colors.text.copy(alpha = 0.8f)
+                // Zuerst, wann geprüft wurde: Lang werden nur Version und Paketname.
+                val facts = listOfNotNull(
+                    record?.let { stringResource(R.string.app_checked, relativeTime(it.checkedAt)) },
+                    app.versionName?.let { stringResource(R.string.app_version, it) }
+                )
+                if (facts.isNotEmpty()) {
+                    Text(
+                        facts.joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = quiet,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 Text(
-                    buildString {
-                        append(app.packageName)
-                        app.versionName?.let { append(" · $it") }
-                        record?.let { append(" · checked ${relativeTime(it.checkedAt)}") }
-                    },
+                    app.packageName,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = quiet,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.MiddleEllipsis
                 )
             }
 
@@ -1876,10 +1928,17 @@ private fun SavedScanCard(
         ballotsOf(attributes.lastAnalysisResults.values, attributes.lastAnalysisStats)
     }
     val tally = attributes.lastAnalysisStats.toTally()
+    val vote = when {
+        tally.vetoes > 0 -> Vote.VETO
+        tally.doubts > 0 -> Vote.DOUBT
+        tally.total > 0 -> Vote.CLEAR
+        else -> Vote.ABSTAINED
+    }
+    val colors = rowColors(vote)
 
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction)
-    Card(
+    OutlinedCard(
         onClick = {
             triggerHaptic(view, HapticType.CLICK)
             onOpen()
@@ -1888,9 +1947,8 @@ private fun SavedScanCard(
             .fillMaxWidth()
             .scaleOnPress(scale),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
+        colors = CardDefaults.outlinedCardColors(containerColor = colors.container, contentColor = colors.text),
+        border = BorderStroke(1.dp, colors.border),
         interactionSource = interaction
     ) {
         Row(
@@ -1910,11 +1968,15 @@ private fun SavedScanCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "${words().short(tally)} · ${formatEpochSeconds(saved.savedAt / 1000)}",
+                    words().short(tally),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.status
+                )
+                Text(
+                    formatEpochSeconds(saved.savedAt / 1000),
                     style = MaterialTheme.typography.bodySmall,
-                    color = verdictColor(tally.vetoes, tally.doubts),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = colors.text.copy(alpha = 0.8f)
                 )
             }
             IconButton(onClick = {

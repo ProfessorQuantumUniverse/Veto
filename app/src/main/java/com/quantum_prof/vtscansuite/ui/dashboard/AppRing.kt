@@ -53,8 +53,8 @@ fun voteOf(record: AppScanRecord?): Vote = when {
 enum class AppFilter(val vote: Vote?) {
     ALL(null),
     VETOES(Vote.VETO),
-    DOUBTS(Vote.DOUBT),
     CLEAR(Vote.CLEAR),
+    DOUBTS(Vote.DOUBT),
     UNKNOWN(Vote.ABSTAINED),
     UNCHECKED(Vote.OPEN);
 

@@ -11,7 +11,7 @@ import java.io.File
 /** Erfundene Apps und Prüfergebnisse. */
 object DemoApps {
     fun apps(count: Int): List<InstalledApp> = List(count) { i ->
-        InstalledApp("App ${i.toString().padStart(3, '0')}", "demo.app$i", File("demo$i.apk"), versionCode = 1, apkSize = 1)
+        InstalledApp("App ${i.toString().padStart(3, '0')}", "demo.app$i", File("demo$i.apk"), versionName = "1.13.$i", versionCode = 1, apkSize = 1)
     }
 
     fun record(
@@ -22,7 +22,7 @@ object DemoApps {
         outcome: AppScanOutcome = AppScanOutcome.KNOWN,
         versionCode: Long = app.versionCode
     ) = AppScanRecord(
-        app.packageName, "hash", versionCode, app.apkSize, checkedAt = 0, outcome = outcome,
+        app.packageName, "hash", versionCode, app.apkSize, checkedAt = System.currentTimeMillis() - 3 * 3_600_000L, outcome = outcome,
         malicious = malicious, suspicious = suspicious, total = total
     )
 
