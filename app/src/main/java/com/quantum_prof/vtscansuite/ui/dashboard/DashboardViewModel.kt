@@ -69,16 +69,16 @@ class DashboardViewModel @Inject constructor(
         .map { it.toDashboardState() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DashboardState.Idle)
 
-    /**
-     * Die Liste folgt den Einstellungen (System-Apps, WebAPKs) und meldet dabei einen
-     * eigenen Ladezustand – sonst stünde beim Umschalten sekundenlang die alte Liste da.
-     */
     /** Hochzählen lädt die Liste neu (Ziehen zum Aktualisieren). */
     private val refreshTrigger = MutableStateFlow(0)
 
     /** Seit dem letzten Einlesen deinstalliert. */
     private val removed = MutableStateFlow<Set<String>>(emptySet())
 
+    /**
+     * Die Liste folgt den Einstellungen (System-Apps, WebAPKs) und meldet dabei einen
+     * eigenen Ladezustand – sonst stünde beim Umschalten sekundenlang die alte Liste da.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
     val appList: StateFlow<AppListState> = combine(
         prefsRepository.showSystemAppsFlow,
@@ -391,16 +391,21 @@ class DashboardViewModel @Inject constructor(
 
     fun declineUpload() = scanManager.declineUpload()
 
-    fun scanUrl(url: String) {
-        if (url.isBlank()) return
+    /** Ein Link. False, wenn schon ein Scan läuft; dessen Zuordnung zu einer App bleibt dann stehen. */
+    fun scanUrl(url: String): Boolean {
+        if (scanManager.isBusy) return false
         forgetSingleCheck()
         scanManager.scanUrl(url)
+        return true
     }
 
-    fun scanApp(app: InstalledApp) {
+    /** False, wenn schon ein Scan läuft: Sonst landete dessen Ergebnis bei dieser App. */
+    fun scanApp(app: InstalledApp): Boolean {
+        if (scanManager.isBusy) return false
         pendingSingleCheck = app
         lastSingleCheck = app
         scanManager.scanApp(app.apkFile, app.name, isSystemApp = app.isSystem)
+        return true
     }
 
     /** Sammellauf über alle sichtbaren Nicht-System-Apps. */
@@ -427,23 +432,11 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    fun scanUri(uri: Uri) {
-        forgetSingleCheck()
-        scanManager.scanUri(uri)
-    }
-
-    /** Eine Datei aus dem Teilen-Menü. False, wenn schon ein Scan läuft. */
-    fun scanShared(uri: Uri): Boolean {
+    /** Eine Datei, ausgewählt oder aus dem Teilen-Menü. False, wenn schon ein Scan läuft. */
+    fun scanUri(uri: Uri, isShared: Boolean = false): Boolean {
         if (scanManager.isBusy) return false
         forgetSingleCheck()
-        scanManager.scanUri(uri, isShared = true)
-        return true
-    }
-
-    /** Ein Link aus dem Teilen-Menü. False, wenn schon ein Scan läuft. */
-    fun scanShared(url: String): Boolean {
-        if (scanManager.isBusy) return false
-        scanUrl(url)
+        scanManager.scanUri(uri, isShared)
         return true
     }
 
@@ -470,9 +463,11 @@ class DashboardViewModel @Inject constructor(
     }
 
     /** Öffnet einen gespeicherten Scan erneut – die Daten werden dabei automatisch aktualisiert. */
-    fun openSavedScan(saved: SavedScan) {
+    fun openSavedScan(saved: SavedScan): Boolean {
+        if (scanManager.isBusy) return false
         forgetSingleCheck()
         scanManager.openSaved(saved)
+        return true
     }
 
     /** Die Stelle des zuletzt Gelöschten, für „Undo“. */

@@ -7,14 +7,16 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.quantum_prof.vtscansuite.data.model.AppScanRecord
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private val Context.appScansStore by preferencesDataStore(name = "app_scans")
+private val Context.appScansStore by preferencesDataStore(name = "app_scans", corruptionHandler = StartEmpty)
 
 /**
  * Gemerkte Hash-Ergebnisse je installierter App.
@@ -36,9 +38,9 @@ class AppScanCacheRepository @Inject constructor(
     private val serializer = ListSerializer(AppScanRecord.serializer())
 
     /** Alle gemerkten Ergebnisse, nach Paketnamen. */
-    val records: Flow<Map<String, AppScanRecord>> = context.appScansStore.data.map { prefs ->
-        decode(prefs[key]).associateBy { it.packageName }
-    }
+    val records: Flow<Map<String, AppScanRecord>> = context.appScansStore.data
+        .map { prefs -> decode(prefs[key]).associateBy { it.packageName } }
+        .flowOn(Dispatchers.Default)
 
     suspend fun put(record: AppScanRecord) {
         context.appScansStore.edit { prefs ->
@@ -55,12 +57,7 @@ class AppScanCacheRepository @Inject constructor(
         }
     }
 
-    suspend fun clear() {
-        context.appScansStore.edit { prefs -> prefs.remove(key) }
-    }
-
-    private fun decode(raw: String?): List<AppScanRecord> {
-        if (raw.isNullOrBlank()) return emptyList()
-        return runCatching { json.decodeFromString(serializer, raw) }.getOrDefault(emptyList())
-    }
+    /** Unlesbares fällt weg: Es ist ein Cache, der nächste Lauf fragt einfach neu. */
+    private fun decode(raw: String?): List<AppScanRecord> =
+        json.readList(serializer, AppScanRecord.serializer(), raw).items
 }

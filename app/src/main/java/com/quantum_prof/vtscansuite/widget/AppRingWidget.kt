@@ -44,7 +44,8 @@ class AppRingWidget : AppWidgetProvider() {
         val updater = EntryPointAccessors.fromApplication(context.applicationContext, Parts::class.java).updater()
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                updater.update()
+                // Lässt sich gerade nichts lesen, bleibt das alte Bild stehen.
+                runCatching { updater.update() }
             } finally {
                 pending?.finish()
             }

@@ -234,17 +234,17 @@ class MainActivity : ComponentActivity() {
                                 clipboardUrl = clipboardUrl,
                                 apiKeySaved = hasKey,
                                 savedScans = savedScans,
-                                onAppSelected = { app -> viewModel.scanApp(app) },
+                                onAppSelected = { app -> if (!viewModel.scanApp(app)) sayBusy() },
                                 loadIcon = viewModel.loadAppIcon,
                                 hideWebApks = hideWebApks,
                                 onSetHideWebApks = { viewModel.setHideWebApks(it) },
                                 webApkCount = webApkCount,
-                                onManualScan = { url -> viewModel.scanUrl(url) },
-                                onCustomFileSelected = { uri -> viewModel.scanUri(uri) },
+                                onManualScan = { url -> if (!viewModel.scanUrl(url)) sayBusy() },
+                                onCustomFileSelected = { uri -> if (!viewModel.scanUri(uri)) sayBusy() },
                                 onSaveApiKey = { newKey -> viewModel.saveApiKey(newKey) },
                                 onOpenSavedScan = { saved ->
                                     travellingReport = saved.id
-                                    viewModel.openSavedScan(saved)
+                                    if (!viewModel.openSavedScan(saved)) sayBusy()
                                 },
                                 onDeleteSavedScan = { saved -> viewModel.deleteSavedScan(saved) },
                                 onRestoreSavedScan = { saved -> viewModel.restoreSavedScan(saved) },
@@ -379,18 +379,23 @@ class MainActivity : ComponentActivity() {
         val file = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
         val started = when {
             intent.type == "text/plain" && !text.isNullOrEmpty() && Patterns.WEB_URL.matcher(text).matches() ->
-                viewModel.scanShared(text)
+                viewModel.scanUrl(text)
             file == null -> return
             !isForeignShare(file, packageName) -> {
                 Toast.makeText(this, R.string.file_unreadable, Toast.LENGTH_LONG).show()
                 return
             }
-            else -> viewModel.scanShared(file)
+            else -> viewModel.scanUri(file, isShared = true)
         }
         leaveReport = true
-        if (!started) lifecycleScope.launch {
+        if (!started) sayBusy()
+    }
+
+    /** Es läuft schon ein Scan, vielleicht im Hintergrund. */
+    private fun sayBusy() {
+        lifecycleScope.launch {
             val wording = viewModel.wording.filterNotNull().first()
-            Toast.makeText(this@MainActivity, Words(resources, wording).shareBusy, Toast.LENGTH_LONG).show()
+            Toast.makeText(this@MainActivity, Words(resources, wording).scanBusy, Toast.LENGTH_LONG).show()
         }
     }
 

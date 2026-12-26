@@ -39,7 +39,7 @@ class SmallStatesTest : ScreenshotTest() {
     fun undo_bringsBackTheWholeReport_whereItWas() = runBlocking {
         val repository = SavedScansRepository(ApplicationProvider.getApplicationContext<Application>(), Json)
         repository.savedScans.first().forEach { repository.remove(it.id) }
-        scans.reversed().forEach { repository.upsert(it) }
+        scans.reversed().forEach { repository.toggle(it) }
         val before = repository.savedScans.first()
         assertEquals(scans.map { it.label }, before.map { it.label })
         for (i in listOf(0, 3, scans.lastIndex)) {

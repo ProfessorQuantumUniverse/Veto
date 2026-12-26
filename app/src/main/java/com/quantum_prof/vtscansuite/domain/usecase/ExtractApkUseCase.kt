@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import android.content.Context
 import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
@@ -52,7 +51,7 @@ class ExtractApkUseCase @Inject constructor(
         hideWebApks: Boolean = true
     ): List<InstalledApp> {
         val pm = context.packageManager
-        val apps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+        val apps = pm.getInstalledApplications(0)
         val result = mutableListOf<InstalledApp>()
 
         for (appInfo in apps) {

@@ -17,6 +17,7 @@ import com.quantum_prof.vtscansuite.ui.wording.Words
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
@@ -37,6 +38,7 @@ class ScanService : Service() {
     lateinit var prefs: PrefsRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var watching: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -49,7 +51,9 @@ class ScanService : Service() {
         val initial = scanManager.state.value as? ScanState.Running
         startInForeground(initial?.phase, initial?.progress, initial?.label ?: scanManager.currentLabel)
 
-        scope.launch {
+        // Ein zweiter Auftrag, bevor der erste ganz beendet ist, bekommt eine frische Beobachtung.
+        watching?.cancel()
+        watching = scope.launch {
             scanManager.state.collect { state ->
                 when (state) {
                     is ScanState.Running -> updateOngoing(state)
@@ -59,13 +63,13 @@ class ScanService : Service() {
                     is ScanState.Success -> {
                         // In der offenen App verkündet der Bericht das Urteil, nicht die Meldung davor.
                         if (!MainActivity.isVisible) showVerdict(state)
-                        finish()
+                        finish(startId)
                     }
                     is ScanState.Error -> {
                         if (!MainActivity.isVisible) showError(state)
-                        finish()
+                        finish(startId)
                     }
-                    is ScanState.Cancelled, ScanState.Idle -> finish()
+                    is ScanState.Cancelled, ScanState.Idle -> finish(startId)
                 }
             }
         }
@@ -123,14 +127,15 @@ class ScanService : Service() {
         ScanNotifications.showResult(this, text.title, "${state.label}: ${text.headline}")
     }
 
-    private fun finish() {
-        scope.cancel()
+    private fun finish(startId: Int) {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        // Nur diesen Auftrag beenden: Ein neuer, der schon unterwegs ist, hält den Dienst am Leben.
+        stopSelf(startId)
+        watching?.cancel()
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        runCatching { scope.cancel() }
+        scope.cancel()
     }
 }

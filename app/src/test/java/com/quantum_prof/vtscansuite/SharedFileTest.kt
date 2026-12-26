@@ -1,22 +1,14 @@
 package com.quantum_prof.vtscansuite
 
 import android.app.Application
-import android.content.Context
 import android.net.Uri
-import androidx.datastore.core.DataStore
-import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
-import com.quantum_prof.vtscansuite.data.model.FileReportResponse
 import com.quantum_prof.vtscansuite.data.remote.RateLimitException
 import com.quantum_prof.vtscansuite.data.remote.VtHttpException
 import com.quantum_prof.vtscansuite.data.repository.ApiBudgetRepository
 import com.quantum_prof.vtscansuite.data.repository.PrefsRepository
 import com.quantum_prof.vtscansuite.data.repository.SavedScansRepository
 import com.quantum_prof.vtscansuite.data.security.ApiKeyCipher
-import com.quantum_prof.vtscansuite.domain.repository.ProgressCallback
-import com.quantum_prof.vtscansuite.domain.repository.VirusTotalRepository
 import com.quantum_prof.vtscansuite.domain.usecase.HashFileUseCase
 import com.quantum_prof.vtscansuite.scan.ScanManager
 import com.quantum_prof.vtscansuite.scan.ScanState
@@ -52,13 +44,7 @@ class SharedFileTest {
 
     @Before
     fun keyAndNoQuestions() = runBlocking {
-        // Hier gibt es keinen Keystore, also liegt der Demo-Schlüssel dort, wo ihn alte Versionen hatten.
-        @Suppress("UNCHECKED_CAST")
-        val store = Class.forName("com.quantum_prof.vtscansuite.data.repository.PrefsRepositoryKt")
-            .getDeclaredMethod("getDataStore", Context::class.java)
-            .apply { isAccessible = true }
-            .invoke(null, app) as DataStore<Preferences>
-        store.edit { it[stringPreferencesKey("api_key")] = "demo" }
+        app.saveDemoKey()
         prefs.setAskBeforeUpload(false)
     }
 
@@ -139,22 +125,5 @@ class SharedFileTest {
         val long = name("a".repeat(5_000) + ".apk")
         assertTrue(long.length <= 120 && long.endsWith(".apk"))
         assertFalse('\n' in long)
-    }
-
-    private class FakeVirusTotal : VirusTotalRepository {
-        var lookup: Result<FileReportResponse> = Result.failure(VtHttpException(404, "not found"))
-        var lookups = 0
-        var uploads = 0
-
-        override suspend fun getFileReport(apiKey: String, hash: String) = lookup.also { lookups++ }
-        override suspend fun uploadFile(
-            apiKey: String, file: File, knownHash: String?, onProgress: ProgressCallback
-        ): Result<FileReportResponse> = Result.success(DemoReports.clean).also { uploads++ }
-
-        override suspend fun getReport(apiKey: String, id: String, isUrl: Boolean) = error("not used")
-        override suspend fun scanUrl(apiKey: String, url: String, onProgress: ProgressCallback) = error("not used")
-        override suspend fun getComments(apiKey: String, id: String, isUrl: Boolean, limit: Int) = error("not used")
-        override suspend fun getDomainReport(apiKey: String, domain: String) = error("not used")
-        override suspend fun getDailyQuota(apiKey: String) = error("not used")
     }
 }

@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private val Context.dataStore by preferencesDataStore(name = "settings")
+private val Context.dataStore by preferencesDataStore(name = "settings", corruptionHandler = StartEmpty)
 
 internal val colorNoticePending = booleanPreferencesKey("color_notice_pending")
 
@@ -52,7 +52,6 @@ class PrefsRepository @Inject constructor(
     private val wording = stringPreferencesKey("wording")
 
     private val ringHintSeen = booleanPreferencesKey("ring_hint_seen")
-
 
     /**
      * Liefert den API-Key im Klartext (nur im Speicher). Solange [migrateLegacyKey] noch
@@ -188,13 +187,6 @@ class PrefsRepository @Inject constructor(
                 // Keystore nicht verfügbar: lieber nichts persistieren als im Klartext.
                 preferences.remove(encryptedApiKey)
             }
-        }
-    }
-
-    suspend fun clearApiKey() {
-        context.dataStore.edit { preferences ->
-            preferences.remove(legacyApiKey)
-            preferences.remove(encryptedApiKey)
         }
     }
 

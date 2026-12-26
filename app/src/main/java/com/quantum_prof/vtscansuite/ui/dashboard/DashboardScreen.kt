@@ -35,6 +35,7 @@ import com.quantum_prof.vtscansuite.data.model.AppScanOutcome
 import com.quantum_prof.vtscansuite.data.model.AppScanRecord
 import com.quantum_prof.vtscansuite.data.repository.ApiBudgetRepository
 import com.quantum_prof.vtscansuite.scan.BulkCheckState
+import com.quantum_prof.vtscansuite.scan.ScanManager
 import com.quantum_prof.vtscansuite.scan.StopReason
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -283,11 +284,10 @@ fun DashboardScreen(
     }
 
     // Steuert, ob das Vollbild-Overlay angezeigt oder der Scan im Hintergrund läuft
-    var backgrounded by remember { mutableStateOf(false) }
-    // Bei jedem neuen Scan (neue Startzeit) das Overlay wieder einblenden
-    LaunchedEffect((state as? DashboardState.Loading)?.startedAt) {
-        if (state is DashboardState.Loading) backgrounded = false
-    }
+    // Gemerkt wird, welcher: Ein neuer Scan zeigt sich wieder, eine Drehung ändert nichts.
+    val runningSince = (state as? DashboardState.Loading)?.startedAt
+    var hiddenScan by rememberSaveable { mutableStateOf<Long?>(null) }
+    val backgrounded = runningSince != null && runningSince == hiddenScan
 
     // Das Fenster bleibt über ein frisches Ergebnis hinaus stehen: Von dort wandert der Ring ins Urteil.
     var windowOpen by remember { mutableStateOf(false) }
@@ -302,7 +302,7 @@ fun DashboardScreen(
     BackHandler(enabled = windowOpen && state.isConsulting) {
         triggerHaptic(view, HapticType.CLICK)
         when (state) {
-            is DashboardState.Loading -> backgrounded = true
+            is DashboardState.Loading -> hiddenScan = runningSince
             is DashboardState.UploadConsent -> onDeclineUpload()
             else -> onDismissError()
         }
@@ -541,7 +541,7 @@ fun DashboardScreen(
             ScanWindow(
                 state = shown,
                 isOver = !state.isConsulting,
-                onRunInBackground = { backgrounded = true },
+                onRunInBackground = { hiddenScan = runningSince },
                 onCancel = onCancelScan,
                 onRetry = onRetryScan,
                 onClose = onDismissError,
@@ -560,7 +560,7 @@ fun DashboardScreen(
             Surface(
                 onClick = {
                     triggerHaptic(view, HapticType.CLICK)
-                    backgrounded = false
+                    hiddenScan = null
                 },
                 modifier = Modifier.padding(20.dp),
                 shape = RoundedCornerShape(50),
@@ -630,7 +630,7 @@ fun UrlScanScreen(
     onScan: (String) -> Unit
 ) {
     val view = LocalView.current
-    var urlText by remember { mutableStateOf("") }
+    var urlText by rememberSaveable { mutableStateOf("") }
 
     Column(
         modifier = Modifier
@@ -731,8 +731,8 @@ fun CustomFileScanScreen(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    var selectedFileUri by remember { mutableStateOf<Uri?>(null) }
-    var selectedFileName by remember { mutableStateOf("") }
+    var selectedFileUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var selectedFileName by rememberSaveable { mutableStateOf("") }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -740,7 +740,7 @@ fun CustomFileScanScreen(
         if (uri != null) {
             triggerHaptic(view, HapticType.CLICK)
             selectedFileUri = uri
-            selectedFileName = getFileName(context, uri) ?: "Selected file"
+            selectedFileName = ScanManager.displayName(context, uri)
         }
     }
 
@@ -857,28 +857,6 @@ fun CustomFileScanScreen(
             modifier = Modifier.fillMaxWidth()
         )
     }
-}
-
-private fun getFileName(context: Context, uri: Uri): String? {
-    var result: String? = null
-    if (uri.scheme == "content") {
-        context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) {
-                val columnIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (columnIndex != -1) {
-                    result = cursor.getString(columnIndex)
-                }
-            }
-        }
-    }
-    if (result == null) {
-        result = uri.path
-        val cut = result?.lastIndexOf('/')
-        if (cut != null && cut != -1) {
-            result = result?.substring(cut + 1)
-        }
-    }
-    return result
 }
 
 // ====================================================================================
@@ -1782,6 +1760,7 @@ private fun BulkFinishedBanner(
         StopReason.RUN_LIMIT -> "Paused after ${state.checked} apps"
         StopReason.DAILY_LIMIT -> "Daily request limit reached"
         StopReason.RATE_LIMITED -> "VirusTotal asked us to slow down"
+        StopReason.NO_CONNECTION -> stringResource(R.string.bulk_no_connection)
         StopReason.NO_API_KEY -> "No API key saved"
         StopReason.CANCELLED -> "Stopped"
     }
@@ -1790,6 +1769,8 @@ private fun BulkFinishedBanner(
         StopReason.DAILY_LIMIT ->
             "Your key allows ${LocalDailyLimit.current} requests a day. " +
                 "${state.remainingApps} apps are left for tomorrow."
+
+        StopReason.NO_CONNECTION -> stringResource(R.string.bulk_no_connection_text, state.remainingApps)
 
         StopReason.RATE_LIMITED ->
             "Nothing was lost. ${state.remainingApps} apps are left, try again in a minute."

@@ -12,6 +12,7 @@ import androidx.core.app.ServiceCompat
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -31,6 +32,7 @@ class AppCheckService : Service() {
     lateinit var appCheckManager: AppCheckManager
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var watching: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -42,19 +44,21 @@ class AppCheckService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             appCheckManager.cancel()
-            finish()
+            finish(startId)
             return START_NOT_STICKY
         }
 
         val initial = appCheckManager.state.value as? BulkCheckState.Running
         startInForeground(initial?.done ?: 0, initial?.total ?: 0, initial?.currentApp.orEmpty())
 
-        scope.launch {
+        // Ein zweiter Auftrag, bevor der erste ganz beendet ist, bekommt eine frische Beobachtung.
+        watching?.cancel()
+        watching = scope.launch {
             appCheckManager.state.collect { state ->
                 when (state) {
                     is BulkCheckState.Running -> update(state)
                     // Das Ergebnis zeigt der Bildschirm; hier reicht es, sich zu beenden.
-                    else -> finish()
+                    else -> finish(startId)
                 }
             }
         }
@@ -84,15 +88,16 @@ class AppCheckService : Service() {
         }
     }
 
-    private fun finish() {
-        scope.cancel()
+    private fun finish(startId: Int) {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        // Nur diesen Auftrag beenden: Ein neuer, der schon unterwegs ist, hält den Dienst am Leben.
+        stopSelf(startId)
+        watching?.cancel()
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        runCatching { scope.cancel() }
+        scope.cancel()
     }
 
     companion object {

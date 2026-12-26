@@ -116,4 +116,4 @@ class ApiBudgetRepository @Inject constructor(
     }
 }
 
-private val Context.budgetStore by preferencesDataStore(name = "api_budget")
+private val Context.budgetStore by preferencesDataStore(name = "api_budget", corruptionHandler = StartEmpty)

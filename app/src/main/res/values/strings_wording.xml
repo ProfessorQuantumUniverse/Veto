@@ -146,8 +146,8 @@
     <string name="detection_limit_day">Daily request limit reached.</string>
 
     <!-- Sharing with Veto -->
-    <string name="veto_share_busy">One vote at a time. Try again when this one is done.</string>
-    <string name="detection_share_busy">One scan at a time. Try again when this one is done.</string>
+    <string name="veto_scan_busy">One vote at a time. Try again when this one is done.</string>
+    <string name="detection_scan_busy">One scan at a time. Try again when this one is done.</string>
 
     <!-- Before uninstalling an app -->
     <string name="veto_uninstall_single">A single veto can be a false alarm. Look at the app before you remove it.</string>

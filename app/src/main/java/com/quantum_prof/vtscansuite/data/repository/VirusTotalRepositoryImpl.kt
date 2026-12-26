@@ -6,6 +6,7 @@ import com.quantum_prof.vtscansuite.data.model.CommentData
 import com.quantum_prof.vtscansuite.data.model.DomainAttributes
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
 import com.quantum_prof.vtscansuite.data.model.Quota
+import com.quantum_prof.vtscansuite.data.remote.NoConnectionException
 import com.quantum_prof.vtscansuite.data.remote.PollSchedule
 import com.quantum_prof.vtscansuite.data.remote.ProgressRequestBody
 import com.quantum_prof.vtscansuite.data.remote.RateLimitException
@@ -16,14 +17,22 @@ import com.quantum_prof.vtscansuite.domain.repository.DailyQuota
 import com.quantum_prof.vtscansuite.domain.repository.ProgressCallback
 import com.quantum_prof.vtscansuite.domain.repository.ScanPhase
 import com.quantum_prof.vtscansuite.domain.repository.VirusTotalRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.internal.http2.StreamResetException
 import retrofit2.Response
+import java.io.EOFException
 import java.io.File
+import java.net.ProtocolException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
 import java.security.MessageDigest
 import javax.inject.Inject
+import javax.net.ssl.SSLException
 import kotlin.time.Duration.Companion.milliseconds
 
 class VirusTotalRepositoryImpl @Inject constructor(
@@ -51,7 +60,7 @@ class VirusTotalRepositoryImpl @Inject constructor(
                 Result.failure(httpError(response, "API error"))
             }
         } catch (e: Exception) {
-            Result.failure(e)
+            failed(e)
         }
     }
 
@@ -64,7 +73,7 @@ class VirusTotalRepositoryImpl @Inject constructor(
                 Result.failure(httpError(response, "API error"))
             }
         } catch (e: Exception) {
-            Result.failure(e)
+            failed(e)
         }
     }
 
@@ -118,7 +127,7 @@ class VirusTotalRepositoryImpl @Inject constructor(
                 Result.failure(httpError(uploadResponse, "Upload error"))
             }
         } catch (e: Exception) {
-            Result.failure(e)
+            failed(e)
         }
     }
 
@@ -133,10 +142,10 @@ class VirusTotalRepositoryImpl @Inject constructor(
 
             // 1. Schnellpfad: bereits bekannte (und analysierte) URL direkt abrufen
             onProgress(ScanPhase.CHECKING, null)
-            val cached = runCatching { api.getUrlReport(apiKey, precomputedId) }.getOrNull()
-            if (cached?.isSuccessful == true && cached.body().isPopulated()) {
-                return Result.success(cached.body()!!)
-            }
+            val cached = api.getUrlReport(apiKey, precomputedId)
+            if (cached.isSuccessful && cached.body().isPopulated()) return Result.success(cached.body()!!)
+            // Kein Kontingent mehr: Einreichen brächte nur dieselbe Antwort.
+            if (cached.code() == 429) return Result.failure(httpError(cached, "API error"))
 
             // 2. URL zur Analyse einreichen
             onProgress(ScanPhase.SUBMITTING, null)
@@ -154,7 +163,7 @@ class VirusTotalRepositoryImpl @Inject constructor(
             val finalId = urlInfoId ?: precomputedId
             fetchPopulatedReport(apiKey, finalId, isUrl = true, onProgress)
         } catch (e: Exception) {
-            Result.failure(e)
+            failed(e)
         }
     }
 
@@ -236,11 +245,6 @@ class VirusTotalRepositoryImpl @Inject constructor(
         return attrs.lastAnalysisResults.isNotEmpty() || attrs.lastAnalysisStats.total > 0
     }
 
-    /**
-     * Bildet HTTP-Fehlercodes auf Exceptions ab – 429 wird zum spezifischen Rate-Limit-Hinweis.
-     * Alles andere behält seinen Status-Code, damit die Aufrufer ein echtes "nicht gefunden"
-     * (404) von einem Fehlschlag unterscheiden können.
-     */
     override suspend fun getComments(apiKey: String, id: String, isUrl: Boolean, limit: Int): Result<List<CommentData>> =
         try {
             val response = api.getComments(apiKey, if (isUrl) "urls" else "files", id, limit)
@@ -248,7 +252,7 @@ class VirusTotalRepositoryImpl @Inject constructor(
             if (response.isSuccessful && body != null) Result.success(body.data)
             else Result.failure(httpError(response, "Comments failed"))
         } catch (e: Exception) {
-            Result.failure(e)
+            failed(e)
         }
 
     override suspend fun getDomainReport(apiKey: String, domain: String): Result<DomainAttributes> =
@@ -258,7 +262,7 @@ class VirusTotalRepositoryImpl @Inject constructor(
             if (response.isSuccessful && body != null) Result.success(body.data.attributes)
             else Result.failure(httpError(response, "Domain lookup failed"))
         } catch (e: Exception) {
-            Result.failure(e)
+            failed(e)
         }
 
     override suspend fun getDailyQuota(apiKey: String): Result<DailyQuota?> =
@@ -271,9 +275,26 @@ class VirusTotalRepositoryImpl @Inject constructor(
                 Result.failure(httpError(response, "Quota lookup failed"))
             }
         } catch (e: Exception) {
-            Result.failure(e)
+            failed(e)
         }
 
+    /** Ein Abbruch ist kein Fehlschlag und geht weiter. Alles andere bekommt einen verständlichen Satz. */
+    private fun failed(e: Exception): Result<Nothing> = Result.failure(
+        when (e) {
+            is CancellationException -> throw e
+            // Auch die SerializationException: gültiges JSON, aber nicht die erwartete Form.
+            is IllegalArgumentException -> Exception("VirusTotal sent an answer Veto couldn't read.", e)
+            is UnknownHostException, is SocketException, is SocketTimeoutException, is ProtocolException,
+            is EOFException, is SSLException, is StreamResetException -> NoConnectionException(e)
+            else -> e
+        }
+    )
+
+    /**
+     * Bildet HTTP-Fehlercodes auf Exceptions ab – 429 wird zum spezifischen Rate-Limit-Hinweis.
+     * Alles andere behält seinen Status-Code, damit die Aufrufer ein echtes "nicht gefunden"
+     * (404) von einem Fehlschlag unterscheiden können.
+     */
     private fun httpError(response: Response<*>, context: String): Exception {
         val code = response.code()
         return if (code == 429) RateLimitException(response.retryAfterMs())
@@ -296,7 +317,7 @@ class VirusTotalRepositoryImpl @Inject constructor(
     /** Ergänzt ein Schema, falls keines vorhanden ist (VirusTotal erwartet eine vollständige URL). */
     private fun normalizeUrl(url: String): String {
         val trimmed = url.trim()
-        return if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) trimmed
+        return if (HAS_SCHEME.containsMatchIn(trimmed)) trimmed
         else "http://$trimmed"
     }
 
@@ -306,6 +327,10 @@ class VirusTotalRepositoryImpl @Inject constructor(
             url.toByteArray(Charsets.UTF_8),
             Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP
         )
+
+    private companion object {
+        val HAS_SCHEME = Regex("^https?://", RegexOption.IGNORE_CASE)
+    }
 }
 
 /**

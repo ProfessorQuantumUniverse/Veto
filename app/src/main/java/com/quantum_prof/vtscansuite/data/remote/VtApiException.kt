@@ -1,6 +1,8 @@
 // data/remote/VtApiException.kt
 package com.quantum_prof.vtscansuite.data.remote
 
+import java.io.IOException
+
 /**
  * Wird geworfen, wenn die VirusTotal-API mit HTTP 429 antwortet (Rate-Limit erreicht).
  * Das Free-Tier erlaubt 4 Anfragen/Minute und 500/Tag. Die UI zeigt dafür einen
@@ -23,3 +25,6 @@ class RateLimitException(
  * Upload auslöste (siehe [com.quantum_prof.vtscansuite.scan.UploadGate]).
  */
 open class VtHttpException(val code: Int, message: String) : Exception(message)
+
+/** VirusTotal war nicht zu erreichen: kein Netz, keine Antwort oder eine abgebrochene Verbindung. */
+class NoConnectionException(cause: Throwable) : IOException("No connection to VirusTotal.", cause)

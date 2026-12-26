@@ -176,7 +176,7 @@ class Words(private val res: Resources, private val wording: Wording) {
 
     // ---- Scan-Fenster ----
 
-    val shareBusy get() = text(R.string.veto_share_busy, R.string.detection_share_busy)
+    val scanBusy get() = text(R.string.veto_scan_busy, R.string.detection_scan_busy)
 
     fun phase(phase: ScanPhase): String = when (phase) {
         ScanPhase.CHECKING -> text(R.string.veto_scan_checking, R.string.detection_scan_checking)

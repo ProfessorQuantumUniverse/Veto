@@ -1,13 +1,12 @@
 // scan/ScanManager.kt
 package com.quantum_prof.vtscansuite.scan
 
-import com.quantum_prof.vtscansuite.R
-import java.io.IOException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.core.content.ContextCompat
+import com.quantum_prof.vtscansuite.R
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
 import com.quantum_prof.vtscansuite.data.model.SavedScan
 import com.quantum_prof.vtscansuite.data.remote.RateLimitException
@@ -19,6 +18,7 @@ import com.quantum_prof.vtscansuite.domain.repository.ScanPhase
 import com.quantum_prof.vtscansuite.domain.repository.VirusTotalRepository
 import com.quantum_prof.vtscansuite.domain.usecase.HashFileUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
+import java.io.IOException
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -142,26 +144,24 @@ class ScanManager @Inject constructor(
     @Volatile
     private var uploadDecision: CompletableDeferred<Boolean>? = null
 
-    init {
-        // Kopien ausgewählter Dateien werden nach jedem Scan gelöscht. Stirbt der Prozess
-        // mitten im Scan, bleiben sie liegen – beim Start aufräumen (hier läuft noch kein Scan).
-        scope.launch {
-            runCatching {
-                File(context.cacheDir, CACHE_DIR).listFiles()?.forEach { it.delete() }
-            }
-        }
-    }
+    /**
+     * Kopien ausgewählter Dateien werden nach jedem Scan gelöscht. Stirbt der Prozess mitten im
+     * Scan, bleiben sie liegen und werden beim nächsten Start weggeräumt.
+     */
+    private val cleanup = scope.launch { runCatching { File(context.cacheDir, CACHE_DIR).deleteRecursively() } }
 
     fun scanUrl(url: String) {
+        if (isBusy) return
         lastRequest = { scanUrl(url) }
         start(url.trim(), isLink = true) { _, key, onProgress -> repository.scanUrl(key, url, onProgress) }
     }
 
     fun scanApp(apkFile: File, name: String, isSystemApp: Boolean = false) {
+        if (isBusy) return
         lastRequest = { scanApp(apkFile, name, isSystemApp) }
         start(name) { run, key, onProgress ->
             val subject = if (isSystemApp) UploadSubject.SYSTEM_APP else UploadSubject.INSTALLED_APP
-            analyzeFile(run, key, apkFile, subject, onProgress, deleteAfter = false)
+            analyzeFile(run, key, apkFile, subject, onProgress)
         }
     }
 
@@ -172,16 +172,19 @@ class ScanManager @Inject constructor(
     fun scanUri(uri: Uri, isShared: Boolean = false) {
         if (isBusy) return
         lastRequest = { scanUri(uri, isShared) }
-        val name = readableFileName(queryDisplayName(uri))
+        val name = displayName(context, uri)
         start(name) { run, key, onProgress ->
-            onProgress(ScanPhase.CHECKING, null)
-            val temp = copyToCache(uri, name)
-            if (temp.length() == 0L) {
-                temp.delete()
-                return@start Result.failure(Exception(context.getString(R.string.file_empty)))
+            // Ein eigener Ordner je Scan: Ein abgebrochener räumt nie die Datei des nächsten weg.
+            val dir = File(File(context.cacheDir, CACHE_DIR), UUID.randomUUID().toString())
+            try {
+                cleanup.join()
+                val temp = copyTo(dir, uri, name)
+                if (temp.length() == 0L) return@start Result.failure(Exception(context.getString(R.string.file_empty)))
+                val subject = if (isShared) UploadSubject.SHARED_FILE else UploadSubject.PICKED_FILE
+                analyzeFile(run, key, temp, subject, onProgress)
+            } finally {
+                dir.deleteRecursively()
             }
-            val subject = if (isShared) UploadSubject.SHARED_FILE else UploadSubject.PICKED_FILE
-            analyzeFile(run, key, temp, subject, onProgress, deleteAfter = true)
         }
     }
 
@@ -216,7 +219,8 @@ class ScanManager @Inject constructor(
      * Kein Foreground-Service – das ist eine schnelle In-App-Abfrage.
      */
     fun openSaved(saved: SavedScan) {
-        if (job?.isActive == true) return
+        if (isBusy) return
+        job?.cancel()
         currentLabel = saved.label
         val run = newRun()
         val opened = ScanState.Success(saved.report, saved.label, isNew = false, refresh = Refresh.RUNNING)
@@ -227,7 +231,7 @@ class ScanManager @Inject constructor(
             else repository.getReport(key, saved.id, saved.isUrl).getOrNull()
 
             if (fresh != null && fresh.data.attributes.lastAnalysisResults.isNotEmpty()) {
-                runCatching { savedScansRepository.upsert(saved.copy(report = fresh)) }
+                runCatching { savedScansRepository.replace(saved.copy(report = fresh)) }
                 publish(run, opened.copy(report = fresh, refresh = Refresh.DONE))
             } else {
                 // Ohne Schlüssel wurde gar nicht erst gefragt.
@@ -250,43 +254,38 @@ class ScanManager @Inject constructor(
         key: String,
         file: File,
         subject: UploadSubject,
-        onProgress: ProgressCallback,
-        deleteAfter: Boolean
+        onProgress: ProgressCallback
     ): Result<FileReportResponse> {
-        return try {
-            onProgress(ScanPhase.CHECKING, null)
-            val hash = hashFileUseCase(file)
-            val lookup = repository.getFileReport(key, hash)
-            val known = lookup.getOrNull()
-            val error = lookup.exceptionOrNull()
-            when {
-                // Bekannte Datei mit Ergebnissen: nichts verlässt das Gerät.
-                known != null && known.data.attributes.lastAnalysisResults.isNotEmpty() ->
-                    Result.success(known)
+        onProgress(ScanPhase.CHECKING, null)
+        val hash = hashFileUseCase(file)
+        val lookup = repository.getFileReport(key, hash)
+        val known = lookup.getOrNull()
+        val error = lookup.exceptionOrNull()
+        return when {
+            // Bekannte Datei mit Ergebnissen: nichts verlässt das Gerät.
+            known != null && known.data.attributes.lastAnalysisResults.isNotEmpty() ->
+                Result.success(known)
 
-                // Fehlschlag, der *kein* verifiziertes "unbekannt" ist: niemals hochladen.
-                error != null && !UploadGate.isVerifiedUnknown(error) ->
-                    Result.failure(lookupFailure(error))
+            // Fehlschlag, der *kein* verifiziertes "unbekannt" ist: niemals hochladen.
+            error != null && !UploadGate.isVerifiedUnknown(error) ->
+                Result.failure(lookupFailure(error))
 
-                // System-APKs verlassen das Gerät nie, auch nicht auf Wunsch.
-                subject == UploadSubject.SYSTEM_APP ->
-                    Result.failure(SystemAppUploadRefusedException())
+            // System-APKs verlassen das Gerät nie, auch nicht auf Wunsch.
+            subject == UploadSubject.SYSTEM_APP ->
+                Result.failure(SystemAppUploadRefusedException())
 
-                // Unbekannt (404) oder Eintrag ohne Engine-Ergebnisse: nur ein Upload bringt
-                // ein Ergebnis. Zurückfragen, sofern der Nutzer das nicht abgeschaltet hat.
-                else -> {
-                    val mustAsk = UploadGate.mustAsk(subject, setting = prefs.askBeforeUploadFlow.first())
-                    if (mustAsk && !awaitUploadConsent(run, file, subject)) {
-                        Result.failure(UploadDeclinedException())
-                    } else {
-                        // Kam der Abbruch genau jetzt, geht nichts mehr raus.
-                        currentCoroutineContext().ensureActive()
-                        repository.uploadFile(key, file, knownHash = hash, onProgress = onProgress)
-                    }
+            // Unbekannt (404) oder Eintrag ohne Engine-Ergebnisse: nur ein Upload bringt
+            // ein Ergebnis. Zurückfragen, sofern der Nutzer das nicht abgeschaltet hat.
+            else -> {
+                val mustAsk = UploadGate.mustAsk(subject, setting = prefs.askBeforeUploadFlow.first())
+                if (mustAsk && !awaitUploadConsent(run, file, subject)) {
+                    Result.failure(UploadDeclinedException())
+                } else {
+                    // Kam der Abbruch genau jetzt, geht nichts mehr raus.
+                    currentCoroutineContext().ensureActive()
+                    repository.uploadFile(key, file, knownHash = hash, onProgress = onProgress)
                 }
             }
-        } finally {
-            if (deleteAfter) runCatching { file.delete() }
         }
     }
 
@@ -322,7 +321,8 @@ class ScanManager @Inject constructor(
             }
             granted
         } finally {
-            uploadDecision = null
+            // Die Frage eines neueren Scans bleibt stehen.
+            if (uploadDecision === decision) uploadDecision = null
         }
     }
 
@@ -331,8 +331,7 @@ class ScanManager @Inject constructor(
         isLink: Boolean = false,
         block: suspend (run: Any, key: String, onProgress: ProgressCallback) -> Result<FileReportResponse>
     ) {
-        // Immer nur ein Scan gleichzeitig. Das Auffrischen eines offenen Berichts hält keinen auf.
-        if (job?.isActive == true && _state.value !is ScanState.Success) return
+        // Immer nur ein Scan gleichzeitig, siehe [isBusy]. Das Auffrischen eines Berichts hört auf.
         job?.cancel()
         currentLabel = label
         this.isLink = isLink
@@ -400,40 +399,35 @@ class ScanManager @Inject constructor(
     }
 
     // -------- Datei-Hilfsfunktionen --------
-    private fun queryDisplayName(uri: Uri): String? {
-        var name: String? = null
-        if (uri.scheme == "content") {
-            runCatching {
-                context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-                    if (cursor.moveToFirst()) {
-                        val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                        if (idx != -1) name = cursor.getString(idx)
+    /**
+     * Kopiert die gewählte Datei in [dir]. Der Dateiname stammt aus einem fremden
+     * ContentProvider und wird deshalb bereinigt – sonst könnte ein Name wie
+     * "../databases/x" außerhalb des Cache-Verzeichnisses landen.
+     */
+    private suspend fun copyTo(dir: File, uri: Uri, name: String): File {
+        val copying = currentCoroutineContext()
+        try {
+            dir.mkdirs()
+            val copy = File(dir, sanitizeFileName(name))
+            context.contentResolver.openInputStream(uri)!!.use { input ->
+                copy.outputStream().use { output ->
+                    val buffer = ByteArray(COPY_BUFFER)
+                    while (true) {
+                        // Große Dateien brauchen Zeit; ein Abbruch soll nicht bis zum Ende weiterkopieren.
+                        copying.ensureActive()
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        output.write(buffer, 0, read)
                     }
                 }
             }
-        }
-        return name ?: uri.lastPathSegment
-    }
-
-    /**
-     * Kopiert die gewählte Datei in ein eigenes Unterverzeichnis des Caches.
-     * Der Dateiname stammt aus einem fremden ContentProvider und wird deshalb
-     * bereinigt – sonst könnte ein Name wie "../databases/x" ausserhalb des
-     * Cache-Verzeichnisses landen.
-     */
-    private fun copyToCache(uri: Uri, name: String): File {
-        val dir = File(context.cacheDir, CACHE_DIR).apply { mkdirs() }
-        val tempFile = File(dir, sanitizeFileName(name))
-        try {
-            context.contentResolver.openInputStream(uri)!!.use { input ->
-                tempFile.outputStream().use { output -> input.copyTo(output) }
-            }
+            return copy
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             // Freigabe abgelaufen, Datei weg, Anbieter abgestürzt: Für den Nutzer ist es dasselbe.
-            tempFile.delete()
             throw IOException(context.getString(R.string.file_unreadable), e)
         }
-        return tempFile
     }
 
     /** Entfernt Pfadanteile und Sonderzeichen aus einem vom Nutzer/Provider gelieferten Namen. */
@@ -448,6 +442,17 @@ class ScanManager @Inject constructor(
     internal companion object {
         /** Unterverzeichnis im Cache für die temporären Kopien ausgewählter Dateien. */
         private const val CACHE_DIR = "scan_uploads"
+
+        private const val COPY_BUFFER = 64 * 1024
+
+        /** Wie die Datei heißt. Antwortet die fremde App nicht, bleibt das Ende der Adresse. */
+        fun displayName(context: Context, uri: Uri): String {
+            val name = if (uri.scheme != "content") null else runCatching {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { if (it.moveToFirst()) it.getString(0) else null }
+            }.getOrNull()
+            return readableFileName(name ?: uri.lastPathSegment)
+        }
 
         /**
          * Der Name zum Anzeigen. Er kommt aus einer fremden App: Zeilenumbrüche und Zeichen, die

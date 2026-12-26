@@ -3,10 +3,12 @@ package com.quantum_prof.vtscansuite.scan
 
 import android.content.Context
 import android.content.Intent
+import androidx.annotation.VisibleForTesting
 import androidx.core.content.ContextCompat
 import com.quantum_prof.vtscansuite.data.model.AppScanOutcome
 import com.quantum_prof.vtscansuite.data.model.AppScanRecord
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
+import com.quantum_prof.vtscansuite.data.remote.NoConnectionException
 import com.quantum_prof.vtscansuite.data.remote.RateLimitException
 import com.quantum_prof.vtscansuite.data.repository.ApiBudgetRepository
 import com.quantum_prof.vtscansuite.data.repository.AppScanCacheRepository
@@ -22,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,6 +46,9 @@ enum class StopReason {
 
     /** VirusTotal hat mit einem Rate-Limit geantwortet. */
     RATE_LIMITED,
+
+    /** VirusTotal war mehrmals hintereinander nicht zu erreichen. */
+    NO_CONNECTION,
 
     /** Es ist kein API-Schlüssel hinterlegt. */
     NO_API_KEY,
@@ -95,7 +101,17 @@ class AppCheckManager @Inject constructor(
 
     private var job: Job? = null
 
+    /** Abstand zwischen zwei Abfragen. Nur Tests warten kürzer. */
+    @VisibleForTesting
+    internal var pauseMs = ApiBudgetRepository.MIN_INTERVAL_MS
+
     val isRunning: Boolean get() = job?.isActive == true
+
+    /** Nach einem Abbruch meldet der Lauf nichts mehr, auch wenn gerade noch eine Antwort kommt. */
+    private fun CoroutineScope.publish(state: BulkCheckState) = synchronized(this@AppCheckManager) {
+        ensureActive()
+        _state.value = state
+    }
 
     /**
      * Prüft alle übergebenen Apps, die noch kein gültiges Ergebnis haben.
@@ -106,7 +122,7 @@ class AppCheckManager @Inject constructor(
         job = scope.launch {
             val key = prefs.apiKeyFlow.first()?.takeIf { it.isNotBlank() }
             if (key == null) {
-                _state.value = finished(reason = StopReason.NO_API_KEY)
+                publish(finished(reason = StopReason.NO_API_KEY))
                 return@launch
             }
 
@@ -115,28 +131,33 @@ class AppCheckManager @Inject constructor(
 
             val allowance = BulkCheckPlan.allowance(budget.usedToday.first(), budget.dailyLimit.first())
             if (allowance <= 0) {
-                _state.value = finished(remainingApps = pending.size, reason = StopReason.DAILY_LIMIT)
+                publish(finished(remainingApps = pending.size, reason = StopReason.DAILY_LIMIT))
                 return@launch
             }
 
             // Erst jetzt, wo wirklich gearbeitet wird: der Lauf soll das Schließen der App
             // überleben, ein No-op-Lauf aber keine Benachrichtigung erzeugen.
+            val batch = pending.take(allowance)
+            // Zuerst der Zustand: Der Dienst beendet sich, wenn er keinen Lauf vorfindet.
+            batch.firstOrNull()?.let { publish(BulkCheckState.Running(0, batch.size, it.name)) }
             startService()
 
-            val batch = pending.take(allowance)
             var checked = 0
             var unknown = 0
             var flagged = 0
             var failed = 0
+            var unreachable = 0
             var stop = if (batch.size < pending.size) StopReason.RUN_LIMIT else StopReason.COMPLETED
 
             for ((index, app) in batch.withIndex()) {
-                _state.value = BulkCheckState.Running(index, batch.size, app.name)
+                publish(BulkCheckState.Running(index, batch.size, app.name))
 
                 // Zwischen zwei Anfragen warten, aber nicht vor der ersten.
-                if (index > 0) delay(ApiBudgetRepository.MIN_INTERVAL_MS)
+                if (index > 0) delay(pauseMs)
 
-                when (checkApp(key, app)) {
+                val outcome = checkApp(key, app)
+                unreachable = if (outcome == CheckOutcome.UNREACHABLE) unreachable + 1 else 0
+                when (outcome) {
                     CheckOutcome.KNOWN -> checked++
                     CheckOutcome.FLAGGED -> {
                         checked++
@@ -154,17 +175,30 @@ class AppCheckManager @Inject constructor(
                     }
 
                     CheckOutcome.FAILED -> failed++
+
+                    // Ein kurzer Aussetzer kostet eine App. Ohne Netz ginge es sonst minutenlang so weiter.
+                    CheckOutcome.UNREACHABLE -> {
+                        failed++
+                        if (unreachable == MAX_UNREACHABLE) {
+                            // Diese Apps wurden gar nicht geprüft, sie bleiben übrig.
+                            failed -= unreachable
+                            stop = StopReason.NO_CONNECTION
+                            break
+                        }
+                    }
                 }
             }
 
             val done = checked + failed
-            _state.value = BulkCheckState.Finished(
-                checked = checked,
-                unknown = unknown,
-                flagged = flagged,
-                failed = failed,
-                remainingApps = (pending.size - done).coerceAtLeast(0),
-                reason = stop
+            publish(
+                BulkCheckState.Finished(
+                    checked = checked,
+                    unknown = unknown,
+                    flagged = flagged,
+                    failed = failed,
+                    remainingApps = (pending.size - done).coerceAtLeast(0),
+                    reason = stop
+                )
             )
         }
     }
@@ -181,7 +215,7 @@ class AppCheckManager @Inject constructor(
     }
 
     /** Ergebnis einer einzelnen Hash-Prüfung. */
-    private enum class CheckOutcome { KNOWN, FLAGGED, UNKNOWN, RATE_LIMITED, FAILED }
+    private enum class CheckOutcome { KNOWN, FLAGGED, UNKNOWN, RATE_LIMITED, UNREACHABLE, FAILED }
 
     /**
      * Hasht die APK, schlägt den Hash nach und merkt sich das Ergebnis. Lädt nichts hoch:
@@ -216,15 +250,18 @@ class AppCheckManager @Inject constructor(
 
             error is RateLimitException -> CheckOutcome.RATE_LIMITED
 
-            // Netz- oder Serverfehler: nichts merken, der nächste Lauf versucht es erneut.
+            error is NoConnectionException -> CheckOutcome.UNREACHABLE
+
+            // Serverfehler: nichts merken, der nächste Lauf versucht es erneut.
             else -> CheckOutcome.FAILED
         }
     }
 
-    fun cancel() {
+    fun cancel() = synchronized(this) {
+        // Auch der Stopp-Knopf einer alten Benachrichtigung landet hier.
+        if (!isRunning) return
         val running = _state.value as? BulkCheckState.Running
         job?.cancel()
-        job = null
         _state.value = BulkCheckState.Finished(
             checked = running?.done ?: 0,
             unknown = 0,
@@ -304,4 +341,9 @@ class AppCheckManager @Inject constructor(
         remainingApps = remainingApps,
         reason = reason
     )
+
+    private companion object {
+        /** So oft darf VirusTotal hintereinander unerreichbar sein. */
+        const val MAX_UNREACHABLE = 3
+    }
 }
