@@ -3,14 +3,15 @@ Veto is an open source VirusTotal client for Android. Check an APK, a file, a li
 Every engine has a vote, and any one can veto. Veto shows the result as a ring with one segment per engine, so you can see at a glance whether one engine objects or forty do. One objection is often a false alarm. Forty are not.
 
 WHAT YOU CAN CHECK
-• APKs and other files, before you open them
+• APKs and other files, picked in Veto or shared from another app
 • Links, pasted or shared from your browser
 • Installed apps, one at a time or up to 100 in one run
 
 ASKS BEFORE IT UPLOADS
-Veto first looks up the fingerprint (SHA-256) of a file. If VirusTotal already knows it, you get the report and nothing is uploaded. If not, Veto asks before it sends the file, unless you turn that off. System apps are never uploaded.
+Veto first looks up the fingerprint (SHA-256) of a file. If VirusTotal already knows it, you get the report and nothing is uploaded. If not, Veto asks before it sends the file, unless you turn that off. Files shared from other apps always need your OK. System apps are never uploaded.
 
 THE FULL REPORT, IN PLAIN WORDS
+• Slide along the ring to see what each engine said
 • Quick view: the verdict, the votes and the key details
 • Detailed view: hashes, history, signatures, sandbox behaviour, YARA matches and Android permissions
 • Links: how the domain is rated, how old it is and how popular
@@ -18,6 +19,11 @@ THE FULL REPORT, IN PLAIN WORDS
 • Short explanations for each section, which you can turn off
 
 MADE FOR YOUR PHONE
+• The home screen shows your apps as a ring, one segment per app
+• A widget with the results of your last checks. It never sends requests on its own
+• Share a result as a picture. File name and link stay out unless you add them
+• Uninstall an app that engines object to. Android asks you to confirm
+• Choose your wording: vetoes or detections
 • Scans keep running in the background and notify you when they are done
 • Save reports and read them again offline
 • See how much of your daily VirusTotal quota is left

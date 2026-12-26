@@ -39,7 +39,7 @@
 <header class="head" data-scene="submit"><canvas id="ring" aria-hidden="true"></canvas><div class="in"><div class="words"><p class="crumb"><a href="../">Guide</a></p><h1>Check an APK before you install it</h1><p class="lead">Downloading an APK is fine. Installing it unseen is the risky part.</p></div><div data-stage></div></div></header><div class="doc"><aside><svg id="progress" viewBox="-110 -110 220 220" aria-hidden="true"></svg><nav id="toc" aria-label="On this page"><a href="#before">Before you install</a><a href="#look">What to look at</a><a href="#installed">Apps you already have</a><a href="#bad">If an app gets many vetoes</a></nav></aside><article><h2 id="before">Before you install</h2>
 <ol>
 <li>Download the APK, but do not open it yet.</li>
-<li>In Veto, choose the file scan and pick the APK.</li>
+<li>In Veto, choose File and pick the APK, or share it to Veto from your file manager.</li>
 <li>Veto calculates its SHA-256 hash and asks VirusTotal whether the file is known.</li>
 <li>If it is, you see the report right away. If not, Veto asks whether it may upload the APK for analysis.</li>
 <li>Read the votes, then decide.</li>
@@ -53,11 +53,11 @@
 <li><strong>First seen.</strong> The history shows when VirusTotal first received the file.</li>
 </ul>
 <h2 id="installed">Apps you already have</h2>
-<p>Veto lists the apps on your phone and can check each one, or up to 100 in one run. You can filter for apps that have not been checked yet or that VirusTotal does not know. System apps are only looked up by their hash and never uploaded.</p>
+<p>Veto lists the apps on your phone and can check each one, or up to 100 in one run. You can filter for vetoes, doubts, apps that VirusTotal does not know and apps that have not been checked yet. System apps are only looked up by their hash and never uploaded.</p>
 <h2 id="bad">If an app gets many vetoes</h2>
 <ol>
 <li>Do not open the app again.</li>
-<li>Uninstall it in the Android settings.</li>
+<li>Uninstall it. The report has a button that opens Android's uninstall dialog. You confirm there.</li>
 <li>Change the passwords you entered in it, preferably from another device.</li>
 <li>Check which apps may use accessibility services, act as device admin or install other apps, and remove what you do not recognise.</li>
 </ol>

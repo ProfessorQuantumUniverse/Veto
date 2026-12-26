@@ -58,8 +58,9 @@ Android also protects you after installation: an APK signed with a different key
 Use this to spot a modified copy:
 
 - Veto only talks to the VirusTotal API (`www.virustotal.com`). It has no server of its own.
-- Veto **never** asks for "All files access" (`MANAGE_EXTERNAL_STORAGE`). Files are only read when you pick them yourself in the system file picker.
-- Veto does not start on boot. It only runs in the background while a scan you started is in progress, and that notification goes away when the scan ends.
+- Veto **never** asks for "All files access" (`MANAGE_EXTERNAL_STORAGE`). Files are only read when you pick them yourself in the system file picker or share them to Veto.
+- Veto does not ask to start on boot, and it only scans when you start it. The notification goes away when the scan ends. If you placed the widget, Android wakes Veto briefly to redraw it, for example after a restart or when an app is removed. The widget only reads stored results and sends nothing.
+- Since version 4.0, Veto has the permission to request the removal of apps (`REQUEST_DELETE_PACKAGES`). It only opens Android's uninstall dialog, where you confirm or cancel.
 - The genuine APK is about 5 MB and is not a debug build.
 
 If a copy asks for broad file access or shows a permanent "protected" notification, it is not the genuine app.
