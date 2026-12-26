@@ -1,0 +1,34 @@
+title: Check an APK for malware before you install it (Android)
+description: How to scan an APK file or an installed Android app with 70+ antivirus engines, using VirusTotal on your phone. What to check before and after installing.
+short: Check an APK
+teaser: Scan an APK before you install it, or an app that is already on your phone.
+h1: Check an APK before you install it
+lead: Downloading an APK is fine. Installing it unseen is the risky part.
+ring: submit
+---
+<h2 id="before">Before you install</h2>
+<ol>
+<li>Download the APK, but do not open it yet.</li>
+<li>In Veto, choose the file scan and pick the APK.</li>
+<li>Veto calculates its SHA-256 hash and asks VirusTotal whether the file is known.</li>
+<li>If it is, you see the report right away. If not, Veto asks whether it may upload the APK for analysis.</li>
+<li>Read the votes, then decide.</li>
+</ol>
+<p>An APK that VirusTotal has never seen deserves a second look. That is normal for a brand new release or something you built yourself. It is odd for a popular app that supposedly has millions of users.</p>
+<h2 id="look">What to look at</h2>
+<ul>
+<li><strong>The vetoes.</strong> One or two among about 70 are often false alarms. Many engines that agree are a clear no. More in <a href="../read-a-report/">Read a report</a>.</li>
+<li><strong>The signature.</strong> The detailed report lists the signing certificate. Compare it with the one the developer publishes. If they differ, someone else built this APK.</li>
+<li><strong>The permissions.</strong> A torch app has no reason to read your messages.</li>
+<li><strong>First seen.</strong> The history shows when VirusTotal first received the file.</li>
+</ul>
+<h2 id="installed">Apps you already have</h2>
+<p>Veto lists the apps on your phone and can check each one, or up to 100 in one run. You can filter for apps that have not been checked yet or that VirusTotal does not know. System apps are only looked up by their hash and never uploaded.</p>
+<h2 id="bad">If an app gets many vetoes</h2>
+<ol>
+<li>Do not open the app again.</li>
+<li>Uninstall it in the Android settings.</li>
+<li>Change the passwords you entered in it, preferably from another device.</li>
+<li>Check which apps may use accessibility services, act as device admin or install other apps, and remove what you do not recognise.</li>
+</ol>
+<div class="note"><p><strong>Veto checks when you ask.</strong> It does not watch your phone in the background and does not replace Google Play Protect. Leave that switched on.</p></div>

@@ -115,6 +115,8 @@ The project is free and open source, containing no user accounts, tracking syste
 * Store listing assets and text resources are available in `fastlane/metadata/android/en-US/`.
 * Editable mockup SVGs are located in `docs/store/svg/`.
 * Mockups can be exported to PNG format using `docs/store/export.html`.
+* The website lives in `docs/`. Edit the pages in `website/pages/` and run `python website/build.py`.
+* The launch film is rendered from code with `node website/film/render.mjs`.
 
 ---
 

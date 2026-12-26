@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>What Veto sends to VirusTotal, and what stays on your phone</title>
+<meta name="description" content="Which data leaves your phone when you scan with Veto, who can see uploaded files on VirusTotal, how the API key is stored and what each permission is for.">
+<link rel="canonical" href="https://professorquantumuniverse.github.io/Veto/guide/privacy/">
+<meta name="theme-color" content="#171A45">
+<meta property="og:site_name" content="Veto">
+<meta property="og:type" content="article">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="What Veto sends to VirusTotal, and what stays on your phone">
+<meta property="og:description" content="Which data leaves your phone when you scan with Veto, who can see uploaded files on VirusTotal, how the API key is stored and what each permission is for.">
+<meta property="og:url" content="https://professorquantumuniverse.github.io/Veto/guide/privacy/">
+<meta property="og:image" content="https://professorquantumuniverse.github.io/Veto/assets/share.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A ring of blocks, one per antivirus engine. One red block stands out: a veto.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../logo.png">
+<link rel="preload" href="../../assets/work-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="modulepreload" href="../../assets/ring.js">
+<script type="module" src="../../assets/site.js"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Veto", "item": "https://professorquantumuniverse.github.io/Veto/"}, {"@type": "ListItem", "position": 2, "name": "Guide", "item": "https://professorquantumuniverse.github.io/Veto/guide/"}, {"@type": "ListItem", "position": 3, "name": "Privacy", "item": "https://professorquantumuniverse.github.io/Veto/guide/privacy/"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "What leaves your phone, and what stays", "description": "Which data leaves your phone when you scan with Veto, who can see uploaded files on VirusTotal, how the API key is stored and what each permission is for.", "url": "https://professorquantumuniverse.github.io/Veto/guide/privacy/", "image": "https://professorquantumuniverse.github.io/Veto/assets/share.png", "inLanguage": "en", "about": {"@type": "MobileApplication", "name": "Veto"}, "author": {"@type": "Person", "name": "ProfessorQuantumUniverse", "url": "https://github.com/ProfessorQuantumUniverse"}}</script>
+</head>
+<body data-page="guide">
+<a class="skip" href="#main">Skip to content</a>
+<header><nav class="nav" aria-label="Main">
+<a class="brand" href="../../"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#4D54D8"/><path fill="#fff" fill-rule="evenodd" d="M24 7.5 38 12.8q1.5.6 1.5 2.2v10.6C39.5 34.5 33 40.5 24 44 15 40.5 8.5 34.5 8.5 25.6V15q0-1.6 1.5-2.2ZM20.8 31.9 14.4 25.5l2.300-2.300 4.100 4.100L31.700 16.400l2.300 2.300Z"/></svg>Veto</a>
+<a class="opt" href="../../#submit">How it works</a>
+<a href="../../guide/" aria-current="page">Guide</a>
+<a class="mid" href="https://github.com/ProfessorQuantumUniverse/Veto">GitHub</a>
+<a class="go" href="../../#get">Get Veto</a>
+</nav></header>
+<main id="main">
+<header class="head" data-scene="line"><canvas id="ring" aria-hidden="true"></canvas><div class="in"><div class="words"><p class="crumb"><a href="../">Guide</a></p><h1>What leaves your phone, and what stays</h1><p class="lead">Veto has no server, no accounts and no analytics. It talks to VirusTotal, and only for you.</p></div><div data-stage></div></div></header><div class="doc"><aside><svg id="progress" viewBox="-110 -110 220 220" aria-hidden="true"></svg><nav id="toc" aria-label="On this page"><a href="#sent">What is sent</a><a href="#uploads">Who can see an upload</a><a href="#stored">What stays on the phone</a><a href="#permissions">What the permissions are for</a><a href="#site">This website</a></nav></aside><article><h2 id="sent">What is sent</h2>
+<div class="table"><table><thead><tr><th>You check</th><th>VirusTotal receives</th></tr></thead><tbody>
+<tr><th>A known file or app</th><td>Its hash. The file stays on your phone.</td></tr>
+<tr><th>An unknown file or app</th><td>First the hash. The file itself follows only after you agree, unless you turned the question off.</td></tr>
+<tr><th>A system app</th><td>Only its hash, never the file.</td></tr>
+<tr><th>A link</th><td>The full address.</td></tr>
+</tbody></table></div>
+<p>Each request carries your API key, so VirusTotal knows which account is asking.</p>
+<h2 id="uploads">Who can see an upload</h2>
+<div class="note"><p><strong>Do not upload anything private.</strong> VirusTotal shares submitted files with security companies and paying customers. That is how the engines get better, but it means contracts, photos or ID scans do not belong there. The same goes for links that contain a password or a private token.</p></div>
+<p>VirusTotal's own <a href="https://docs.virustotal.com/docs/privacy-policy">privacy policy</a> applies to everything it receives.</p>
+<h2 id="stored">What stays on the phone</h2>
+<ul>
+<li>Your API key, encrypted with AES-256-GCM. The key for that sits in the Android Keystore and cannot leave the device.</li>
+<li>Your saved scans.</li>
+<li>Your settings.</li>
+</ul>
+<p>The API key is left out of cloud backups and of transfers to a new phone. Clearing the app's storage or uninstalling Veto removes everything.</p>
+<h2 id="permissions">What the permissions are for</h2>
+<div class="table"><table><tbody>
+<tr><th>Internet</th><td>To reach the VirusTotal API.</td></tr>
+<tr><th>See installed apps</th><td>So you can pick one to check. The list itself is not sent.</td></tr>
+<tr><th>Notifications</th><td>To show progress and tell you about the result.</td></tr>
+<tr><th>Foreground service</th><td>To finish a scan while you do something else.</td></tr>
+<tr><th>Vibration</th><td>For haptic feedback.</td></tr>
+</tbody></table></div>
+<h2 id="site">This website</h2>
+<p>No cookies, no analytics, no fonts or scripts from other servers. It is hosted on GitHub Pages, so GitHub sees your IP address when you open it.</p>
+<p>The formal version is the <a href="https://github.com/ProfessorQuantumUniverse/Veto/blob/master/docs/PRIVACY.md">privacy policy</a>.</p>
+<a class="next" href="../get-started/"><span>Get started</span><span aria-hidden="true">→</span></a></article></div>
+</main>
+<footer>
+<nav aria-label="Footer">
+<a href="../../guide/get-started/">Get started</a><a href="../../guide/check-an-apk/">Check an APK</a><a href="../../guide/read-a-report/">Read a report</a><a href="../../guide/verify/">Verify your copy</a><a href="../../guide/privacy/">Privacy</a>
+<a href="https://github.com/ProfessorQuantumUniverse/Veto">Source code</a><a href="https://github.com/ProfessorQuantumUniverse/Veto/releases">Releases</a><a href="https://github.com/ProfessorQuantumUniverse/Veto/issues">Issues</a><a href="https://ko-fi.com/professorquantumuniverse">Support on Ko-fi</a>
+</nav>
+<p>Veto is an open source VirusTotal client for Android, licensed under the GPL-3.0. It is an independent project, not affiliated with or endorsed by VirusTotal. Scans are carried out by the VirusTotal service with your own API key. This website sets no cookies and loads nothing from other servers.</p>
+</footer>
+</body>
+</html>

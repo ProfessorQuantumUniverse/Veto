@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Get a free VirusTotal API key and set up Veto on Android</title>
+<meta name="description" content="How to install Veto, create a free VirusTotal API key and run your first scan on Android. Includes the limits of the free key and what to do about them.">
+<link rel="canonical" href="https://professorquantumuniverse.github.io/Veto/guide/get-started/">
+<meta name="theme-color" content="#171A45">
+<meta property="og:site_name" content="Veto">
+<meta property="og:type" content="article">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Get a free VirusTotal API key and set up Veto on Android">
+<meta property="og:description" content="How to install Veto, create a free VirusTotal API key and run your first scan on Android. Includes the limits of the free key and what to do about them.">
+<meta property="og:url" content="https://professorquantumuniverse.github.io/Veto/guide/get-started/">
+<meta property="og:image" content="https://professorquantumuniverse.github.io/Veto/assets/share.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A ring of blocks, one per antivirus engine. One red block stands out: a veto.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../logo.png">
+<link rel="preload" href="../../assets/work-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="modulepreload" href="../../assets/ring.js">
+<script type="module" src="../../assets/site.js"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Veto", "item": "https://professorquantumuniverse.github.io/Veto/"}, {"@type": "ListItem", "position": 2, "name": "Guide", "item": "https://professorquantumuniverse.github.io/Veto/guide/"}, {"@type": "ListItem", "position": 3, "name": "Get started", "item": "https://professorquantumuniverse.github.io/Veto/guide/get-started/"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Set up Veto with a free API key", "description": "How to install Veto, create a free VirusTotal API key and run your first scan on Android. Includes the limits of the free key and what to do about them.", "url": "https://professorquantumuniverse.github.io/Veto/guide/get-started/", "image": "https://professorquantumuniverse.github.io/Veto/assets/share.png", "inLanguage": "en", "about": {"@type": "MobileApplication", "name": "Veto"}, "author": {"@type": "Person", "name": "ProfessorQuantumUniverse", "url": "https://github.com/ProfessorQuantumUniverse"}}</script>
+</head>
+<body data-page="guide">
+<a class="skip" href="#main">Skip to content</a>
+<header><nav class="nav" aria-label="Main">
+<a class="brand" href="../../"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#4D54D8"/><path fill="#fff" fill-rule="evenodd" d="M24 7.5 38 12.8q1.5.6 1.5 2.2v10.6C39.5 34.5 33 40.5 24 44 15 40.5 8.5 34.5 8.5 25.6V15q0-1.6 1.5-2.2ZM20.8 31.9 14.4 25.5l2.300-2.300 4.100 4.100L31.700 16.400l2.300 2.300Z"/></svg>Veto</a>
+<a class="opt" href="../../#submit">How it works</a>
+<a href="../../guide/" aria-current="page">Guide</a>
+<a class="mid" href="https://github.com/ProfessorQuantumUniverse/Veto">GitHub</a>
+<a class="go" href="../../#get">Get Veto</a>
+</nav></header>
+<main id="main">
+<header class="head" data-scene="wall"><canvas id="ring" aria-hidden="true"></canvas><div class="in"><div class="words"><p class="crumb"><a href="../">Guide</a></p><h1>Set up Veto with a free API key</h1><p class="lead">Veto is a client for VirusTotal, so you need the app, a VirusTotal account and about five minutes.</p></div><div data-stage></div></div></header><div class="doc"><aside><svg id="progress" viewBox="-110 -110 220 220" aria-hidden="true"></svg><nav id="toc" aria-label="On this page"><a href="#install">Install the app</a><a href="#key">Create your API key</a><a href="#scan">Run your first scan</a><a href="#limits">Limits of the free key</a><a href="#trouble">If something does not work</a></nav></aside><article><h2 id="install">Install the app</h2>
+<p>Veto runs on Android 11 and newer. Take it from <a href="https://f-droid.org/packages/com.quantum_prof.vtscansuite/">F-Droid</a>, <a href="https://play.google.com/store/apps/details?id=com.quantum_prof.vtscansuite">Google Play</a> or <a href="https://github.com/ProfessorQuantumUniverse/Veto/releases/latest">GitHub Releases</a>. The Google Play version is signed with a different key than the other two, so you cannot switch between them without uninstalling first.</p>
+<h2 id="key">Create your API key</h2>
+<p>The key tells VirusTotal who is asking. Every scan runs under your own account, not through a Veto server, because there is none.</p>
+<ol>
+<li>Create a free account at <a href="https://www.virustotal.com/gui/join-us">virustotal.com</a> and confirm your email address.</li>
+<li>Sign in and open <a href="https://www.virustotal.com/gui/my-apikey">virustotal.com/gui/my-apikey</a>.</li>
+<li>Copy the key.</li>
+<li>Open Veto, paste the key and save it.</li>
+</ol>
+<div class="note"><p><strong>Treat the key like a password.</strong> Anyone who has it can use up your quota. Veto encrypts it with the Android Keystore and leaves it out of backups, so a new phone will ask you for it again.</p></div>
+<h2 id="scan">Run your first scan</h2>
+<h3>A link</h3>
+<p>Choose the link scan and paste the address, or share it from your browser to Veto. The report also shows the domain behind the link: how it is rated, when it was registered and how popular it is.</p>
+<h3>A file</h3>
+<p>Pick any file, for example an APK or a PDF. Veto first looks up its hash and asks before uploading an unknown file.</p>
+<h3>An installed app</h3>
+<p>Open the list of installed apps and tap one, or check many in one go. A bulk run covers up to 100 apps and waits about 16 seconds between them, to stay within the free limit.</p>
+<h2 id="limits">Limits of the free key</h2>
+<div class="table"><table><thead><tr><th>Limit</th><th>Free key</th></tr></thead><tbody>
+<tr><th>Requests per minute</th><td>4</td></tr>
+<tr><th>Requests per day</th><td>500</td></tr>
+<tr><th>Use</th><td>Personal, not commercial</td></tr>
+</tbody></table></div>
+<p>One scan can take several requests, because Veto has to ask whether the analysis is finished. When you reach the limit, Veto tells you and waits. The counter in the app is synced with VirusTotal, so it is right even if you use the same key on several devices. Premium keys show their own limit.</p>
+<h2 id="trouble">If something does not work</h2>
+<ul>
+<li><strong>The key is rejected.</strong> Copy it again without spaces before or after it, and check that your email address is confirmed.</li>
+<li><strong>The scan takes long.</strong> New files can take several minutes. You can leave the app, Veto notifies you when the result is ready. After about six minutes it stops waiting.</li>
+<li><strong>Something else.</strong> Search the <a href="https://github.com/ProfessorQuantumUniverse/Veto/issues">open issues</a> or write a new one.</li>
+</ul>
+<a class="next" href="../check-an-apk/"><span>Check an APK</span><span aria-hidden="true">→</span></a></article></div>
+</main>
+<footer>
+<nav aria-label="Footer">
+<a href="../../guide/get-started/">Get started</a><a href="../../guide/check-an-apk/">Check an APK</a><a href="../../guide/read-a-report/">Read a report</a><a href="../../guide/verify/">Verify your copy</a><a href="../../guide/privacy/">Privacy</a>
+<a href="https://github.com/ProfessorQuantumUniverse/Veto">Source code</a><a href="https://github.com/ProfessorQuantumUniverse/Veto/releases">Releases</a><a href="https://github.com/ProfessorQuantumUniverse/Veto/issues">Issues</a><a href="https://ko-fi.com/professorquantumuniverse">Support on Ko-fi</a>
+</nav>
+<p>Veto is an open source VirusTotal client for Android, licensed under the GPL-3.0. It is an independent project, not affiliated with or endorsed by VirusTotal. Scans are carried out by the VirusTotal service with your own API key. This website sets no cookies and loads nothing from other servers.</p>
+</footer>
+</body>
+</html>

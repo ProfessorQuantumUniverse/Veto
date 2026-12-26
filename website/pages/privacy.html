@@ -1,0 +1,37 @@
+title: What Veto sends to VirusTotal, and what stays on your phone
+description: Which data leaves your phone when you scan with Veto, who can see uploaded files on VirusTotal, how the API key is stored and what each permission is for.
+short: Privacy
+teaser: What leaves your phone, what never does, and who can see an upload.
+h1: What leaves your phone, and what stays
+lead: Veto has no server, no accounts and no analytics. It talks to VirusTotal, and only for you.
+ring: line
+---
+<h2 id="sent">What is sent</h2>
+<div class="table"><table><thead><tr><th>You check</th><th>VirusTotal receives</th></tr></thead><tbody>
+<tr><th>A known file or app</th><td>Its hash. The file stays on your phone.</td></tr>
+<tr><th>An unknown file or app</th><td>First the hash. The file itself follows only after you agree, unless you turned the question off.</td></tr>
+<tr><th>A system app</th><td>Only its hash, never the file.</td></tr>
+<tr><th>A link</th><td>The full address.</td></tr>
+</tbody></table></div>
+<p>Each request carries your API key, so VirusTotal knows which account is asking.</p>
+<h2 id="uploads">Who can see an upload</h2>
+<div class="note"><p><strong>Do not upload anything private.</strong> VirusTotal shares submitted files with security companies and paying customers. That is how the engines get better, but it means contracts, photos or ID scans do not belong there. The same goes for links that contain a password or a private token.</p></div>
+<p>VirusTotal's own <a href="https://docs.virustotal.com/docs/privacy-policy">privacy policy</a> applies to everything it receives.</p>
+<h2 id="stored">What stays on the phone</h2>
+<ul>
+<li>Your API key, encrypted with AES-256-GCM. The key for that sits in the Android Keystore and cannot leave the device.</li>
+<li>Your saved scans.</li>
+<li>Your settings.</li>
+</ul>
+<p>The API key is left out of cloud backups and of transfers to a new phone. Clearing the app's storage or uninstalling Veto removes everything.</p>
+<h2 id="permissions">What the permissions are for</h2>
+<div class="table"><table><tbody>
+<tr><th>Internet</th><td>To reach the VirusTotal API.</td></tr>
+<tr><th>See installed apps</th><td>So you can pick one to check. The list itself is not sent.</td></tr>
+<tr><th>Notifications</th><td>To show progress and tell you about the result.</td></tr>
+<tr><th>Foreground service</th><td>To finish a scan while you do something else.</td></tr>
+<tr><th>Vibration</th><td>For haptic feedback.</td></tr>
+</tbody></table></div>
+<h2 id="site">This website</h2>
+<p>No cookies, no analytics, no fonts or scripts from other servers. It is hosted on GitHub Pages, so GitHub sees your IP address when you open it.</p>
+<p>The formal version is the <a href="{{REPO}}/blob/master/docs/PRIVACY.md">privacy policy</a>.</p>

@@ -1,0 +1,39 @@
+title: Verify your copy of Veto: official sources and signature
+description: Where to download Veto safely and how to check its signing certificate with AppVerifier or apksigner. Fingerprints for F-Droid, GitHub and Google Play.
+short: Verify your copy
+teaser: Where the genuine app comes from, and how to check its signature.
+h1: Make sure your Veto is ours
+lead: A security app should be easy to check. Here is how, in about a minute.
+ring: shield
+---
+<h2 id="sources">Official sources</h2>
+<ul>
+<li><a href="{{FDROID}}">F-Droid</a></li>
+<li><a href="{{PLAY}}">Google Play</a></li>
+<li><a href="{{REPO}}/releases">GitHub Releases</a>, also through Obtainium</li>
+</ul>
+<p>This website links to them and hosts no APK files itself. A Veto APK from anywhere else is not from this project, even if it has the same name and icon.</p>
+<h2 id="appverifier">Check it on your phone</h2>
+<ol>
+<li>Install <a href="https://github.com/soupslurpr/AppVerifier">AppVerifier</a>.</li>
+<li>Copy the block below.</li>
+<li>Open Veto in AppVerifier's app list and paste it.</li>
+</ol>
+<pre id="block">com.quantum_prof.vtscansuite
+A1:5A:53:19:48:0A:98:DA:0E:3A:B7:1D:3D:8D:68:4A:A3:A2:8E:16:8D:2D:15:63:7A:80:3C:BA:61:39:2D:F8
+72:09:12:F5:6D:1A:3F:14:14:0B:B8:98:CA:A8:87:DE:1B:90:00:0A:1E:C6:C3:55:65:A2:4D:6F:C7:C0:F6:65</pre>
+<button class="copy" type="button" data-copy="#block">Copy block</button>
+<p>The first fingerprint belongs to F-Droid and GitHub, the second to Google Play.</p>
+<h2 id="apksigner">Check it on a computer</h2>
+<pre>apksigner verify --print-certs veto_all-platforms.apk</pre>
+<p>The SHA-256 digest of signer 1 must match the first fingerprint above.</p>
+<h2 id="reproducible">Why F-Droid is a second opinion</h2>
+<p>F-Droid builds Veto from the public source code and publishes it only if the result is identical to the release signed by the developer. So the app you install really is the code you can read. This is called a <a href="https://f-droid.org/docs/Reproducible_Builds/">reproducible build</a>.</p>
+<h2 id="never">What the genuine Veto never does</h2>
+<ul>
+<li>It never asks for access to all files. It only reads what you pick.</li>
+<li>It never starts on boot. It only runs in the background during a scan you started.</li>
+<li>It never contacts any server except VirusTotal.</li>
+</ul>
+<h2 id="elsewhere">Installed from somewhere else?</h2>
+<p>Uninstall that copy, install Veto from an official source and create a new VirusTotal API key. Known unofficial copies and a way to report new ones are listed in <a href="{{REPO}}/blob/master/SECURITY.md">SECURITY.md</a>. The official builds are not affected.</p>
