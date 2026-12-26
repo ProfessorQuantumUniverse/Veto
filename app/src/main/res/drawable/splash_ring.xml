@@ -1,0 +1,441 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Das Startbild ab Android 12: Der Ring schließt sich einmal um das Schild. Android zeigt es nur,
+    solange die App ohnehin lädt, und bricht es ab, sobald sie fertig ist.
+-->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="108dp"
+            android:height="108dp"
+            android:viewportWidth="108"
+            android:viewportHeight="108">
+            <!-- Sichtbar ist nur ein Kreis mit zwei Dritteln der Breite. -->
+            <group
+                android:pivotX="54"
+                android:pivotY="54"
+                android:scaleX="0.9"
+                android:scaleY="0.9">
+                <path
+                    android:name="seat0"
+                    android:pathData="M55.29,20.52A33.5,33.5 0 0 1 61.42,21.33"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat1"
+                    android:pathData="M63.91,22.00A33.5,33.5 0 0 1 69.62,24.37"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat2"
+                    android:pathData="M71.85,25.65A33.5,33.5 0 0 1 76.76,29.42"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat3"
+                    android:pathData="M78.58,31.24A33.5,33.5 0 0 1 82.35,36.15"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat4"
+                    android:pathData="M83.63,38.38A33.5,33.5 0 0 1 86.00,44.09"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat5"
+                    android:pathData="M86.67,46.58A33.5,33.5 0 0 1 87.48,52.71"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat6"
+                    android:pathData="M87.48,55.29A33.5,33.5 0 0 1 86.67,61.42"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat7"
+                    android:pathData="M86.00,63.91A33.5,33.5 0 0 1 83.63,69.62"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat8"
+                    android:pathData="M82.35,71.85A33.5,33.5 0 0 1 78.58,76.76"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat9"
+                    android:pathData="M76.76,78.58A33.5,33.5 0 0 1 71.85,82.35"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat10"
+                    android:pathData="M69.62,83.63A33.5,33.5 0 0 1 63.91,86.00"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat11"
+                    android:pathData="M61.42,86.67A33.5,33.5 0 0 1 55.29,87.48"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat12"
+                    android:pathData="M52.71,87.48A33.5,33.5 0 0 1 46.58,86.67"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat13"
+                    android:pathData="M44.09,86.00A33.5,33.5 0 0 1 38.38,83.63"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat14"
+                    android:pathData="M36.15,82.35A33.5,33.5 0 0 1 31.24,78.58"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat15"
+                    android:pathData="M29.42,76.76A33.5,33.5 0 0 1 25.65,71.85"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat16"
+                    android:pathData="M24.37,69.62A33.5,33.5 0 0 1 22.00,63.91"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat17"
+                    android:pathData="M21.33,61.42A33.5,33.5 0 0 1 20.52,55.29"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat18"
+                    android:pathData="M20.52,52.71A33.5,33.5 0 0 1 21.33,46.58"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat19"
+                    android:pathData="M22.00,44.09A33.5,33.5 0 0 1 24.37,38.38"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat20"
+                    android:pathData="M25.65,36.15A33.5,33.5 0 0 1 29.42,31.24"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat21"
+                    android:pathData="M31.24,29.42A33.5,33.5 0 0 1 36.15,25.65"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat22"
+                    android:pathData="M38.38,24.37A33.5,33.5 0 0 1 44.09,22.00"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <path
+                    android:name="seat23"
+                    android:pathData="M46.58,21.33A33.5,33.5 0 0 1 52.71,20.52"
+                    android:strokeWidth="5"
+                    android:strokeAlpha="0"
+                    android:strokeColor="@color/splash_mark" />
+                <group
+                    android:pivotX="54"
+                    android:pivotY="54"
+                    android:scaleX="0.46"
+                    android:scaleY="0.46">
+                    <path
+                        android:fillColor="@color/splash_mark"
+                        android:fillType="evenOdd"
+                        android:pathData="M54,22.5 L74,30 Q77,31 77,34 L77,53 C77,68 67,79 54,85 C41,79 31,68 31,53 L31,34 Q31,31 34,30 Z M47.9,59.4 L40,51.4 L37.3,54.1 L47.9,64.7 L70.7,41.9 L68,39.3 Z" />
+                </group>
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="seat0">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="200"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat1">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="214"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat2">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="229"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat3">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="243"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat4">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="257"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat5">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="272"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat6">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="286"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat7">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="300"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat8">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="315"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat9">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="329"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat10">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="343"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat11">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="358"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat12">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="372"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat13">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="387"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat14">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="401"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat15">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="415"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat16">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="430"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat17">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="444"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat18">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="458"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat19">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="473"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat20">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="487"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat21">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="501"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat22">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="516"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+    <target android:name="seat23">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:duration="90"
+                android:propertyName="strokeAlpha"
+                android:startOffset="530"
+                android:valueFrom="0"
+                android:valueTo="1"
+                android:valueType="floatType" />
+        </aapt:attr>
+    </target>
+</animated-vector>

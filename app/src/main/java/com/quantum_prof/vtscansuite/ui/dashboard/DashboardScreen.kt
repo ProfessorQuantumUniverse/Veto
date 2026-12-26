@@ -31,7 +31,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.material3.LinearProgressIndicator
 import com.quantum_prof.vtscansuite.data.model.AppScanOutcome
 import com.quantum_prof.vtscansuite.data.model.AppScanRecord
 import com.quantum_prof.vtscansuite.data.repository.ApiBudgetRepository
@@ -54,6 +53,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
@@ -125,7 +125,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quantum_prof.vtscansuite.data.model.SavedScan
 import com.quantum_prof.vtscansuite.domain.usecase.InstalledApp
-import com.quantum_prof.vtscansuite.ui.components.GradientButton
+import com.quantum_prof.vtscansuite.ui.components.PrimaryButton
 import com.quantum_prof.vtscansuite.ui.components.StaggeredReveal
 import com.quantum_prof.vtscansuite.ui.components.SupportSection
 import com.quantum_prof.vtscansuite.R
@@ -167,6 +167,17 @@ import com.quantum_prof.vtscansuite.ui.util.pressScale
 import com.quantum_prof.vtscansuite.ui.util.scaleOnPress
 import com.quantum_prof.vtscansuite.ui.util.triggerHaptic
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.unit.Dp
+import com.quantum_prof.vtscansuite.ui.components.votering.VoteRingDefaults
 
 enum class DashboardSubScreen {
     Home,
@@ -191,6 +202,7 @@ fun DashboardScreen(
     onSaveApiKey: (String) -> Unit,
     onOpenSavedScan: (SavedScan) -> Unit,
     onDeleteSavedScan: (SavedScan) -> Unit,
+    onRestoreSavedScan: (SavedScan) -> Unit = {},
     onNavigateToResults: (DashboardState.Success) -> Unit,
     onDismissError: () -> Unit,
     showHelp: Boolean,
@@ -303,6 +315,23 @@ fun DashboardScreen(
         }
     }
 
+    val snackbars = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val deletedText = stringResource(R.string.saved_deleted)
+    val undoText = stringResource(R.string.saved_undo)
+    fun delete(saved: SavedScan) {
+        onDeleteSavedScan(saved)
+        scope.launch {
+            // Nur das zuletzt Gelöschte kommt zurück, also steht auch nur dafür ein Hinweis da.
+            snackbars.currentSnackbarData?.dismiss()
+            val result = snackbars.showSnackbar(deletedText, undoText, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) {
+                triggerHaptic(view, HapticType.CLICK)
+                onRestoreSavedScan(saved)
+            }
+        }
+    }
+
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     val appRing = remember(appList, appRecords) {
@@ -338,6 +367,7 @@ fun DashboardScreen(
                 .nestedScroll(scrollBehavior.nestedScrollConnection)
                 // Was unter dem Scan-Fenster liegt, soll auch TalkBack nicht erreichen.
                 .then(if (windowOpen) Modifier.clearAndSetSemantics {} else Modifier),
+            snackbarHost = { SnackbarHost(snackbars) },
             topBar = {
                 CenterAlignedTopAppBar(
                     scrollBehavior = scrollBehavior,
@@ -473,7 +503,7 @@ fun DashboardScreen(
                         savedScans = savedScans,
                         apiKeySaved = apiKeySaved,
                         onOpenSavedScan = { onOpenSavedScan(it) },
-                        onDeleteSavedScan = { onDeleteSavedScan(it) }
+                        onDeleteSavedScan = ::delete
                     )
                     DashboardSubScreen.Settings -> SettingsScreen(
                         apiKeySaved = apiKeySaved,
@@ -576,6 +606,14 @@ fun DashboardScreen(
     }
 }
 
+/** Hier steht nichts: ein Ring aus lauter Umrissen. */
+@Composable
+private fun EmptyRing(diameter: Dp) = VoteRing(
+    ballots = remember { List(OPEN_SEATS) { Ballot("", Vote.ABSTAINED) } },
+    diameter = diameter,
+    description = ""
+)
+
 /** Farben aus dem Hintergrundbild gibt es erst ab Android 12. */
 internal val supportsWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
@@ -673,7 +711,7 @@ fun UrlScanScreen(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        GradientButton(
+        PrimaryButton(
             text = "Analyze link",
             icon = Icons.AutoMirrored.Filled.Send,
             enabled = urlText.isNotBlank() && apiKeySaved,
@@ -811,7 +849,7 @@ fun CustomFileScanScreen(
             }
         }
 
-        GradientButton(
+        PrimaryButton(
             text = "Start security check",
             icon = Icons.Default.Shield,
             enabled = selectedFileUri != null && apiKeySaved,
@@ -1039,12 +1077,14 @@ fun InstalledAppsScreen(
                     }
                 } else if (visibleApps.isEmpty()) {
                     item {
-                        Box(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 40.dp),
-                            contentAlignment = Alignment.Center
+                                .padding(top = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
+                            EmptyRing(96.dp)
                             Text(
                                 when {
                                     apps.isEmpty() -> stringResource(R.string.apps_empty)
@@ -1615,7 +1655,7 @@ private fun AppDetailSheet(
                 }
             }
 
-            GradientButton(
+            PrimaryButton(
                 text = when {
                     record?.outcome == AppScanOutcome.UNKNOWN -> "Analyze this app"
                     record == null -> "Scan this app"
@@ -1670,23 +1710,30 @@ private fun DetailRow(label: String, value: String) {
 }
 
 @Composable
-private fun BulkRunningPill(
+internal fun BulkRunningPill(
     state: BulkCheckState.Running,
     onCancel: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(50),
+        shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         tonalElevation = 6.dp,
         shadowElevation = 8.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column {
             Row(
-                modifier = Modifier.padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+                modifier = Modifier.padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                val seats = remember(state.done, state.total) { progressSeats(state.done, state.total) }
+                VoteRing(
+                    ballots = seats,
+                    diameter = 64.dp,
+                    // Neutral: Der Ring zeigt, wie viele an der Reihe waren, nicht was herauskam.
+                    colors = VoteRingDefaults.colors(clear = MaterialTheme.colorScheme.onSurfaceVariant),
+                    description = ""
+                )
                 Column(modifier = Modifier.weight(1f, fill = false)) {
                     Text(
                         "Checking ${state.done + 1} of ${state.total}",
@@ -1700,22 +1747,27 @@ private fun BulkRunningPill(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    Text(
+                        stringResource(if (state.total > seats.size) R.string.bulk_ring_grouped else R.string.bulk_ring),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 IconButton(onClick = onCancel) {
                     Icon(Icons.Default.Clear, contentDescription = "Stop checking")
                 }
             }
-            LinearProgressIndicator(
-                progress = {
-                    if (state.total == 0) 0f else state.done.toFloat() / state.total.toFloat()
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 12.dp)
-            )
-        }
     }
+}
+
+/** Mehr Segmente wären in dieser Größe nicht zu unterscheiden. */
+private const val PROGRESS_SEATS = 36
+
+/** Der Stand des Sammellaufs: geprüfte Apps gefüllt, die übrigen noch offen. */
+internal fun progressSeats(done: Int, total: Int): List<Ballot> {
+    val seats = total.coerceIn(1, PROGRESS_SEATS)
+    val filled = if (total <= 0) 0 else done.coerceIn(0, total) * seats / total
+    return List(seats) { Ballot("", if (it < filled) Vote.CLEAR else Vote.OPEN) }
 }
 
 @Composable
@@ -1782,7 +1834,7 @@ private fun BulkFinishedBanner(
                 TextButton(onClick = onDismiss) { Text("Got it") }
             }
             if (onContinue != null) {
-                GradientButton(
+                PrimaryButton(
                     text = "Continue with the rest",
                     icon = Icons.Default.PlayArrow,
                     onClick = onContinue,
@@ -1896,12 +1948,7 @@ fun SavedScansScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Niemand hat abgestimmt: ein Ring aus lauter Umrissen.
-                    VoteRing(
-                        ballots = remember { List(OPEN_SEATS) { Ballot("", Vote.ABSTAINED) } },
-                        diameter = 120.dp,
-                        description = ""
-                    )
+                    EmptyRing(120.dp)
                     Text(
                         words().savedEmpty,
                         style = MaterialTheme.typography.titleMedium,
@@ -1916,7 +1963,15 @@ fun SavedScansScreen(
                 }
             }
         } else {
+            val list = rememberLazyListState()
+            // Kommt der oberste Bericht zurück, soll er zu sehen sein und nicht über dem Rand liegen.
+            // Noch vor dem Messen, sonst hält die Liste erst am bisherigen Eintrag fest.
+            DisposableEffect(savedScans.first().id) {
+                if (list.firstVisibleItemIndex == 0) list.requestScrollToItem(0, list.firstVisibleItemScrollOffset)
+                onDispose {}
+            }
             LazyColumn(
+                state = list,
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
@@ -1924,6 +1979,7 @@ fun SavedScansScreen(
                 items(savedScans, key = { it.id }) { saved ->
                     SavedScanCard(
                         saved = saved,
+                        modifier = Modifier.animateItem(),
                         onOpen = { onOpenSavedScan(saved) },
                         onDelete = { onDeleteSavedScan(saved) }
                     )
@@ -1937,9 +1993,13 @@ fun SavedScansScreen(
 private fun SavedScanCard(
     saved: SavedScan,
     onOpen: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val view = LocalView.current
+    val scope = rememberCoroutineScope()
+    val opening = remember { Animatable(0f) }
+    var isLeaving by remember { mutableStateOf(false) }
     val attributes = saved.report.data.attributes
     val ballots = remember(saved.report) {
         ballotsOf(attributes.lastAnalysisResults.values, attributes.lastAnalysisStats)
@@ -1958,9 +2018,9 @@ private fun SavedScanCard(
     OutlinedCard(
         onClick = {
             triggerHaptic(view, HapticType.CLICK)
-            onOpen()
+            if (!isLeaving) onOpen()
         },
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .scaleOnPress(scale),
         shape = MaterialTheme.shapes.large,
@@ -1975,7 +2035,7 @@ private fun SavedScanCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            ListRing(ballots, saved.id)
+            ListRing(ballots, saved.id, opening = { opening.value })
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     saved.label,
@@ -1997,8 +2057,17 @@ private fun SavedScanCard(
                 )
             }
             IconButton(onClick = {
+                if (isLeaving) return@IconButton
+                isLeaving = true
                 triggerHaptic(view, HapticType.CLICK)
-                onDelete()
+                scope.launch {
+                    // Wer den Bildschirm vorher verlässt, hat trotzdem gelöscht.
+                    try {
+                        opening.animateTo(1f, tween(Motion.DurationShort))
+                    } finally {
+                        onDelete()
+                    }
+                }
             }) {
                 Icon(
                     Icons.Default.Delete,
@@ -2074,7 +2143,7 @@ fun SettingsScreen(
                 )
                 Column {
                     Text(
-                        if (apiKeySaved) "API key configured ✅" else "API key missing ❌",
+                        if (apiKeySaved) "API key saved" else "API key missing",
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.labelLarge
                     )
@@ -2103,14 +2172,14 @@ fun SettingsScreen(
             trailingIcon = {
                 IconButton(onClick = { keyVisible = !keyVisible }) {
                     Icon(
-                        if (keyVisible) Icons.Default.Lock else Icons.Default.Settings,
-                        contentDescription = if (keyVisible) "Hide" else "Show"
+                        if (keyVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        contentDescription = if (keyVisible) "Hide key" else "Show key"
                     )
                 }
             }
         )
 
-        GradientButton(
+        PrimaryButton(
             text = "Save API key",
             icon = Icons.Default.Done,
             enabled = keyInput.isNotBlank(),

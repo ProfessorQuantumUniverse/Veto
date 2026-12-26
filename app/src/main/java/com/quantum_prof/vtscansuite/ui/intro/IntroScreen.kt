@@ -14,24 +14,16 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.flow.collectLatest
 import kotlin.math.roundToInt
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import android.animation.ValueAnimator
+import com.quantum_prof.vtscansuite.ui.components.VetoShield
+import com.quantum_prof.vtscansuite.ui.components.votering.Ballot
+import com.quantum_prof.vtscansuite.ui.components.votering.RingTimeline
+import com.quantum_prof.vtscansuite.ui.components.votering.Vote
+import com.quantum_prof.vtscansuite.ui.components.votering.VoteRing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,7 +42,6 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,11 +57,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -79,73 +65,30 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.quantum_prof.vtscansuite.ui.components.GradientButton
-import com.quantum_prof.vtscansuite.ui.theme.CookieShape
-import com.quantum_prof.vtscansuite.ui.theme.auroraBrush
+import com.quantum_prof.vtscansuite.ui.components.PrimaryButton
 import com.quantum_prof.vtscansuite.ui.util.HapticType
 import com.quantum_prof.vtscansuite.ui.util.VT_API_KEY_URL
 import com.quantum_prof.vtscansuite.ui.util.openUrl
 import com.quantum_prof.vtscansuite.ui.util.triggerHaptic
-import kotlinx.coroutines.delay
+
+/** So viele Plätze hat der Ring um das Schild. */
+private const val LOGO_SEATS = 36
 
 /**
- * Animierte Splash- / Onboarding-Ansicht. Spielt eine kurze Logo-Animation und zeigt
- * danach entweder den API-Key-Eingabebereich (wenn noch kein Key gespeichert ist) oder
- * einen "Enter"-Button (und fährt automatisch fort).
+ * Der erste Start: Der Ring schließt sich einmal um das Schild, darunter wird der API-Schlüssel
+ * eingetragen. Wer schon einen hat, sieht diesen Bildschirm nie.
  */
 @Composable
 fun IntroScreen(
-    apiKeySaved: Boolean,
     onSaveApiKey: (String) -> Unit,
     onContinue: () -> Unit
 ) {
-    // Eintritts-Animationen
-    val logoScale = remember { Animatable(0.3f) }
-    var showContent by remember { mutableStateOf(false) }
+    val time = remember {
+        Animatable(if (ValueAnimator.areAnimatorsEnabled()) RingTimeline.QUIET else RingTimeline.END)
+    }
     LaunchedEffect(Unit) {
-        logoScale.animateTo(
-            targetValue = 1f,
-            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow)
-        )
-        showContent = true
+        time.animateTo(RingTimeline.END, tween((RingTimeline.END - RingTimeline.QUIET).toInt(), easing = LinearEasing))
     }
-    val titleAlpha by animateFloatAsState(
-        targetValue = if (showContent) 1f else 0f,
-        animationSpec = tween(500, easing = FastOutSlowInEasing),
-        label = "titleAlpha"
-    )
-
-    // Endlos-Animationen
-    val infinite = rememberInfiniteTransition(label = "intro")
-    val ring by infinite.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2800, easing = LinearEasing)), label = "ring"
-    )
-    val glow by infinite.animateFloat(
-        initialValue = 0.94f, targetValue = 1.10f,
-        animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "glow"
-    )
-    val spin by infinite.animateFloat(
-        initialValue = 0f, targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(22000, easing = LinearEasing)), label = "spin"
-    )
-
-    // Regulärer Start (Key vorhanden): reine Splash-Animation, kein Button – automatisch weiter.
-    LaunchedEffect(showContent, apiKeySaved) {
-        if (showContent && apiKeySaved) {
-            delay(1400)
-            onContinue()
-        }
-    }
-
-    val ringColor = MaterialTheme.colorScheme.primary
-    val bg = Brush.verticalGradient(
-        listOf(
-            MaterialTheme.colorScheme.surfaceContainerHigh,
-            MaterialTheme.colorScheme.surface,
-            MaterialTheme.colorScheme.surface
-        )
-    )
 
     val scroll = rememberScrollState()
     var fieldTop by remember { mutableIntStateOf(0) }
@@ -161,7 +104,6 @@ fun IntroScreen(
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .background(bg)
             .systemBarsPadding()
             .imePadding()
             .onGloballyPositioned { viewTop = it.positionInRoot().y }
@@ -179,49 +121,16 @@ fun IntroScreen(
         Spacer(Modifier)
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        // ---- Logo mit Radar-Ringen ----
-        Box(modifier = Modifier.size(170.dp), contentAlignment = Alignment.Center) {
-            Canvas(modifier = Modifier.matchParentSize()) {
-                val maxR = size.minDimension / 2f
-                val count = 3
-                for (i in 0 until count) {
-                    val p = (ring + i.toFloat() / count) % 1f
-                    drawCircle(
-                        color = ringColor,
-                        radius = maxR * (0.45f + p * 0.55f),
-                        style = Stroke(width = 3.dp.toPx()),
-                        alpha = (1f - p) * 0.45f
-                    )
-                }
-            }
-            // rotierende Cookie-Form mit Aurora-Verlauf
-            Box(
-                modifier = Modifier
-                    .size(120.dp)
-                    .graphicsLayer {
-                        rotationZ = spin
-                        scaleX = logoScale.value * glow
-                        scaleY = logoScale.value * glow
-                    }
-                    .clip(CookieShape(scallops = 12, amplitude = 0.08f))
-                    .background(auroraBrush())
-            )
-            Icon(
-                imageVector = Icons.Default.Shield,
-                contentDescription = null,
-                // Bewusst immer weiß: das Schild ist das Logo, kein Text. Es soll auf jeder
-                // Geräte-Palette gleich aussehen, auch wenn der Kontrast mal geringer ausfällt.
-                tint = Color.White,
-                modifier = Modifier
-                    .size(60.dp)
-                    .graphicsLayer { scaleX = logoScale.value; scaleY = logoScale.value }
-            )
-        }
+        VoteRing(
+            ballots = remember { List(LOGO_SEATS) { Ballot("", Vote.CLEAR) } },
+            diameter = 176.dp,
+            time = { time.value },
+            description = ""
+        ) { VetoShield(MaterialTheme.colorScheme.primary, height = 68.dp) }
 
         Spacer(Modifier.height(28.dp))
 
         Column(
-            modifier = Modifier.graphicsLayer { alpha = titleAlpha },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -241,28 +150,16 @@ fun IntroScreen(
 
         }
 
-        // ---- Unterer Bereich ----
-        // Regulärer Start (Key vorhanden): kein Button, nur die Splash-Animation, die
-        // automatisch weiterleitet. Erstes Setup (kein Key): volles Onboarding wie gehabt.
-        if (!apiKeySaved) {
-            AnimatedVisibility(
-                visible = showContent,
-                enter = fadeIn(tween(400)) + slideInVertically(tween(450)) { it / 3 }
-            ) {
-                ApiKeyOnboarding(
-                    onSaveApiKey = onSaveApiKey,
-                    onContinue = onContinue,
-                    fieldModifier = Modifier
-                        .onFocusChanged { isTyping = it.isFocused }
-                        .onGloballyPositioned {
-                            // Über dem Feld bleibt etwas Luft für die Beschriftung.
-                            fieldTop = (it.positionInRoot().y - viewTop + scroll.value - gap).roundToInt().coerceAtLeast(0)
-                        }
-                )
-            }
-        } else {
-            Spacer(Modifier)
-        }
+        ApiKeyOnboarding(
+            onSaveApiKey = onSaveApiKey,
+            onContinue = onContinue,
+            fieldModifier = Modifier
+                .onFocusChanged { isTyping = it.isFocused }
+                .onGloballyPositioned {
+                    // Über dem Feld bleibt etwas Luft für die Beschriftung.
+                    fieldTop = (it.positionInRoot().y - viewTop + scroll.value - gap).roundToInt().coerceAtLeast(0)
+                }
+        )
     }
     }
 }
@@ -330,7 +227,7 @@ private fun ApiKeyOnboarding(
                 }
             }
         )
-        GradientButton(
+        PrimaryButton(
             text = "Get started",
             icon = Icons.AutoMirrored.Filled.ArrowForward,
             enabled = key.isNotBlank(),

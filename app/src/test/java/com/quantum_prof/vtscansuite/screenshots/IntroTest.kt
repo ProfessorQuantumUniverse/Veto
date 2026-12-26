@@ -30,7 +30,7 @@ class IntroTest : ScreenshotTest() {
         compose.mainClock.autoAdvance = false
         show {
             Box(room?.let { Modifier.requiredHeight(it) } ?: Modifier) {
-                IntroScreen(apiKeySaved = false, onSaveApiKey = { saved += it }, onContinue = {})
+                IntroScreen(onSaveApiKey = { saved += it }, onContinue = {})
             }
         }
         compose.mainClock.advanceTimeBy(4_000)
@@ -48,6 +48,17 @@ class IntroTest : ScreenshotTest() {
         compose.onNodeWithText("Get started").assertIsDisplayed().performClick()
         assertEquals(listOf("demo"), saved)
     }
+
+    private fun first(name: String, dark: Boolean, at: Long) {
+        compose.mainClock.autoAdvance = false
+        show(dark) { IntroScreen(onSaveApiKey = {}, onContinue = {}) }
+        compose.mainClock.advanceTimeBy(at)
+        capture(name)
+    }
+
+    @Test fun light() = first("intro-light", false, 4_000)
+    @Test fun dark() = first("intro-dark", true, 4_000)
+    @Test fun closing() = first("intro-closing", false, 250)
 
     @Test
     fun keyboard_leavesFieldAndButton() {

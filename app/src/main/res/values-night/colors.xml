@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dieselben Farben wie in ui/theme/color.kt. -->
+    <color name="background">#101218</color>
+    <color name="splash_mark">#C0C1FF</color>
+</resources>

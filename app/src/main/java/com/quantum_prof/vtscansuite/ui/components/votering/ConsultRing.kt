@@ -4,6 +4,8 @@ package com.quantum_prof.vtscansuite.ui.components.votering
 import android.animation.ValueAnimator
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -111,7 +113,10 @@ fun ConsultRing(
     val sent = remember { Animatable(0f) }
     LaunchedEffect(scene, progress) {
         if (scene != RingScene.UPLOAD) return@LaunchedEffect
-        if (sending < 0.05f) sent.snapTo(progress) else sent.animateTo(progress, tween(200))
+        // Eine Feder behält ihren Schwung. Ein Zeitablauf finge bei jedem Prozent von vorn an, und
+        // die Punkte blieben weit hinter der Zahl in der Mitte zurück.
+        if (sending < 0.05f) sent.snapTo(progress)
+        else sent.animateTo(progress, spring(stiffness = Spring.StiffnessHigh))
     }
 
     // Die Uhr läuft nur, solange sich etwas bewegt.

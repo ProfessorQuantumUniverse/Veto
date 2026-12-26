@@ -31,7 +31,9 @@ import com.quantum_prof.vtscansuite.scan.UploadSubject
 import com.quantum_prof.vtscansuite.security.BuildIntegrity
 import com.quantum_prof.vtscansuite.ui.wording.Wording
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -134,15 +136,18 @@ class DashboardViewModel @Inject constructor(
     private val _clipboardUrl = MutableStateFlow<String?>(null)
     val clipboardUrl: StateFlow<String?> = _clipboardUrl.asStateFlow()
 
-    val apiKey: StateFlow<String> = prefsRepository.apiKeyFlow
-        .map { it ?: "" }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = ""
-        )
+    /** Ob ein Schlüssel da ist. Null, bis er gelesen ist: So blitzt kein „API key required“ auf. */
+    val hasKey: StateFlow<Boolean?> = prefsRepository.apiKeyFlow
+        .map { !it.isNullOrBlank() }
+        // Das Entschlüsseln im Keystore kann dauern.
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Gelöschtes verschwindet sofort. Bis es auch auf dem Speicher fehlt, dauert es bei vielen Berichten. */
+    private val deleted = MutableStateFlow<Set<String>>(emptySet())
 
     val savedScans: StateFlow<List<SavedScan>> = savedScansRepository.savedScans
+        .combine(deleted) { scans, gone -> if (gone.isEmpty()) scans else scans.filterNot { it.id in gone } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val showHelp: StateFlow<Boolean> = prefsRepository.showHelpFlow
@@ -458,11 +463,9 @@ class DashboardViewModel @Inject constructor(
     fun toggleSave(report: FileReportResponse, label: String = "") {
         viewModelScope.launch(Dispatchers.IO) {
             val id = report.data.id
-            if (savedScans.value.any { it.id == id }) {
-                savedScansRepository.remove(id)
-            } else {
-                savedScansRepository.upsert(savedScanFrom(report, labelOverride = label))
-            }
+            if (id in deleted.value) deletion?.await()
+            savedScansRepository.toggle(savedScanFrom(report, labelOverride = label))
+            deleted.update { it - id }
         }
     }
 
@@ -472,9 +475,25 @@ class DashboardViewModel @Inject constructor(
         scanManager.openSaved(saved)
     }
 
+    /** Die Stelle des zuletzt Gelöschten, für „Undo“. */
+    private var deletion: Deferred<Int>? = null
+
     fun deleteSavedScan(saved: SavedScan) {
-        viewModelScope.launch(Dispatchers.IO) {
+        val before = deletion
+        deleted.update { it + saved.id }
+        deletion = viewModelScope.async(Dispatchers.IO) {
+            before?.await()
             savedScansRepository.remove(saved.id)
+        }
+    }
+
+    /** Bringt den zuletzt gelöschten Bericht vollständig an seinen Platz zurück. */
+    fun restoreSavedScan(saved: SavedScan) {
+        val removed = deletion ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            val index = removed.await()
+            if (index >= 0) savedScansRepository.restore(saved, index)
+            deleted.update { it - saved.id }
         }
     }
 

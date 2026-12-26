@@ -108,7 +108,7 @@ import com.quantum_prof.vtscansuite.data.model.FileReportResponse
 import com.quantum_prof.vtscansuite.data.model.ReportAttributes
 import com.quantum_prof.vtscansuite.ui.components.CopyableField
 import com.quantum_prof.vtscansuite.ui.components.ExpandableCard
-import com.quantum_prof.vtscansuite.ui.components.GradientButton
+import com.quantum_prof.vtscansuite.share.ShareSheet
 import com.quantum_prof.vtscansuite.data.model.CommentData
 import com.quantum_prof.vtscansuite.ui.components.LocalShowHelp
 import com.quantum_prof.vtscansuite.ui.components.KeyValueRow
@@ -134,7 +134,10 @@ import com.quantum_prof.vtscansuite.ui.util.formatFileSize
 import com.quantum_prof.vtscansuite.ui.util.triggerHaptic
 import com.quantum_prof.vtscansuite.ui.components.BarTitle
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.LaunchedEffect
@@ -288,7 +291,9 @@ fun ResultsScreen(
     showRingHint: Boolean = false,
     onRingHintShown: () -> Unit = {},
     /** Die App auf diesem Telefon, zu der der Bericht gehört. */
-    installedApp: InstalledApp? = null
+    installedApp: InstalledApp? = null,
+    /** Name aus dem Scan, etwa der App. VirusTotal kennt oft nur „base.apk“. */
+    label: String = ""
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -365,6 +370,10 @@ fun ResultsScreen(
         openLabel = stringResource(R.string.ring_a11y_show),
         verdict = text.title
     ).takeIf { canScrub }
+    val hop = remember { Animatable(0f) }
+    var isSharing by rememberSaveable { mutableStateOf(false) }
+    if (isSharing) ShareSheet(report, label, onDismiss = { isSharing = false })
+
     val hint = rememberSaveable { showRingHint }
     if (hint && canScrub) LaunchedEffect(Unit) { onRingHintShown() }
 
@@ -398,6 +407,10 @@ fun ResultsScreen(
                 actions = {
                     IconButton(onClick = {
                         triggerHaptic(view, if (isSaved) HapticType.CLICK else HapticType.SUCCESS)
+                        if (!isSaved) scope.launch {
+                            hop.animateTo(1f, tween(120))
+                            hop.animateTo(0f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium))
+                        }
                         onToggleSave()
                     }) {
                         Icon(
@@ -408,7 +421,7 @@ fun ResultsScreen(
                     }
                     IconButton(onClick = {
                         triggerHaptic(view, HapticType.CLICK)
-                        shareReport(context, shareText(report, words))
+                        isSharing = true
                     }) {
                         Icon(Icons.Default.Share, contentDescription = "Share")
                     }
@@ -435,6 +448,7 @@ fun ResultsScreen(
                         style, text, ballots, tally, attr.popularThreatClassification?.suggestedThreatLabel, reveal,
                         ringModifier = ringModifier,
                         scrub = scrub,
+                        hop = { hop.value },
                         engineAt = { seat -> byName[ballots[seat].engine] },
                         note = when (refresh) {
                             Refresh.RUNNING -> words.refreshing
@@ -546,14 +560,19 @@ fun ResultsScreen(
                 }
 
                 detailItem(reveal) {
-                    GradientButton(
-                        text = "View full report on VirusTotal",
-                        icon = Icons.AutoMirrored.Filled.OpenInNew,
-                        onClick = { openVtReport(context, report) },
+                    FilledTonalButton(
+                        onClick = {
+                            triggerHaptic(view, HapticType.CLICK)
+                            openVtReport(context, report)
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 8.dp)
-                    )
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("View full report on VirusTotal")
+                    }
                 }
 
                 detailItem(reveal) { Spacer(Modifier.height(8.dp)) }
@@ -623,6 +642,7 @@ internal fun VerdictHero(
     @Suppress("ModifierParameter") // gilt dem Ring, nicht der Karte
     ringModifier: Modifier = Modifier,
     scrub: RingScrub? = null,
+    hop: () -> Float = { 0f },
     engineAt: (Int) -> EngineResult? = { null },
     /** Eine leise Zeile ganz unten in der Karte. */
     note: String? = null,
@@ -643,6 +663,7 @@ internal fun VerdictHero(
             ballots = ballots,
             modifier = ringModifier.then(if (scrub != null) Modifier.scrubbable(scrub) else Modifier),
             scrub = scrub,
+            hop = hop,
             growsFromMini = true,
             time = reveal.time,
             castColor = onNeutral.copy(alpha = 0.45f),
@@ -1587,31 +1608,4 @@ private fun openVtReport(context: android.content.Context, report: FileReportRes
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(webUrl)))
     }
-}
-
-// ============================================================================
-//  TEILEN
-// ============================================================================
-/** Der Bericht als Text. Dieselben Zahlen in beiden Sprachen. */
-internal fun shareText(report: FileReportResponse, words: Words): String {
-    val attr = report.data.attributes
-    val stats = attr.lastAnalysisStats
-    val verdict = words.verdict(stats.toTally())
-    return buildString {
-        appendLine("Veto: Analysis report")
-        appendLine("Result: ${verdict.title}. ${listOfNotNull(verdict.headline, verdict.detail).joinToString(" ")}")
-        appendLine("Engines: ${stats.malicious} malicious, ${stats.suspicious} suspicious, ${stats.total} in total")
-        attr.url?.let { appendLine("URL: $it") }
-        attr.meaningfulName?.let { appendLine("File: $it") }
-        if (attr.url == null) appendLine("SHA-256: ${attr.sha256 ?: report.data.id}")
-        attr.popularThreatClassification?.suggestedThreatLabel?.let { appendLine("Label: $it") }
-    }
-}
-
-private fun shareReport(context: android.content.Context, text: String) {
-    val intent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, text)
-    }
-    context.startActivity(Intent.createChooser(intent, "Share report"))
 }

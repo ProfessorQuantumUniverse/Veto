@@ -128,9 +128,10 @@ Beim Öffnen gespeicherter Scans lädt `openSaved` den Bericht neu und überschr
 
 - Hochformat 4:5, 1080 × 1350 px, immer in Indigo und dunkel. So ist es sofort als Veto erkennbar.
 - Inhalt: Ring, Urteil, Zahl der Engines, Datum, kleines Logo.
-- **Dateiname und URL sind standardmäßig aus**, per Schalter in der Vorschau. Bei schädlichen Links nie eine anklickbare Adresse zeigen, sondern `example[.]com`.
-- Das heutige Teilen als Text bleibt als zweite Option.
-- Entsteht komplett auf dem Gerät.
+- **Dateiname und URL sind standardmäßig aus**, per Schalter in der Vorschau. Jeder Link steht entschärft da: `hxxps://example[.]com/login`. Zugangsdaten und alles nach „?“ fehlen, denn darin stecken oft persönliche Kennungen. Ein überlanger Rechnername behält sein Ende, weil dort steht, wem er gehört.
+- Es folgt der gewählten Wortwahl, aber weder Schriftgröße noch Farben des Telefons.
+- Das Teilen als Text bleibt als zweite Option. Hat eine Engine etwas einzuwenden, ist der Link auch dort entschärft.
+- Entsteht komplett auf dem Gerät. Nur die ausgewählte App darf genau dieses Bild lesen. Bilder, die älter als eine Stunde sind, löscht Veto beim nächsten Start oder Teilen; der Dateiname verrät nichts.
 
 ### Kleine Zustände
 
@@ -142,9 +143,9 @@ Beim Öffnen gespeicherter Scans lädt `openSaved` den Bericht neu und überschr
 | Rate-Limit | Vier Blöcke, die sich in dieser Minute füllen |
 | Leere Liste | Ein leerer Ring aus Konturen |
 | Speichern | Ein Segment springt kurz hoch |
-| Löschen | Der Mini-Ring öffnet sich und verblasst, mit „Undo“ |
-| App-Prüfung | Fortschritt als Ring, ein Segment pro App. Das steht dabei |
-| App-Start | Der Ring schließt sich einmal zum Logo, ohne den Start zu verzögern |
+| Löschen | Der Mini-Ring öffnet sich und verblasst. „Undo“ bringt den ganzen Bericht an seinen alten Platz zurück |
+| App-Prüfung | Fortschritt als Ring, ein Segment pro App, ab 36 Apps zusammengefasst. Das steht dabei. Die Farbe ist neutral: Er zählt, er urteilt nicht |
+| App-Start | Der Ring schließt sich einmal um das Schild, ohne den Start zu verzögern: ab Android 12 im Startbild des Systems, das nur steht, solange Veto seine Einstellungen liest. Beim ersten Start auch über dem Schlüsselfeld |
 
 ### Texte
 
@@ -170,7 +171,7 @@ Es gibt zwei Wortwahlen, umschaltbar unter „Wording“: **Veto** (Standard) un
 | Abholen | Collecting the votes… | Fetching the report… |
 | Limit pro Minute | **Short recess.** Next request in about 40 seconds. | **Rate limit.** Next request in about 40 seconds. |
 | Tageslimit | **Enough for today.** No more votes today. | **Daily limit.** Daily request limit reached. |
-| Hinweis am Ring | Hold the ring to meet the engines | Hold the ring to see each engine |
+| Hinweis am Ring | Slide along the ring to meet the engines | Slide along the ring to see each engine |
 
 Der fett gesetzte Teil steht in der Ringmitte, der Rest darunter. So sagt die Überschrift nie dasselbe wie der Ring.
 
@@ -278,7 +279,7 @@ Die eigene Palette gibt es schon: `PrimaryLight` `#4D54D8` und `PrimaryDark` `#C
 ## Form und Bewegung
 
 - Klare, leicht kantige Formen am Ring, passend zum Schild im Logo. Karten bleiben M3.
-- **Weg damit:** `CookieShape`, Aurora-Verlauf, dauerhaft pulsierender Glow.
+- **Nicht mehr dabei:** Wellenform, Farbverläufe und dauerhaft pulsierender Glow. Der wichtigste Knopf ist ein gefüllter M3-Button.
 - Nichts bewegt sich endlos, außer es wird wirklich gewartet.
 - Bei deaktivierten Systemanimationen erscheint sofort das Endbild.
 

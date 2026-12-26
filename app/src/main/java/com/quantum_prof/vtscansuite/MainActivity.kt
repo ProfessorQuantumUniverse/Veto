@@ -1,7 +1,9 @@
 // MainActivity.kt
 package com.quantum_prof.vtscansuite
 
-import android.content.ContentResolver
+import android.view.View
+import android.view.ViewTreeObserver
+import com.quantum_prof.vtscansuite.share.isForeignShare
 import android.net.Uri
 import android.widget.Toast
 import androidx.core.content.IntentCompat
@@ -86,10 +88,12 @@ class MainActivity : ComponentActivity() {
         val isNew = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
         if (isNew) handleIntent(intent)
         requestNotificationPermissionIfNeeded()
+        holdSplashUntilRead()
 
         setContent {
             val wallpaperColors = viewModel.wallpaperColors.collectAsState().value ?: return@setContent
             val wording = viewModel.wording.collectAsState().value ?: return@setContent
+            val hasKey = viewModel.hasKey.collectAsState().value ?: return@setContent
             VTExpressTheme(dynamicColor = wallpaperColors) { CompositionLocalProvider(LocalWording provides wording) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -98,7 +102,6 @@ class MainActivity : ComponentActivity() {
                     val uiState by viewModel.uiState.collectAsState()
                     val appList by viewModel.appList.collectAsState()
                     val clipboardUrl by viewModel.clipboardUrl.collectAsState()
-                    val apiKey by viewModel.apiKey.collectAsState()
                     val savedScans by viewModel.savedScans.collectAsState()
                     val showHelp by viewModel.showHelp.collectAsState()
                     val askBeforeUpload by viewModel.askBeforeUpload.collectAsState()
@@ -123,7 +126,7 @@ class MainActivity : ComponentActivity() {
                     }
 
                     // Lokaler State zur Steuerung der Bildschirmnavigation
-                    var showIntro by rememberSaveable { mutableStateOf(true) }
+                    var showIntro by rememberSaveable { mutableStateOf(!hasKey) }
                     // Nach einer Drehung ist das Ergebnis noch da: gleich zeigen, ohne Umweg.
                     val finished = remember { viewModel.uiState.value as? DashboardState.Success }
                     var activeReport by remember { mutableStateOf(finished?.report) }
@@ -181,7 +184,6 @@ class MainActivity : ComponentActivity() {
                         }
                         CompositionLocalProvider(LocalRingTravel provides travel) { when (screen) {
                             TopScreen.Intro -> IntroScreen(
-                                apiKeySaved = apiKey.isNotEmpty(),
                                 onSaveApiKey = { viewModel.saveApiKey(it) },
                                 onContinue = { showIntro = false }
                             )
@@ -206,6 +208,7 @@ class MainActivity : ComponentActivity() {
                                     showRingHint = showRingHint,
                                     onRingHintShown = { viewModel.markRingHintSeen() },
                                     report = screen.report,
+                                    label = screen.label,
                                     domainInfo = domainInfo?.takeIf { it.domain == reportDomain },
                                     isSaved = savedScans.any { it.id == screen.report.data.id },
                                     onToggleSave = { viewModel.toggleSave(screen.report, screen.label) },
@@ -229,7 +232,7 @@ class MainActivity : ComponentActivity() {
                                 state = uiState,
                                 appList = appList,
                                 clipboardUrl = clipboardUrl,
-                                apiKeySaved = apiKey.isNotEmpty(),
+                                apiKeySaved = hasKey,
                                 savedScans = savedScans,
                                 onAppSelected = { app -> viewModel.scanApp(app) },
                                 loadIcon = viewModel.loadAppIcon,
@@ -244,6 +247,7 @@ class MainActivity : ComponentActivity() {
                                     viewModel.openSavedScan(saved)
                                 },
                                 onDeleteSavedScan = { saved -> viewModel.deleteSavedScan(saved) },
+                                onRestoreSavedScan = { saved -> viewModel.restoreSavedScan(saved) },
                                 onNavigateToResults = { success ->
                                     announce = viewModel.claimAnnouncement(success)
                                     activeReport = success.report
@@ -287,6 +291,22 @@ class MainActivity : ComponentActivity() {
                 }
             } }
         }
+    }
+
+    /**
+     * Das Startbild von Android bleibt stehen, bis Farben, Wortwahl und Schlüssel gelesen sind.
+     * Gewartet wird nur darauf, nie auf die Animation.
+     */
+    private fun holdSplashUntilRead() {
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                val isRead = viewModel.wallpaperColors.value != null && viewModel.wording.value != null &&
+                    viewModel.hasKey.value != null
+                if (isRead) content.viewTreeObserver.removeOnPreDrawListener(this)
+                return isRead
+            }
+        })
     }
 
     override fun onStart() {
@@ -361,8 +381,7 @@ class MainActivity : ComponentActivity() {
             intent.type == "text/plain" && !text.isNullOrEmpty() && Patterns.WEB_URL.matcher(text).matches() ->
                 viewModel.scanShared(text)
             file == null -> return
-            // Nur Freigaben: Über einen Pfad könnte eine andere App auf Vetos eigene Dateien zeigen.
-            file.scheme != ContentResolver.SCHEME_CONTENT -> {
+            !isForeignShare(file, packageName) -> {
                 Toast.makeText(this, R.string.file_unreadable, Toast.LENGTH_LONG).show()
                 return
             }

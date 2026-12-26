@@ -142,4 +142,23 @@
     <string name="widget_description">What is known about your apps, as a ring. It never checks anything by itself.</string>
     <string name="widget_numbers_short">%1$d of %2$d \u00b7 %3$s</string>
     <string name="widget_numbers">%1$d of %2$d checked \u00b7 %3$s</string>
+
+    <!-- Sharing a report -->
+    <string name="share_title">Share this result</string>
+    <string name="share_preview">Preview: %s</string>
+    <string name="share_image">Share picture</string>
+    <string name="share_as_text">Share as text</string>
+    <string name="share_show_name">Show the name</string>
+    <string name="share_show_name_text">Leave this off if nobody should see what you checked.</string>
+    <string name="share_show_link">Show the link</string>
+    <string name="share_show_link_text">Written so nobody can tap it, like example[.]com. Everything after \u201c?\u201d is left out.</string>
+    <string name="share_failed">The picture couldn\u2019t be saved. Your phone may be out of space.</string>
+
+    <!-- Saved reports -->
+    <string name="saved_deleted">Report deleted</string>
+    <string name="saved_undo">Undo</string>
+
+    <!-- Checking all apps -->
+    <string name="bulk_ring">One segment per app</string>
+    <string name="bulk_ring_grouped">Each segment is a few apps</string>
 </resources>

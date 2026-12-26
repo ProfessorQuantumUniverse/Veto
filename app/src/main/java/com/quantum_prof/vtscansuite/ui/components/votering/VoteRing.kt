@@ -107,6 +107,7 @@ val RingAtRest: () -> Float = { RingTimeline.END }
  * @param sweepDegrees unter 360 bleibt unten eine Lücke.
  * @param growsFromMini unterwegs aus einer Liste: klein sieht er aus wie der [MiniVoteRing].
  * @param scrub Finger auf dem Ring, siehe [scrubbable].
+ * @param hop ein einzelnes Segment springt kurz hoch: Der Bericht ist gemerkt. 1 = ganz oben.
  */
 @Composable
 fun VoteRing(
@@ -120,6 +121,7 @@ fun VoteRing(
     description: String = voteRingDescription(ballots),
     growsFromMini: Boolean = false,
     scrub: RingScrub? = null,
+    hop: () -> Float = { 0f },
     center: @Composable BoxScope.() -> Unit = {}
 ) {
     val raisedVotes = remember(ballots) { ballots.indices.filter { ballots[it].vote.isRaised } }
@@ -201,18 +203,22 @@ fun VoteRing(
                 onDrawBehind {
                     val now = time()
                     val grip = scrub?.grip ?: 0f
-                    if (now >= RingTimeline.END && scrub != null && grip > 0f) {
+                    val jump = hop()
+                    if (now >= RingTimeline.END && (grip > 0f || jump > 0f)) {
                         // Die Segmente unter dem Finger wachsen nach außen, der Rest bleibt liegen.
                         ballots.forEachIndexed { i, ballot ->
                             val vote = ballot.vote
                             if (vote == Vote.OPEN) return@forEachIndexed dot(i)
-                            val lift = scrub.lift(i) * RingScrub.LIFT * unit
+                            val touch = if (grip > 0f) scrub?.lift(i) ?: 0f else 0f
+                            val lift = touch * RingScrub.LIFT * unit
+                            // Derselbe Platz wie im Zeichen für „Saved“: rechts oben.
+                            val up = if (i == ballots.size / 8) jump * HOP * unit else 0f
                             val line = if (vote == Vote.ABSTAINED) hairline / 2 else 0f
-                            val shape = if (lift > 0f) path(i, offsetOf(vote), line, grow = lift) else seats[i]
+                            val shape = if (lift > 0f || up != 0f) path(i, offsetOf(vote) + up, line, grow = lift) else seats[i]
                             if (vote == Vote.ABSTAINED) drawPath(shape, colors.abstained, style = Stroke(hairline))
                             else {
                                 val color = colorOf(vote)
-                                drawPath(shape, color.copy(alpha = color.alpha + (1f - color.alpha) * 0.7f * scrub.lift(i)))
+                                drawPath(shape, color.copy(alpha = color.alpha + (1f - color.alpha) * 0.7f * touch))
                             }
                         }
                         return@onDrawBehind
@@ -298,6 +304,9 @@ private fun RingLine(text: String, size: TextUnit, limit: Dp, weight: FontWeight
     )
 }
 
+/** So hoch springt das Segment beim Speichern, in Einheiten des Rings. */
+private const val HOP = 7f
+
 private const val MINI_DOTS = 20
 
 /** So weit tritt der Bogen zurück, wenn etwas heraussteht. */
@@ -312,7 +321,9 @@ fun MiniVoteRing(
     ballots: List<Ballot>,
     modifier: Modifier = Modifier,
     colors: VoteRingColors = VoteRingDefaults.colors(),
-    description: String = voteRingDescription(ballots)
+    description: String = voteRingDescription(ballots),
+    /** Beim Löschen: Der Ring geht unten auf und verblasst. 1 = weg. */
+    opening: () -> Float = { 0f }
 ) {
     val dimens = VoteRingDimens.Mini
     val votes = remember(ballots) { ballots.map { it.vote } }
@@ -337,6 +348,22 @@ fun MiniVoteRing(
                 // fast gleich hell und wären sonst kaum zu trennen.
                 val base = if (arcs.isEmpty()) colors.clear else colors.clear.copy(alpha = colors.clear.alpha * MINI_FADED)
                 onDrawBehind {
+                    val open = opening()
+                    // Ohne Stimmen gibt es keinen Bogen, der sich öffnen könnte; er verblasst nur.
+                    val fade = 1f - open
+                    if (open > 0f && tally.total > 0) {
+                        val middle = outer - length / 2
+                        val gap = 200f * open
+                        drawArc(
+                            base, 90f + gap / 2, 360f - gap, useCenter = false,
+                            topLeft = size.center() - Offset(middle, middle), size = Size(2 * middle, 2 * middle),
+                            alpha = fade, style = Stroke(length)
+                        )
+                        arcs.forEach { (vote, path) ->
+                            drawPath(path, if (vote == Vote.VETO) colors.veto else colors.doubt, alpha = fade)
+                        }
+                        return@onDrawBehind
+                    }
                     if (tally.total > 0) {
                         drawCircle(base, outer - length / 2, style = Stroke(length))
                     } else if (votes.any { it == Vote.OPEN }) {
@@ -344,13 +371,14 @@ fun MiniVoteRing(
                         repeat(MINI_DOTS) {
                             drawCircle(
                                 colors.open, 1.dp.toPx(),
-                                size.center() + polar(outer - length / 2, it * 360f / MINI_DOTS)
+                                size.center() + polar(outer - length / 2, it * 360f / MINI_DOTS),
+                                alpha = fade
                             )
                         }
                     } else {
                         // Niemand hat geurteilt: nur die Umrisse, damit nichts nach Freispruch aussieht.
-                        drawCircle(colors.abstained, outer - hairline / 2, style = Stroke(hairline))
-                        drawCircle(colors.abstained, outer - length + hairline / 2, style = Stroke(hairline))
+                        drawCircle(colors.abstained, outer - hairline / 2, alpha = fade, style = Stroke(hairline))
+                        drawCircle(colors.abstained, outer - length + hairline / 2, alpha = fade, style = Stroke(hairline))
                     }
                     arcs.forEach { (vote, path) ->
                         drawPath(path, if (vote == Vote.VETO) colors.veto else colors.doubt)

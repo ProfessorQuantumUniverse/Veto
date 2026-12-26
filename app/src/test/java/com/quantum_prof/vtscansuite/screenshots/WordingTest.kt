@@ -24,7 +24,7 @@ import com.quantum_prof.vtscansuite.ui.dashboard.ScanWindow
 import com.quantum_prof.vtscansuite.ui.dashboard.SettingsScreen
 import com.quantum_prof.vtscansuite.ui.dashboard.appRingOf
 import com.quantum_prof.vtscansuite.ui.results.ResultsScreen
-import com.quantum_prof.vtscansuite.ui.results.shareText
+import com.quantum_prof.vtscansuite.share.shareText
 import com.quantum_prof.vtscansuite.ui.wording.Wording
 import com.quantum_prof.vtscansuite.ui.wording.Words
 import org.junit.Assert.assertEquals

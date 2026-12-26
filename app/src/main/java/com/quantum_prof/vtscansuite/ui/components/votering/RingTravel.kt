@@ -61,16 +61,22 @@ val LocalRingTravel = staticCompositionLocalOf<RingTravel?> { null }
  * @param report ID des Berichts, zu dem die Zeile führt.
  */
 @Composable
-fun ListRing(ballots: List<Ballot>, report: String?, modifier: Modifier = Modifier) {
+fun ListRing(
+    ballots: List<Ballot>,
+    report: String?,
+    modifier: Modifier = Modifier,
+    /** Siehe [MiniVoteRing]. */
+    opening: () -> Float = { 0f }
+) {
     val travel = LocalRingTravel.current
     if (report == null || travel?.report != report) {
-        MiniVoteRing(ballots, modifier, description = "")
+        MiniVoteRing(ballots, modifier, description = "", opening = opening)
         return
     }
     val clear = MaterialTheme.colorScheme.primary
     // In Ruhe sieht die Zeile aus wie alle anderen.
     Box(modifier.then(travel.fromList(report)), propagateMinConstraints = true) {
-        if (!travel.isUnderway) MiniVoteRing(ballots, description = "")
+        if (!travel.isUnderway) MiniVoteRing(ballots, description = "", opening = opening)
         else VoteRing(
             ballots = ballots,
             diameter = VoteRingDimens.Mini.diameter,

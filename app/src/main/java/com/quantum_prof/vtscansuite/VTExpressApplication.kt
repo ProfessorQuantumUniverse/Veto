@@ -3,6 +3,7 @@ package com.quantum_prof.vtscansuite
 
 import android.app.Application
 import com.quantum_prof.vtscansuite.data.repository.PrefsRepository
+import com.quantum_prof.vtscansuite.share.ShareImages
 import com.quantum_prof.vtscansuite.widget.WidgetUpdater
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +29,7 @@ class VTExpressApplication : Application() {
             // Zuerst: Der Hinweis richtet sich danach, was eine ältere Version hinterlassen hat.
             runCatching { prefsRepository.prepareColorNotice() }
             runCatching { prefsRepository.migrateLegacyKey() }
+            runCatching { ShareImages.deleteOld(this@VTExpressApplication) }
             widgetUpdater.follow()
         }
     }
