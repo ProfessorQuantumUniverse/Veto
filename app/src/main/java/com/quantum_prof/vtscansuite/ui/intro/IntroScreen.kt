@@ -1,6 +1,19 @@
 // ui/intro/IntroScreen.kt
 package com.quantum_prof.vtscansuite.ui.intro
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.flow.collectLatest
+import kotlin.math.roundToInt
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -134,17 +147,38 @@ fun IntroScreen(
         )
     )
 
-    Column(
-        modifier = Modifier
+    val scroll = rememberScrollState()
+    var fieldTop by remember { mutableIntStateOf(0) }
+    var isTyping by remember { mutableStateOf(false) }
+    // Mit der Tastatur wird der Platz knapp: Feld und Knopf rücken darüber. Passt beides nicht,
+    // geht das Feld vor.
+    LaunchedEffect(isTyping) {
+        if (isTyping) snapshotFlow { minOf(fieldTop, scroll.maxValue) }.collectLatest { scroll.scrollTo(it) }
+    }
+
+    var viewTop by remember { mutableFloatStateOf(0f) }
+    val gap = with(LocalDensity.current) { 12.dp.toPx() }
+    BoxWithConstraints(
+        Modifier
             .fillMaxSize()
             .background(bg)
             .systemBarsPadding()
             .imePadding()
-            .padding(horizontal = 28.dp, vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .onGloballyPositioned { viewTop = it.positionInRoot().y }
     ) {
-        Spacer(Modifier.weight(1f))
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            // Nichts wird gestaucht: Was nicht passt, lässt sich scrollen.
+            .verticalScroll(scroll)
+            .heightIn(min = maxHeight)
+            .padding(horizontal = 28.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Spacer(Modifier)
 
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
         // ---- Logo mit Radar-Ringen ----
         Box(modifier = Modifier.size(170.dp), contentAlignment = Alignment.Center) {
             Canvas(modifier = Modifier.matchParentSize()) {
@@ -205,7 +239,7 @@ fun IntroScreen(
             )
         }
 
-        Spacer(Modifier.weight(1f))
+        }
 
         // ---- Unterer Bereich ----
         // Regulärer Start (Key vorhanden): kein Button, nur die Splash-Animation, die
@@ -215,16 +249,30 @@ fun IntroScreen(
                 visible = showContent,
                 enter = fadeIn(tween(400)) + slideInVertically(tween(450)) { it / 3 }
             ) {
-                ApiKeyOnboarding(onSaveApiKey = onSaveApiKey, onContinue = onContinue)
+                ApiKeyOnboarding(
+                    onSaveApiKey = onSaveApiKey,
+                    onContinue = onContinue,
+                    fieldModifier = Modifier
+                        .onFocusChanged { isTyping = it.isFocused }
+                        .onGloballyPositioned {
+                            // Über dem Feld bleibt etwas Luft für die Beschriftung.
+                            fieldTop = (it.positionInRoot().y - viewTop + scroll.value - gap).roundToInt().coerceAtLeast(0)
+                        }
+                )
             }
+        } else {
+            Spacer(Modifier)
         }
+    }
     }
 }
 
 @Composable
 private fun ApiKeyOnboarding(
     onSaveApiKey: (String) -> Unit,
-    onContinue: () -> Unit
+    onContinue: () -> Unit,
+    @Suppress("ModifierParameter") // gilt dem Eingabefeld
+    fieldModifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -235,6 +283,7 @@ private fun ApiKeyOnboarding(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        Spacer(Modifier.height(14.dp))
         Text(
             "Add your free VirusTotal API key to start scanning. Create a free account, open your profile menu (top-right) and choose “API key”, then paste it below.",
             style = MaterialTheme.typography.bodyMedium,
@@ -256,7 +305,7 @@ private fun ApiKeyOnboarding(
             onValueChange = { key = it },
             label = { Text("VirusTotal API key") },
             singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = fieldModifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
             // Wie ein Passwort behandeln: standardmäßig verdeckt und ohne
             // Autokorrektur, damit die Tastatur den Key nicht lernt oder vorschlägt.
