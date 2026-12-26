@@ -4,14 +4,6 @@ package com.quantum_prof.vtscansuite.ui.results
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,12 +14,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AltRoute
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -81,7 +77,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,25 +85,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.quantum_prof.vtscansuite.R
 import com.quantum_prof.vtscansuite.data.model.AndroguardInfo
 import com.quantum_prof.vtscansuite.data.model.EngineResult
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
 import com.quantum_prof.vtscansuite.data.model.ReportAttributes
-import com.quantum_prof.vtscansuite.ui.components.AnimatedCounter
 import com.quantum_prof.vtscansuite.ui.components.CopyableField
 import com.quantum_prof.vtscansuite.ui.components.ExpandableCard
 import com.quantum_prof.vtscansuite.ui.components.GradientButton
@@ -120,6 +116,10 @@ import com.quantum_prof.vtscansuite.ui.components.SectionCard
 import com.quantum_prof.vtscansuite.ui.components.SectionHeader
 import com.quantum_prof.vtscansuite.ui.components.StatBar
 import com.quantum_prof.vtscansuite.ui.components.TagFlow
+import com.quantum_prof.vtscansuite.ui.components.votering.Ballot
+import com.quantum_prof.vtscansuite.ui.components.votering.VoteRing
+import com.quantum_prof.vtscansuite.ui.components.votering.VoteRingDefaults
+import com.quantum_prof.vtscansuite.ui.components.votering.ballotsOf
 import com.quantum_prof.vtscansuite.ui.theme.CookieShape
 import com.quantum_prof.vtscansuite.ui.theme.ExpressiveColors
 import com.quantum_prof.vtscansuite.ui.theme.expressive
@@ -284,7 +284,13 @@ fun ResultsScreen(
         stats.total > 0 -> Verdict.SAFE
         else -> Verdict.UNKNOWN
     }
-    val style = verdictStyleFor(verdict, e)
+    val style = verdictStyleFor(verdict, e).let {
+        // Ein einzelnes Veto kann ein Fehlalarm sein: rot ist dann nur das Segment, nicht die Karte.
+        if (stats.malicious == 1) it.copy(
+            container = MaterialTheme.colorScheme.surfaceContainerHighest,
+            onContainer = MaterialTheme.colorScheme.onSurface
+        ) else it
+    }
     val isUrl = attr.url != null
     val hasHashes = attr.sha256 != null || attr.sha1 != null || attr.md5 != null ||
             attr.ssdeep != null || attr.tlsh != null || attr.vhash != null
@@ -311,6 +317,8 @@ fun ResultsScreen(
     val detectionCount = detectionEngines.size
     // In Quick nur Detektionen, in Detailed die (gefilterte) volle Liste.
     val enginesToShow = if (detailed) visibleEngines else detectionEngines
+
+    val ballots = remember(attr) { ballotsOf(attr.lastAnalysisResults.values, stats) }
 
     // Alle Roh-Felder, die keine eigene Karte haben → „Additional data" (Detailed).
     val extraAttributes = remember(report.data.attributesRaw) {
@@ -365,7 +373,7 @@ fun ResultsScreen(
 
                 val heroTagline = attr.popularThreatClassification?.suggestedThreatLabel
                     ?: if (stats.total > 0) "${stats.total} engines analyzed" else null
-                item { VerdictHero(verdict, style, stats.malicious, stats.suspicious, stats.total, heroTagline) }
+                item { VerdictHero(verdict, style, ballots, stats.malicious, heroTagline) }
 
                 item { DetectionBreakdownCard(stats, e) }
 
@@ -510,9 +518,8 @@ private fun ReportModeToggle(detailed: Boolean, onChange: (Boolean) -> Unit) {
 private fun VerdictHero(
     verdict: Verdict,
     style: VerdictStyle,
-    malicious: Int,
-    suspicious: Int,
-    total: Int,
+    ballots: List<Ballot>,
+    vetoes: Int,
     tagline: String?
 ) {
     Surface(
@@ -521,11 +528,11 @@ private fun VerdictHero(
         color = style.container
     ) {
         Box {
-            // Dekoratives Cookie-Siegel im Hintergrund
+            // Dekoratives Cookie-Siegel, in die Ecke gerückt, damit es den Ring nicht berührt
             Box(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(16.dp)
+                    .offset(x = 20.dp, y = (-20).dp)
                     .size(96.dp)
                     .clip(CookieShape(scallops = 12, amplitude = 0.06f))
                     .background(style.onContainer.copy(alpha = 0.06f))
@@ -537,7 +544,7 @@ private fun VerdictHero(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                VerdictGauge(verdict, style, malicious, suspicious, total)
+                VerdictGauge(verdict, style, ballots, vetoes)
 
                 Text(
                     text = style.title,
@@ -565,105 +572,51 @@ private fun VerdictHero(
     }
 }
 
+/** Der Stimmenring mit der Antwort in der Mitte. Unbewegt, bis das Urteil animiert wird. */
 @Composable
-private fun VerdictGauge(
-    verdict: Verdict,
-    style: VerdictStyle,
-    malicious: Int,
-    suspicious: Int,
-    total: Int
-) {
-    val maliciousFraction = if (total > 0) malicious.toFloat() / total else 0f
-    val suspiciousFraction = if (total > 0) suspicious.toFloat() / total else 0f
-
-    val animMal = remember { Animatable(0f) }
-    val animSus = remember { Animatable(0f) }
-    LaunchedEffect(maliciousFraction, suspiciousFraction) {
-        animSus.animateTo(suspiciousFraction, spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessLow))
-    }
-    LaunchedEffect(maliciousFraction) {
-        animMal.animateTo(maliciousFraction, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessVeryLow))
-    }
-
-    // Pulsierender Glow
-    val infinite = rememberInfiniteTransition(label = "glow")
-    val glow by infinite.animateFloat(
-        initialValue = 0.92f, targetValue = 1.06f,
-        animationSpec = infiniteRepeatable(tween(1700), RepeatMode.Reverse), label = "glowScale"
-    )
-
-    val trackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.45f)
-    val isSafe = verdict == Verdict.SAFE
-    val warnColor = MaterialTheme.expressive.warning
-    val glowBrush = remember(style.color) {
-        Brush.radialGradient(colors = listOf(style.color.copy(alpha = 0.30f), Color.Transparent))
-    }
-
-    Box(modifier = Modifier.size(216.dp), contentAlignment = Alignment.Center) {
-        // Glow-Hintergrund (Cookie-Form, charakteristisch für Expressive)
-        Box(
-            modifier = Modifier
-                .size(150.dp)
-                // graphicsLayer statt scale(): animierter Glow nur in der Draw-Phase
-                .graphicsLayer { scaleX = glow; scaleY = glow }
-                .clip(CookieShape(scallops = 14, amplitude = 0.05f))
-                .background(glowBrush)
+private fun VerdictGauge(verdict: Verdict, style: VerdictStyle, ballots: List<Ballot>, vetoes: Int) {
+    VoteRing(
+        ballots = ballots,
+        colors = VoteRingDefaults.colors(
+            // Nur ohne Einwände trägt der ganze Ring die Farbe des Urteils. Sonst treten die
+            // übrigen Stimmen zurück, damit Vetos und Verdachtsfälle sofort auffallen.
+            clear = if (verdict == Verdict.SAFE) style.color else style.onContainer.copy(alpha = 0.3f),
+            abstained = style.onContainer.copy(alpha = 0.6f),
+            open = style.onContainer.copy(alpha = 0.45f)
         )
-
-        androidx.compose.foundation.Canvas(modifier = Modifier.size(190.dp)) {
-            val stroke = 20.dp.toPx()
-            // Hintergrundring
-            drawCircle(color = trackColor, radius = (size.minDimension - stroke) / 2, style = Stroke(width = stroke))
-            if (isSafe) {
-                drawArc(
-                    color = style.color, startAngle = -90f, sweepAngle = 360f, useCenter = false,
-                    style = Stroke(width = stroke, cap = StrokeCap.Round)
-                )
-            } else if (verdict != Verdict.UNKNOWN) {
-                // Verdächtig-Segment (hinter dem schädlichen)
-                if (animSus.value > 0f) {
-                    drawArc(
-                        color = warnColor, startAngle = -90f + animMal.value * 360f,
-                        sweepAngle = (animSus.value * 360f).coerceAtLeast(6f), useCenter = false,
-                        style = Stroke(width = stroke, cap = StrokeCap.Round)
-                    )
-                }
-                // Schädlich-Segment
-                drawArc(
-                    color = style.color, startAngle = -90f,
-                    sweepAngle = (animMal.value * 360f).coerceAtLeast(if (malicious > 0) 8f else 0f),
-                    useCenter = false, style = Stroke(width = stroke, cap = StrokeCap.Round)
-                )
-            }
+    ) {
+        val answer = when (verdict) {
+            Verdict.MALICIOUS -> pluralStringResource(R.plurals.ring_answer_vetoes, vetoes, vetoes)
+            Verdict.SUSPICIOUS -> stringResource(R.string.ring_answer_doubts)
+            Verdict.SAFE -> stringResource(R.string.ring_answer_clear)
+            Verdict.UNKNOWN -> stringResource(R.string.ring_answer_unknown)
         }
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(style.icon, contentDescription = null, tint = style.color, modifier = Modifier.size(40.dp))
-            Spacer(Modifier.height(4.dp))
-            if (isSafe) {
-                Text("100%", fontSize = 30.sp, fontWeight = FontWeight.Black, color = style.onContainer)
-                Text("undetected", style = MaterialTheme.typography.labelMedium, color = style.onContainer.copy(alpha = 0.7f))
-            } else if (verdict == Verdict.UNKNOWN) {
-                Text("–", fontSize = 34.sp, fontWeight = FontWeight.Black, color = style.onContainer)
-            } else {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    AnimatedCounter(
-                        target = if (malicious > 0) malicious else suspicious,
-                        color = style.onContainer,
-                        fontSize = 36.sp
-                    )
-                    Text(
-                        " / $total",
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = style.onContainer.copy(alpha = 0.7f),
-                        modifier = Modifier.padding(bottom = 4.dp)
-                    )
-                }
-                Text("detections", style = MaterialTheme.typography.labelMedium, color = style.onContainer.copy(alpha = 0.7f))
-            }
+        Column(
+            modifier = Modifier.width(124.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            RingLine(answer.substringBefore('\n'), 52.sp, 60.dp, FontWeight.Black, style.onContainer)
+            RingLine(answer.substringAfter('\n'), 20.sp, 28.dp, FontWeight.Bold, style.onContainer)
         }
     }
+}
+
+/** Eine Zeile im Ring: wächst mit der Schriftgröße, aber nie über den Ring hinaus. */
+@Composable
+private fun RingLine(text: String, size: TextUnit, limit: Dp, weight: FontWeight, color: Color) {
+    val max = with(LocalDensity.current) { minOf(size.toPx(), limit.toPx()).toSp() }
+    BasicText(
+        text = text,
+        maxLines = 1,
+        softWrap = false,
+        style = MaterialTheme.typography.displayMedium.copy(
+            color = color,
+            fontWeight = weight,
+            lineHeight = TextUnit.Unspecified,
+            textAlign = TextAlign.Center
+        ),
+        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = max, stepSize = 0.5.sp)
+    )
 }
 
 // ============================================================================

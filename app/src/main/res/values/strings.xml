@@ -1,6 +1,29 @@
 <resources>
     <string name="app_name">Veto</string>
 
+    <!-- Vote ring, center: the first line is large, the second small. -->
+    <string name="ring_answer_clear">No\nvetoes</string>
+    <plurals name="ring_answer_vetoes">
+        <item quantity="one">One\nveto</item>
+        <item quantity="other">%d\nvetoes</item>
+    </plurals>
+    <string name="ring_answer_doubts">Some\ndoubts</string>
+    <string name="ring_answer_unknown">No votes\nyet</string>
+
+    <!-- Vote ring, read by TalkBack as one sentence: "67 engines, 3 vetoes, 5 abstained." -->
+    <plurals name="ring_a11y_engines">
+        <item quantity="one">%d engine</item>
+        <item quantity="other">%d engines</item>
+    </plurals>
+    <string name="ring_a11y_no_vetoes">no vetoes</string>
+    <plurals name="ring_a11y_vetoes">
+        <item quantity="one">%d veto</item>
+        <item quantity="other">%d vetoes</item>
+    </plurals>
+    <string name="ring_a11y_doubts">%d suspicious</string>
+    <string name="ring_a11y_abstained">%d abstained</string>
+    <string name="ring_a11y_no_votes">No votes yet</string>
+
     <!-- Colors -->
     <string name="settings_appearance">Appearance</string>
     <string name="settings_wallpaper_colors">Use wallpaper colors</string>
