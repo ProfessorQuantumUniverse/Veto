@@ -1,0 +1,236 @@
+# Veto: Designkonzept
+
+## Die Idee
+
+**Rund 70 Engines stimmen ab. Jede kann ein Veto einlegen.**
+
+Alles Besondere an der App kommt aus diesem Satz. Was sich nicht daraus ableiten lässt, ist normales Material 3.
+
+- **Gefühl:** ruhig und souverän, mit einer Prise Drama. Wie ein Gremium, das kurz berät und dann klar antwortet.
+- **Nicht:** Hacker-Film, Angstmache, Antivirus-Werbung, Konfetti.
+
+### Entschieden
+
+| Frage | Entscheidung |
+|---|---|
+| Charakter | Ruhig, Drama nur beim Urteil |
+| Ringform | Kantige Segmente |
+| Farben | Eigenes Indigo als Standard, Material You per Schalter |
+| Details in 4.0 | Ring abtasten, Mini-Ringe, Teilen-Bild |
+| Neue Funktionen in 4.0 | Dateien an Veto teilen, App deinstallieren, Widget |
+| Startseite | Ring deiner Apps statt Punktzahl |
+| Veröffentlichung | Ein großes 4.0 |
+| Später | Meinungsänderungen |
+
+### Die Prise Drama
+
+Drama gibt es nur an **einer** Stelle: beim Urteil nach einem neuen Scan.
+
+- Davor wird der Ring für 250 ms ganz still.
+- Vetos springen kräftig heraus, mit hartem Schlag.
+- Beim erneuten Öffnen eines Berichts entfällt beides. Der Ring ist sofort da.
+
+## Der Stimmenring
+
+Ein Segment pro Engine, überall dasselbe Bauteil.
+
+| Stimme | Daten | Aussehen |
+|---|---|---|
+| Kein Einwand | `harmless`, `undetected` | gefüllt, liegt im Ring |
+| Verdacht | `suspicious` | Warnfarbe, 4 dp nach außen |
+| Veto | `malicious` | Gefahrenfarbe, 8 dp nach außen |
+| Enthaltung | `type-unsupported`, `timeout`, `confirmed-timeout`, `failure` | nur Kontur |
+| Noch offen | noch kein Ergebnis | blasser Punkt |
+
+### Maße (Startwerte, am Gerät nachschärfen)
+
+| | Groß | Mini |
+|---|---|---|
+| Durchmesser | 216 dp | 46 dp |
+| Segmentlänge | 20 dp | 5 dp |
+| Lücke | etwa 2 dp | keine |
+| Ecken | 1,5 dp | 0 |
+
+- **Reihenfolge:** alphabetisch nach Engine, Start oben. So bleibt der Platz einer Engine möglichst gleich.
+- **Mini-Ring:** 70 Segmente wären auf 46 dp nur Matsch. Er zeigt deshalb einen durchgehenden Bogen, aus dem nur Vetos und Verdachtsfälle herausstehen, jeweils mindestens 3 dp breit. Liegen mehrere nebeneinander, verschmelzen sie.
+- **Farbenblind lesbar:** Ein Veto erkennt man auch an der Position.
+- **Gesamtzahl:** ohne Enthaltungen, wie heute in `AnalysisStats.total`.
+- **TalkBack:** ein Satz: „67 engines, 3 vetoes, 5 abstained.“
+
+## Die großen Momente
+
+### 1. Die Beratung (Warten)
+
+Ersetzt den pulsierenden Schild in `ScanningOverlay`.
+
+| Phase | Ring |
+|---|---|
+| `CHECKING` | blasse Punkte, ein Licht läuft einmal pro 2 s herum |
+| `UPLOADING` | füllt sich mit dem echten Fortschritt |
+| `ANALYZING` | Segmente heben und senken sich leicht versetzt um 2 dp |
+| `FETCHING` | alles wird still |
+
+**Nie Stimmen vortäuschen.** `AnalysisAttributes.stats` ist modelliert, das Polling wertet aber nur `status` aus. Zuerst testen, ob VirusTotal während `in-progress` brauchbare Zwischenstände liefert. Nur dann rasten Stimmen live ein.
+
+### 2. Das Urteil (Ergebnis)
+
+1. 250 ms Stille.
+2. Segmente rasten reihum ein, 600 ms.
+3. **Kein Veto:** Der Ring schließt sich, ein weicher Schlag.
+4. **Vetos:** Sie springen heraus, federnd, zusammen höchstens 400 ms. Höchstens drei harte Schläge.
+
+Tippen überspringt alles. Ein einzelnes Veto bleibt leiser als vierzig: ein Schlag, kein roter Vollflächen-Hintergrund. Es kann ein Fehlalarm sein.
+
+### 3. Meinungsänderung (später)
+
+Beim Öffnen gespeicherter Scans lädt `openSaved` den Bericht neu und überschreibt den alten. Später vor dem Überschreiben vergleichen: „2 engines changed their mind since June.“
+
+## Die feinen Details
+
+### Ring abtasten
+
+- Finger etwa 200 ms auf dem Ring halten, dann entlangfahren. Durch das Halten bleibt normales Scrollen möglich.
+- Das Segment unter dem Finger wächst um 4 dp, die Nachbarn um 2 dp.
+- In der Mitte steht statt des Urteils der Engine-Name und ihr Ergebnis, zum Beispiel „Kaspersky“ und „Trojan.Generic“.
+- Pro Segment ein sehr leichter Tick, bei einem Veto ein deutlicher.
+- Loslassen: Nach 1 s kommt das Urteil zurück.
+- Tippen auf ein Veto scrollt zur passenden Zeile, die kurz aufleuchtet.
+- Alle Informationen stehen weiterhin in der Liste. Der Ring ist nie der einzige Weg.
+- Beim ersten Ergebnis erscheint einmal „Hold the ring to meet the engines“.
+
+### Mini-Ringe
+
+- Ersetzen in `SavedScanCard` das Cookie-Icon.
+- Beim Öffnen wächst der Mini-Ring zum großen Ring. Dabei teilt sich der Bogen in einzelne Segmente.
+- Beim Zurückgehen läuft es rückwärts, auch mit der Zurück-Geste.
+- Beim Scrollen bleiben sie unbewegt.
+
+### Teilen-Bild
+
+- Hochformat 4:5, 1080 × 1350 px, immer in Indigo und dunkel. So ist es sofort als Veto erkennbar.
+- Inhalt: Ring, Urteil, Zahl der Engines, Datum, kleines Logo.
+- **Dateiname und URL sind standardmäßig aus**, per Schalter in der Vorschau. Bei schädlichen Links nie eine anklickbare Adresse zeigen, sondern `example[.]com`.
+- Das heutige Teilen als Text bleibt als zweite Option.
+- Entsteht komplett auf dem Gerät.
+
+### Kleine Zustände
+
+| Ort | Was passiert |
+|---|---|
+| Upload-Frage | Der Ring hat unten eine Lücke, die Datei wartet davor |
+| Zustimmung | Die Datei gleitet hinein, die Lücke schließt sich |
+| Ablehnung | Die Datei gleitet zurück, ohne Fehlerton |
+| Rate-Limit | Vier Blöcke für vier Anfragen pro Minute |
+| Leere Liste | Ein leerer Ring aus Konturen |
+| Speichern | Ein Segment springt kurz hoch |
+| Löschen | Der Mini-Ring öffnet sich und verblasst, mit „Undo“ |
+| App-Prüfung | Fortschritt als Ring, ein Segment pro App. Das steht dabei |
+| App-Start | Der Ring schließt sich einmal zum Logo, ohne den Start zu verzögern |
+
+### Texte
+
+Kurz, erwachsen, nie panisch. Die App ist heute auf Englisch, also auch diese Texte.
+
+| Situation | Text |
+|---|---|
+| Kein Veto | **No vetoes.** 67 engines had no objection. |
+| Ein Veto | **One veto.** 66 of 67 engines had no objection. This can be a false alarm. |
+| Viele Vetos | **41 vetoes.** Best not to open this. |
+| Verdacht | **Some doubts.** 2 engines found something suspicious. |
+| Unbekannt | **No votes yet.** VirusTotal has no results for this. |
+| Upload-Frage | **Nobody knows this file yet.** Nothing has left your phone. |
+| Rate-Limit | **Short recess.** Next request in 40 seconds. |
+| Leere Liste | **No votes yet.** Your saved scans will show up here. |
+
+„No vetoes“ heißt nie „sicher“. Das Wort „safe“ und „100%“ kommen im Ergebnis nicht vor.
+
+Dabei gleich beheben: Heute steht schon bei einem einzigen Treffer „Multiple engines flag this as malicious.“
+
+### Haptik
+
+| Bedeutung | Gefühl |
+|---|---|
+| Segment beim Abtasten | sehr leichter Tick |
+| Kein Veto | weicher Abschluss (`SUCCESS`) |
+| Veto | harter Schlag (`WARNING`, bisher ungenutzt) |
+| Normale Buttons | wie bisher |
+
+## Neue Funktionen
+
+### Startseite: Ring deiner Apps
+
+Ersetzt die Aurora-Karte „Ready to scan“. Hier ist **jedes Segment eine App**, nicht eine Engine. Das muss dabeistehen.
+
+- **In der Mitte:** die Zahl geprüfter Apps. Darunter „3 unknown · 1 with vetoes“.
+- **Aussehen:** geprüft gefüllt, Veto nach außen, unbekannt als Kontur, ungeprüft als blasser Punkt.
+- **Viele Apps:** höchstens 72 Blöcke, darüber anteilig zusammengefasst. Gibt es Vetos, bleibt mindestens eins sichtbar.
+- **Tippen** öffnet die App-Liste, bei Vetos gleich gefiltert.
+- **Noch nichts geprüft:** leerer Ring, „Your apps haven't been checked yet.“
+- **Kein API-Schlüssel:** offener Ring mit Hinweis, wie bisher.
+- Das Tageskontingent bleibt sichtbar, aber kleiner.
+- **Keine Punktzahl.** Veto kann nicht sagen, wie sicher ein Handy ist, nur wer etwas einzuwenden hat.
+- System-Apps zählen nicht mit, weil sie nie Teil der Sammelprüfung sind.
+
+### Dateien an Veto teilen
+
+- Veto erscheint im Teilen-Menü für Dateien, zuerst nur für eine Datei auf einmal.
+- Danach läuft derselbe Weg wie bei „Check your own file“: erst der Hash, dann bei Bedarf die Frage.
+- **Geteilte Dateien fragen vor dem Upload immer**, auch wenn „Ask before uploading“ aus ist. Teilen ist schnell versehentlich passiert.
+- Läuft schon ein Scan: „One vote at a time. Try again when this one is done.“
+
+### App deinstallieren
+
+- Bei Apps mit Veto oder Verdacht gibt es im Bericht und in den App-Details den Button „Uninstall“.
+- Er öffnet den Dialog von Android. Veto löscht nie selbst.
+- Bei genau einem Veto steht „App info“ zuerst, denn es kann ein Fehlalarm sein.
+- Nach dem Deinstallieren verschwindet das Segment aus dem App-Ring.
+- System-Apps bekommen nur „App info“.
+
+### Widget
+
+- Zeigt den App-Ring, die Zahlen und das Datum der letzten Prüfung.
+- Tippen öffnet die App-Liste. In der breiten Größe kommen „Link“ und „File“ als Schnellzugriff dazu.
+- Es liest nur gespeicherte Ergebnisse und stellt **keine Anfragen im Hintergrund**.
+- App-Namen stehen nie im Widget.
+
+### Bewusst nicht dabei
+
+| Funktion | Grund |
+|---|---|
+| Security Score | Eine erfundene Zahl, passt nicht zur ehrlichen Abstimmung |
+| Automatische Hintergrundprüfung | Schon in Issue 4 abgelehnt: zu nah an einem Antivirus, zu wenig Kontingent |
+| Automatischer Upload | Widerspricht „Nothing has left your phone“ |
+| Wechsel zwischen mehreren API-Schlüsseln | VirusTotal verbietet, Limits mit mehreren Konten zu umgehen (Issue 8) |
+| QR-Code prüfen | Nicht ausgewählt, Idee für später |
+
+## Farben
+
+Die eigene Palette gibt es schon: `PrimaryLight` `#4D54D8` und `PrimaryDark` `#C0C1FF` liegen nah am Logo. Ab Android 12 sieht sie nur niemand, weil `dynamicColor` standardmäßig an ist und ein Schalter fehlt.
+
+- **Standard:** eigene Palette.
+- **Einstellung:** „Use wallpaper colors“. Bestehende Nutzer bekommen einmalig einen Hinweis darauf.
+- **Pink und Cyan** aus der jetzigen Palette nur sparsam verwenden. Indigo soll führen.
+- **Rot, Orange, Grün** nur für Urteile, nie als Deko. Sie bleiben vom Hintergrundbild unabhängig, wie bisher.
+
+## Form und Bewegung
+
+- Klare, leicht kantige Formen am Ring, passend zum Schild im Logo. Karten bleiben M3.
+- **Weg damit:** `CookieShape`, Aurora-Verlauf, dauerhaft pulsierender Glow.
+- Nichts bewegt sich endlos, außer es wird wirklich gewartet.
+- Bei deaktivierten Systemanimationen erscheint sofort das Endbild.
+
+## Wo Ruhe bleibt
+
+Einstellungen, URL-Eingabe, Dateiauswahl, Suche und Detailkarten bleiben Material 3 ohne Extras.
+
+**Test für jedes neue Detail:**
+
+1. Erzählt es etwas Wahres über die Abstimmung?
+2. Ist die App damit genauso schnell?
+3. Ist es beim fünfzigsten Mal noch angenehm?
+
+Einmal Nein heißt weglassen.
+
+## Umsetzung
+
+Reihenfolge, Technik und Abnahme stehen in `UEBERGABE.md`.
