@@ -14,6 +14,8 @@ import com.quantum_prof.vtscansuite.data.repository.PrefsRepository
 import com.quantum_prof.vtscansuite.domain.repository.VirusTotalRepository
 import com.quantum_prof.vtscansuite.domain.usecase.HashFileUseCase
 import com.quantum_prof.vtscansuite.domain.usecase.InstalledApp
+import com.quantum_prof.vtscansuite.ui.components.votering.ballotsOf
+import com.quantum_prof.vtscansuite.ui.components.votering.lettersOf
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -275,7 +277,8 @@ class AppCheckManager @Inject constructor(
     }
 
     private fun FileReportResponse?.toRecord(app: InstalledApp, hash: String): AppScanRecord {
-        val stats = this?.data?.attributes?.lastAnalysisStats
+        val attributes = this?.data?.attributes
+        val stats = attributes?.lastAnalysisStats
         return AppScanRecord(
             packageName = app.packageName,
             sha256 = hash,
@@ -285,7 +288,8 @@ class AppCheckManager @Inject constructor(
             outcome = AppScanOutcome.KNOWN,
             malicious = stats?.malicious ?: 0,
             suspicious = stats?.suspicious ?: 0,
-            total = stats?.total ?: 0
+            total = stats?.total ?: 0,
+            votes = attributes?.let { lettersOf(ballotsOf(it.lastAnalysisResults.values, it.lastAnalysisStats)) }
         )
     }
 

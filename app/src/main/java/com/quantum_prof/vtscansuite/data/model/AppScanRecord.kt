@@ -29,7 +29,12 @@ data class AppScanRecord(
     val outcome: AppScanOutcome,
     val malicious: Int = 0,
     val suspicious: Int = 0,
-    val total: Int = 0
+    val total: Int = 0,
+    /**
+     * Der Ring in Kurzform, ein Buchstabe pro Engine. Null bei Einträgen aus der Zeit vor 4.0;
+     * dort sind nur die Summen bekannt.
+     */
+    val votes: String? = null
 ) {
     /** Wie viele Engines etwas gemeldet haben. */
     val flagged: Int get() = malicious + suspicious

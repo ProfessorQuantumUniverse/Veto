@@ -9,6 +9,7 @@ import androidx.core.content.ContextCompat
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
 import com.quantum_prof.vtscansuite.data.model.SavedScan
 import com.quantum_prof.vtscansuite.data.remote.RateLimitException
+import com.quantum_prof.vtscansuite.data.repository.ApiBudgetRepository
 import com.quantum_prof.vtscansuite.data.repository.PrefsRepository
 import com.quantum_prof.vtscansuite.data.repository.SavedScansRepository
 import com.quantum_prof.vtscansuite.domain.repository.ProgressCallback
@@ -21,6 +22,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -43,9 +46,13 @@ sealed interface ScanState {
     data class Success(
         val report: FileReportResponse,
         val label: String,
-        val isNew: Boolean
+        val isNew: Boolean,
+        val refresh: Refresh = Refresh.DONE
     ) : ScanState
-    data class Error(val message: String, val label: String, val isRateLimit: Boolean = false) : ScanState
+    data class Error(val message: String, val label: String, val limit: RateLimit? = null) : ScanState
+
+    /** Der Nutzer hat abgebrochen. [stage] sagt ehrlich, was VirusTotal bis dahin schon hat. */
+    data class Cancelled(val label: String, val stage: CancelStage) : ScanState
 
     /**
      * VirusTotal kennt die Datei nicht – für eine Analyse müsste sie vollständig hochgeladen
@@ -60,6 +67,34 @@ sealed interface ScanState {
     ) : ScanState
 }
 
+/** Ob ein gespeicherter Bericht gerade aufgefrischt wird. */
+enum class Refresh { RUNNING, DONE, FAILED }
+
+/** @param retryAt wann nach heutigem Wissen wieder eine Anfrage frei ist, sonst null. */
+data class RateLimit(val retryAt: Long?, val isDaily: Boolean)
+
+enum class CancelStage {
+    /** Eine Datei wurde bisher nur nachgeschlagen. */
+    BEFORE_UPLOAD,
+
+    /** Ein Link wurde bisher nur nachgeschlagen. */
+    BEFORE_SUBMIT,
+
+    /** Mitten im Senden: Was angekommen ist, lässt sich von hier aus nicht sagen. */
+    WHILE_SENDING,
+
+    /** VirusTotal hat alles und rechnet ohne uns weiter. */
+    AFTER_UPLOAD;
+
+    companion object {
+        fun of(phase: ScanPhase, isLink: Boolean): CancelStage = when (phase) {
+            ScanPhase.CHECKING -> if (isLink) BEFORE_SUBMIT else BEFORE_UPLOAD
+            ScanPhase.UPLOADING, ScanPhase.SUBMITTING -> WHILE_SENDING
+            ScanPhase.ANALYZING, ScanPhase.FETCHING -> AFTER_UPLOAD
+        }
+    }
+}
+
 /**
  * Führt Scans in einem App-weiten Scope aus (überlebt das Schließen der Activity).
  * Zusammen mit [ScanService] (Foreground-Service) läuft der Scan auch weiter,
@@ -71,7 +106,8 @@ class ScanManager @Inject constructor(
     private val repository: VirusTotalRepository,
     private val hashFileUseCase: HashFileUseCase,
     private val prefs: PrefsRepository,
-    private val savedScansRepository: SavedScansRepository
+    private val savedScansRepository: SavedScansRepository,
+    private val budget: ApiBudgetRepository
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -83,6 +119,22 @@ class ScanManager @Inject constructor(
         private set
 
     private var job: Job? = null
+
+    /**
+     * Der laufende Vorgang. Nach einem Abbruch kann der alte noch einen letzten Fortschritt
+     * melden (OkHttp sendet von eigenen Threads); nur der aktuelle darf den Zustand ändern.
+     */
+    private var current = Any()
+
+    private var lastRequest: (() -> Unit)? = null
+
+    private var isLink = false
+
+    private fun publish(run: Any, state: ScanState) = synchronized(this) {
+        if (run === current) _state.value = state
+    }
+
+    private fun newRun(): Any = Any().also { synchronized(this) { current = it } }
 
     /** Offene Upload-Rückfrage; wird von der UI mit true/false beantwortet. */
     @Volatile
@@ -98,22 +150,42 @@ class ScanManager @Inject constructor(
         }
     }
 
-    fun scanUrl(url: String) = start(url.trim()) { key, onProgress ->
-        repository.scanUrl(key, url, onProgress)
+    fun scanUrl(url: String) {
+        lastRequest = { scanUrl(url) }
+        start(url.trim(), isLink = true) { _, key, onProgress -> repository.scanUrl(key, url, onProgress) }
     }
 
-    fun scanApp(apkFile: File, name: String, isSystemApp: Boolean = false) = start(name) { key, onProgress ->
-        val subject = if (isSystemApp) UploadSubject.SYSTEM_APP else UploadSubject.INSTALLED_APP
-        analyzeFile(key, apkFile, subject, onProgress, deleteAfter = false)
+    fun scanApp(apkFile: File, name: String, isSystemApp: Boolean = false) {
+        lastRequest = { scanApp(apkFile, name, isSystemApp) }
+        start(name) { run, key, onProgress ->
+            val subject = if (isSystemApp) UploadSubject.SYSTEM_APP else UploadSubject.INSTALLED_APP
+            analyzeFile(run, key, apkFile, subject, onProgress, deleteAfter = false)
+        }
     }
 
     fun scanUri(uri: Uri) {
+        lastRequest = { scanUri(uri) }
         val name = queryDisplayName(uri) ?: "file"
-        start(name) { key, onProgress ->
+        start(name) { run, key, onProgress ->
             onProgress(ScanPhase.CHECKING, null)
             val temp = copyToCache(uri, name)
-            analyzeFile(key, temp, UploadSubject.PICKED_FILE, onProgress, deleteAfter = true)
+            analyzeFile(run, key, temp, UploadSubject.PICKED_FILE, onProgress, deleteAfter = true)
         }
+    }
+
+    /** Denselben Scan nach einem Fehler noch einmal versuchen. */
+    fun retry() {
+        lastRequest?.invoke()
+    }
+
+    /** Bricht den laufenden Scan ab. Bereits Gesendetes holt das nicht zurück. */
+    fun cancel() {
+        synchronized(this) {
+            val running = _state.value as? ScanState.Running ?: return
+            current = Any()
+            _state.value = ScanState.Cancelled(running.label, CancelStage.of(running.phase, isLink))
+        }
+        job?.cancel()
     }
 
     /** Der Nutzer hat dem Upload dieser einen Datei zugestimmt. */
@@ -127,24 +199,27 @@ class ScanManager @Inject constructor(
     }
 
     /**
-     * Öffnet einen gespeicherten Scan und lädt seine Informationen frisch nach.
-     * Schlägt die Aktualisierung fehl (offline/Rate-Limit), wird der gespeicherte
-     * Bericht angezeigt. Kein Foreground-Service – das ist eine schnelle In-App-Abfrage.
+     * Öffnet einen gespeicherten Scan sofort und fragt danach nach einer neueren Fassung.
+     * Schlägt das fehl (offline/Rate-Limit), bleibt der gespeicherte Bericht stehen.
+     * Kein Foreground-Service – das ist eine schnelle In-App-Abfrage.
      */
     fun openSaved(saved: SavedScan) {
         if (job?.isActive == true) return
         currentLabel = saved.label
+        val run = newRun()
+        val opened = ScanState.Success(saved.report, saved.label, isNew = false, refresh = Refresh.RUNNING)
+        publish(run, opened)
         job = scope.launch {
-            _state.value = ScanState.Running(ScanPhase.FETCHING, null, System.currentTimeMillis(), saved.label)
             val key = prefs.apiKeyFlow.first()?.takeIf { it.isNotBlank() }
             val fresh = if (key.isNullOrBlank()) null
             else repository.getReport(key, saved.id, saved.isUrl).getOrNull()
 
             if (fresh != null && fresh.data.attributes.lastAnalysisResults.isNotEmpty()) {
                 runCatching { savedScansRepository.upsert(saved.copy(report = fresh)) }
-                _state.value = ScanState.Success(fresh, saved.label, isNew = false)
+                publish(run, opened.copy(report = fresh, refresh = Refresh.DONE))
             } else {
-                _state.value = ScanState.Success(saved.report, saved.label, isNew = false)
+                // Ohne Schlüssel wurde gar nicht erst gefragt.
+                publish(run, opened.copy(refresh = if (key.isNullOrBlank()) Refresh.DONE else Refresh.FAILED))
             }
         }
     }
@@ -159,6 +234,7 @@ class ScanManager @Inject constructor(
      *   → Fehler melden. Es wird nichts hochgeladen.
      */
     private suspend fun analyzeFile(
+        run: Any,
         key: String,
         file: File,
         subject: UploadSubject,
@@ -188,9 +264,11 @@ class ScanManager @Inject constructor(
                 // ein Ergebnis. Zurückfragen, sofern der Nutzer das nicht abgeschaltet hat.
                 else -> {
                     val mustAsk = prefs.askBeforeUploadFlow.first()
-                    if (mustAsk && !awaitUploadConsent(file, subject)) {
+                    if (mustAsk && !awaitUploadConsent(run, file, subject)) {
                         Result.failure(UploadDeclinedException())
                     } else {
+                        // Kam der Abbruch genau jetzt, geht nichts mehr raus.
+                        currentCoroutineContext().ensureActive()
                         repository.uploadFile(key, file, knownHash = hash, onProgress = onProgress)
                     }
                 }
@@ -212,22 +290,23 @@ class ScanManager @Inject constructor(
      * Hält den Scan an und fragt die Zustimmung für genau diesen Upload ab. Kein erneuter
      * Lookup, der Scan wartet einfach an dieser Stelle.
      */
-    private suspend fun awaitUploadConsent(file: File, subject: UploadSubject): Boolean {
+    private suspend fun awaitUploadConsent(run: Any, file: File, subject: UploadSubject): Boolean {
         val decision = CompletableDeferred<Boolean>()
         uploadDecision = decision
-        _state.value = ScanState.UploadConsent(
-            label = currentLabel.ifBlank { file.name },
-            sizeBytes = file.length(),
-            subject = subject
+        publish(
+            run,
+            ScanState.UploadConsent(
+                label = currentLabel.ifBlank { file.name },
+                sizeBytes = file.length(),
+                subject = subject
+            )
         )
         return try {
             val granted = decision.await()
             if (granted) {
                 // Sofort zurück in den Laufzustand: das Hashen einer großen APK dauert,
                 // und so lange soll der Dialog nicht stehen bleiben.
-                _state.value = ScanState.Running(
-                    ScanPhase.UPLOADING, 0f, System.currentTimeMillis(), currentLabel
-                )
+                publish(run, ScanState.Running(ScanPhase.UPLOADING, 0f, System.currentTimeMillis(), currentLabel))
             }
             granted
         } finally {
@@ -237,26 +316,29 @@ class ScanManager @Inject constructor(
 
     private fun start(
         label: String,
-        block: suspend (key: String, onProgress: ProgressCallback) -> Result<FileReportResponse>
+        isLink: Boolean = false,
+        block: suspend (run: Any, key: String, onProgress: ProgressCallback) -> Result<FileReportResponse>
     ) {
         if (job?.isActive == true) return // immer nur ein Scan gleichzeitig
         currentLabel = label
+        this.isLink = isLink
+        val run = newRun()
         job = scope.launch {
             val key = prefs.apiKeyFlow.first()?.takeIf { it.isNotBlank() }
             if (key.isNullOrBlank()) {
-                _state.value = ScanState.Error("Your API key is missing or invalid.", label)
+                publish(run, ScanState.Error("Your API key is missing or invalid.", label))
                 return@launch
             }
-            _state.value = ScanState.Running(ScanPhase.CHECKING, null, System.currentTimeMillis(), label)
+            publish(run, ScanState.Running(ScanPhase.CHECKING, null, System.currentTimeMillis(), label))
             startService()
 
             val onProgress: ProgressCallback = { phase, progress ->
                 val started = (_state.value as? ScanState.Running)?.startedAt ?: System.currentTimeMillis()
-                _state.value = ScanState.Running(phase, progress, started, label)
+                publish(run, ScanState.Running(phase, progress, started, label))
             }
 
-            val result = runCatching { block(key, onProgress) }.getOrElse { Result.failure(it) }
-            _state.value = result.fold(
+            val result = runCatching { block(run, key, onProgress) }.getOrElse { Result.failure(it) }
+            val end = result.fold(
                 onSuccess = { ScanState.Success(it, label, isNew = true) },
                 onFailure = {
                     // Eine abgelehnte Upload-Rückfrage ist kein Fehler, sondern ein Abbruch.
@@ -264,11 +346,19 @@ class ScanManager @Inject constructor(
                     else ScanState.Error(
                         message = it.localizedMessage ?: "Scan failed.",
                         label = label,
-                        isRateLimit = it is RateLimitException
+                        limit = (it as? RateLimitException)?.let { error -> limitFor(error) }
                     )
                 }
             )
+            publish(run, end)
         }
+    }
+
+    private suspend fun limitFor(error: RateLimitException): RateLimit {
+        val now = System.currentTimeMillis()
+        val isDaily = budget.usedToday.first() >= budget.dailyLimit.first()
+        val retryAt = error.retryAfterMs?.let { now + it } ?: budget.nextRequestAt(now)
+        return RateLimit(retryAt.takeUnless { isDaily }, isDaily)
     }
 
     /** Ergebnis als gesehen markieren (nur wenn gerade kein Scan läuft). */
@@ -279,7 +369,13 @@ class ScanManager @Inject constructor(
             declineUpload()
             return
         }
-        if (_state.value !is ScanState.Running) _state.value = ScanState.Idle
+        synchronized(this) {
+            if (_state.value is ScanState.Running) return
+            current = Any()
+            _state.value = ScanState.Idle
+        }
+        // Wird ein gespeicherter Bericht geschlossen, darf seine Auffrischung ihn nicht zurückholen.
+        job?.cancel()
     }
 
     private fun startService() {

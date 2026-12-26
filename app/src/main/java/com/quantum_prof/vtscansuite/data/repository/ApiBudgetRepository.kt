@@ -63,8 +63,19 @@ class ApiBudgetRepository @Inject constructor(
         context.budgetStore.edit { preferences -> preferences.remove(limitKey) }
     }
 
+    /** Zeitpunkte der letzten Anfragen, nur im Speicher. */
+    private val recent = ArrayDeque<Long>()
+
+    /** Wann nach eigener Zählung wieder eine Anfrage frei ist; null, wenn schon jetzt. */
+    fun nextRequestAt(now: Long = System.currentTimeMillis()): Long? =
+        synchronized(recent) { nextRequestAt(recent.toList(), now) }
+
     /** Aus dem Netzwerk-Interceptor aufgerufen; darf nicht blockieren. */
     fun recordRequest() {
+        synchronized(recent) {
+            recent.addLast(System.currentTimeMillis())
+            while (recent.size > PER_MINUTE_LIMIT) recent.removeFirst()
+        }
         scope.launch { record() }
     }
 
@@ -91,6 +102,15 @@ class ApiBudgetRepository @Inject constructor(
 
         /** So viele Apps nimmt sich ein Sammellauf höchstens vor. */
         const val MAX_PER_RUN = 100
+
+        private const val MINUTE_MS = 60_000L
+
+        /** Die viertletzte Anfrage muss eine Minute her sein, bevor die nächste durchgeht. */
+        fun nextRequestAt(requests: List<Long>, now: Long): Long? =
+            requests.takeLast(PER_MINUTE_LIMIT)
+                .takeIf { it.size == PER_MINUTE_LIMIT }
+                ?.let { it.first() + MINUTE_MS }
+                ?.takeIf { it > now }
 
         fun remaining(usedToday: Int, dailyLimit: Int = DAILY_LIMIT): Int = (dailyLimit - usedToday).coerceAtLeast(0)
     }

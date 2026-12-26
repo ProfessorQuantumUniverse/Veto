@@ -13,7 +13,6 @@ import com.quantum_prof.vtscansuite.data.repository.ApiBudgetRepository
 import com.quantum_prof.vtscansuite.data.repository.AppScanCacheRepository
 import com.quantum_prof.vtscansuite.data.repository.PrefsRepository
 import com.quantum_prof.vtscansuite.data.repository.SavedScansRepository
-import com.quantum_prof.vtscansuite.domain.repository.ScanPhase
 import com.quantum_prof.vtscansuite.domain.repository.VirusTotalRepository
 import com.quantum_prof.vtscansuite.ui.results.DomainInfo
 import com.quantum_prof.vtscansuite.ui.results.CommentsInfo
@@ -30,6 +29,7 @@ import com.quantum_prof.vtscansuite.scan.ScanManager
 import com.quantum_prof.vtscansuite.scan.ScanState
 import com.quantum_prof.vtscansuite.scan.UploadSubject
 import com.quantum_prof.vtscansuite.security.BuildIntegrity
+import com.quantum_prof.vtscansuite.ui.wording.Wording
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -205,7 +205,7 @@ class DashboardViewModel @Inject constructor(
                     // Nutzer die Upload-Frage beantwortet.
                     is ScanState.UploadConsent -> appCheckManager.recordUnknown(app)
 
-                    is ScanState.Error -> pendingSingleCheck = null
+                    is ScanState.Error, is ScanState.Cancelled -> pendingSingleCheck = null
                     else -> Unit
                 }
             }
@@ -274,6 +274,23 @@ class DashboardViewModel @Inject constructor(
     val showColorNotice: StateFlow<Boolean> = prefsRepository.colorNoticePendingFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
+    /** Null, bis die Einstellung gelesen ist, aus demselben Grund. */
+    val wording: StateFlow<Wording?> = prefsRepository.wordingFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setWording(value: Wording) {
+        viewModelScope.launch(Dispatchers.IO) { prefsRepository.setWording(value) }
+    }
+
+    /** Ob der Bericht zeigen soll, dass sich der Ring abtasten lässt: genau einmal. */
+    val showRingHint: StateFlow<Boolean> = prefsRepository.ringHintSeenFlow
+        .map { !it }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun markRingHintSeen() {
+        viewModelScope.launch(Dispatchers.IO) { prefsRepository.markRingHintSeen() }
+    }
+
     fun setWallpaperColors(enabled: Boolean) {
         viewModelScope.launch(Dispatchers.IO) { prefsRepository.setWallpaperColors(enabled) }
     }
@@ -302,6 +319,9 @@ class DashboardViewModel @Inject constructor(
 
     /** Welche App gerade einzeln geprüft wird (für die Übernahme ins Ergebnis). */
     private var pendingSingleCheck: InstalledApp? = null
+
+    /** Zu welcher App der letzte Scan gehörte, für einen neuen Versuch nach einem Fehler. */
+    private var lastSingleCheck: InstalledApp? = null
 
     fun updateClipboardUrl(url: String?) {
         _clipboardUrl.value = url
@@ -346,11 +366,13 @@ class DashboardViewModel @Inject constructor(
 
     fun scanUrl(url: String) {
         if (url.isBlank()) return
+        forgetSingleCheck()
         scanManager.scanUrl(url)
     }
 
     fun scanApp(app: InstalledApp) {
         pendingSingleCheck = app
+        lastSingleCheck = app
         scanManager.scanApp(app.apkFile, app.name, isSystemApp = app.isSystem)
     }
 
@@ -378,7 +400,23 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
-    fun scanUri(uri: Uri) = scanManager.scanUri(uri)
+    fun scanUri(uri: Uri) {
+        forgetSingleCheck()
+        scanManager.scanUri(uri)
+    }
+
+    /** Sonst landete das Ergebnis eines Links bei der zuletzt abgelehnten App. */
+    private fun forgetSingleCheck() {
+        pendingSingleCheck = null
+        lastSingleCheck = null
+    }
+
+    fun cancelScan() = scanManager.cancel()
+
+    fun retryScan() {
+        pendingSingleCheck = lastSingleCheck
+        scanManager.retry()
+    }
 
     fun toggleSave(report: FileReportResponse, label: String = "") {
         viewModelScope.launch(Dispatchers.IO) {
@@ -392,7 +430,10 @@ class DashboardViewModel @Inject constructor(
     }
 
     /** Öffnet einen gespeicherten Scan erneut – die Daten werden dabei automatisch aktualisiert. */
-    fun openSavedScan(saved: SavedScan) = scanManager.openSaved(saved)
+    fun openSavedScan(saved: SavedScan) {
+        forgetSingleCheck()
+        scanManager.openSaved(saved)
+    }
 
     fun deleteSavedScan(saved: SavedScan) {
         viewModelScope.launch(Dispatchers.IO) {
@@ -403,25 +444,18 @@ class DashboardViewModel @Inject constructor(
     private fun ScanState.toDashboardState(): DashboardState = when (this) {
         ScanState.Idle -> DashboardState.Idle
         is ScanState.Running -> DashboardState.Loading(
-            message = phaseMessage(phase),
-            progress = progress,
             phase = phase,
-            startedAt = startedAt
+            progress = progress,
+            startedAt = startedAt,
+            label = label
         )
-        is ScanState.Success -> DashboardState.Success(report, label, isNew)
-        is ScanState.Error -> DashboardState.Error(message, isRateLimit)
+        is ScanState.Success -> DashboardState.Success(report, label, isNew, refresh)
+        is ScanState.Error -> DashboardState.Error(message, label, limit)
+        is ScanState.Cancelled -> DashboardState.Cancelled(label, stage)
         is ScanState.UploadConsent -> DashboardState.UploadConsent(
             label = label,
             sizeBytes = sizeBytes,
             isInstalledApp = subject == UploadSubject.INSTALLED_APP
         )
-    }
-
-    private fun phaseMessage(phase: ScanPhase): String = when (phase) {
-        ScanPhase.CHECKING -> "Checking the VirusTotal database…"
-        ScanPhase.UPLOADING -> "Uploading file to VirusTotal…"
-        ScanPhase.SUBMITTING -> "Submitting URL for analysis…"
-        ScanPhase.ANALYZING -> "Analyzing with 70+ security engines…"
-        ScanPhase.FETCHING -> "Fetching the full report…"
     }
 }

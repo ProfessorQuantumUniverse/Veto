@@ -56,6 +56,7 @@ import com.quantum_prof.vtscansuite.ui.dashboard.components.ColorNoticeBanner
 import com.quantum_prof.vtscansuite.ui.dashboard.components.UnofficialBuildBanner
 import com.quantum_prof.vtscansuite.ui.util.HapticType
 import com.quantum_prof.vtscansuite.ui.util.triggerHaptic
+import com.quantum_prof.vtscansuite.ui.wording.words
 
 @Composable
 @Suppress("ModifierParameter") // gilt dem Ring, nicht dem ganzen Bildschirm
@@ -67,7 +68,7 @@ fun HomeScreen(
     savedCount: Int,
     onScanClipboard: (String) -> Unit,
     onNavigateTo: (DashboardSubScreen) -> Unit,
-    onOpenApps: (onlyVetoes: Boolean) -> Unit,
+    onOpenApps: (AppFilter) -> Unit,
     bulkCheck: BulkCheckState = BulkCheckState.Idle,
     /** Heute verbrauchte VirusTotal-Anfragen, lokal mitgezählt. */
     requestsUsedToday: Int = 0,
@@ -102,7 +103,14 @@ fun HomeScreen(
         if (apiKeySaved) {
             AppRingPanel(appRing, bulkCheck, ringTime, ringModifier, ringAnswerModifier, requestsUsedToday, dailyLimit) {
                 triggerHaptic(view, HapticType.CLICK)
-                onOpenApps((appRing?.vetoes ?: 0) > 0)
+                onOpenApps(
+                    when {
+                        appRing == null -> AppFilter.ALL
+                        appRing.vetoes > 0 -> AppFilter.VETOES
+                        appRing.doubts > 0 -> AppFilter.DOUBTS
+                        else -> AppFilter.ALL
+                    }
+                )
             }
         } else {
             MissingKeyPanel {
@@ -131,7 +139,7 @@ fun HomeScreen(
                     onNavigateTo(DashboardSubScreen.CustomFileScan)
                 }
             },
-            { HomeTile(ScanGlyph.Apps, stringResource(R.string.home_scan_apps), stringResource(R.string.home_scan_apps_text), it) { onOpenApps(false) } },
+            { HomeTile(ScanGlyph.Apps, stringResource(R.string.home_scan_apps), stringResource(R.string.home_scan_apps_text), it) { onOpenApps(AppFilter.ALL) } },
             {
                 val text = if (savedCount > 0) pluralStringResource(R.plurals.home_saved_count, savedCount, savedCount)
                 else stringResource(R.string.home_saved_text)
@@ -219,12 +227,13 @@ private fun AppRingPanel(
 internal fun AppRingState.summary(): String {
     if (apps == 0) return stringResource(R.string.app_ring_empty)
     if (checked == 0) return stringResource(R.string.app_ring_unchecked)
+    val words = words()
     val parts = buildList {
         if (unknown > 0) add(stringResource(R.string.app_ring_unknown, unknown))
-        if (doubts > 0) add(stringResource(R.string.app_ring_doubts, doubts))
-        if (vetoes > 0) add(stringResource(R.string.app_ring_vetoes, vetoes))
+        if (doubts > 0) add(words.appsSuspicious(doubts))
+        if (vetoes > 0) add(words.appsFlagged(vetoes))
     }
-    return if (parts.isEmpty()) stringResource(R.string.app_ring_no_vetoes) else parts.joinToString(" · ")
+    return if (parts.isEmpty()) words.appsClear else parts.joinToString(" · ")
 }
 
 /** Der App-Ring ohne Mitte, für Startseite und App-Liste derselbe. */

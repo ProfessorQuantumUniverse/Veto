@@ -131,19 +131,41 @@ import com.quantum_prof.vtscansuite.ui.util.formatEpochSeconds
 import com.quantum_prof.vtscansuite.ui.util.formatFileSize
 import com.quantum_prof.vtscansuite.ui.util.triggerHaptic
 import com.quantum_prof.vtscansuite.ui.components.BarTitle
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
+import com.quantum_prof.vtscansuite.R
+import com.quantum_prof.vtscansuite.scan.Refresh
+import com.quantum_prof.vtscansuite.ui.components.votering.RingScrub
+import com.quantum_prof.vtscansuite.ui.components.votering.Vote
+import com.quantum_prof.vtscansuite.ui.components.votering.rememberRingScrub
+import com.quantum_prof.vtscansuite.ui.components.votering.scrubbable
+import com.quantum_prof.vtscansuite.ui.wording.VerdictText
+import com.quantum_prof.vtscansuite.ui.wording.Words
+import com.quantum_prof.vtscansuite.ui.wording.words
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-
-private enum class Verdict { MALICIOUS, SUSPICIOUS, SAFE, UNKNOWN }
 
 /** Laienverständliche Erklärungen je Abschnitt – erklären auch die einzelnen Unterpunkte. */
 private object Help {
     const val DETECTION = "How VirusTotal's security engines judged this item.\n" +
         "• Malicious — the engine believes it is harmful.\n" +
         "• Suspicious — the engine is unsure but sees warning signs.\n" +
-        "• Harmless — the engine explicitly considers it safe.\n" +
+        "• Harmless — the engine explicitly rates it as harmless.\n" +
         "• Undetected — the engine scanned it and found nothing.\n" +
         "• Unsupported / Timeout / Failure — the engine could not analyse it."
     const val THREAT = "VirusTotal's aggregated guess at what this threat is, based on the labels many engines assigned.\n" +
@@ -195,7 +217,7 @@ private object Help {
     const val PE = "Internal structure of a Windows executable (PE format): its sections, imported libraries and header fields. Unusual imports or packed sections can hint at malicious behaviour."
     const val EXIF = "Metadata embedded in the file by the tool that created it — for example author, software, camera model and timestamps."
     const val ENGINES = "The individual verdict from each security vendor.\n" +
-        "• Detections — engines that flagged this item as malicious or suspicious (with the threat name they used).\n" +
+        "• Flagged — engines that rated this item as malicious or suspicious (with the threat name they used).\n" +
         "• The rest reported no threat, or could not scan this file type."
     const val ADDITIONAL = "Every other field VirusTotal returned for this item that doesn't have a dedicated section above — shown exactly as the API delivered it, so nothing is hidden (e.g. packers, Sigma/IDS results, format-specific metadata, capabilities…)."
 }
@@ -253,7 +275,14 @@ fun ResultsScreen(
     showCommunity: Boolean = true,
     comments: CommentsInfo = CommentsInfo.NotLoaded,
     onLoadComments: () -> Unit = {},
-    reveal: VerdictReveal = VerdictReveal.Done
+    reveal: VerdictReveal = VerdictReveal.Done,
+    /** Ob gerade nach einer neueren Fassung des gespeicherten Berichts gefragt wird. */
+    refresh: Refresh = Refresh.DONE,
+    /** Verbindet den Ring mit dem Scan-Fenster oder einer Liste. */
+    ringModifier: Modifier = Modifier,
+    /** Einmaliger Hinweis, dass sich der Ring abtasten lässt. */
+    showRingHint: Boolean = false,
+    onRingHintShown: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -264,16 +293,10 @@ fun ResultsScreen(
     // Systemzurück → zurück zum Dashboard (statt die App zu schließen)
     BackHandler { onBackClick() }
 
-    val verdict = when {
-        stats.malicious > 0 -> Verdict.MALICIOUS
-        stats.suspicious > 0 -> Verdict.SUSPICIOUS
-        stats.total > 0 -> Verdict.SAFE
-        else -> Verdict.UNKNOWN
-    }
     val tally = remember(stats) { stats.toTally() }
     val style = verdictStyleFor(tally, e)
-    val res = LocalResources.current
-    val text = remember(tally, res) { verdictText(res, tally) }
+    val words = words()
+    val text = remember(tally, words) { words.verdict(tally) }
     val isUrl = attr.url != null
     val hasHashes = attr.sha256 != null || attr.sha1 != null || attr.md5 != null ||
             attr.ssdeep != null || attr.tlsh != null || attr.vhash != null
@@ -282,7 +305,7 @@ fun ResultsScreen(
     var detailed by rememberSaveable { mutableStateOf(false) }
 
     // Engine-Filter
-    var onlyDetections by remember { mutableStateOf(verdict == Verdict.MALICIOUS || verdict == Verdict.SUSPICIOUS) }
+    var onlyDetections by remember { mutableStateOf(tally.vetoes + tally.doubts > 0) }
     val sortedEngines = remember(attr.lastAnalysisResults) {
         attr.lastAnalysisResults.values.sortedWith(
             compareByDescending<EngineResult> { it.category == "malicious" }
@@ -300,8 +323,44 @@ fun ResultsScreen(
     val detectionCount = detectionEngines.size
     // In Quick nur Detektionen, in Detailed die (gefilterte) volle Liste.
     val enginesToShow = if (detailed) visibleEngines else detectionEngines
+    val enginesNow = rememberUpdatedState(enginesToShow)
+    val res = LocalResources.current
 
     val ballots = remember(attr) { ballotsOf(attr.lastAnalysisResults.values, stats) }
+
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    // Die Zeile, zu der gerade aus dem Ring gesprungen wurde.
+    var litEngine by remember { mutableStateOf<String?>(null) }
+    val byName = remember(attr.lastAnalysisResults) { attr.lastAnalysisResults.values.associateBy { it.engineName } }
+    // Ohne Namen (nur Summen) gibt es nichts abzutasten.
+    val canScrub = ballots.first().engine.isNotEmpty()
+    val scrub = rememberRingScrub(
+        count = ballots.size,
+        key = ballots to words,
+        spoken = { seat ->
+            val engine = ballots[seat].engine
+            res.getString(R.string.ring_a11y_seat, engine, byName[engine]?.let(words::engine).orEmpty())
+        },
+        isRaised = { ballots[it].vote.isRaised },
+        onTick = { triggerHaptic(view, if (ballots[it].vote == Vote.VETO) HapticType.CLICK else HapticType.TICK) },
+        onOpen = { seat ->
+            val engine = ballots[seat].engine
+            val row = enginesNow.value.indexOfFirst { it.engineName == engine }
+            if (row >= 0) scope.launch {
+                triggerHaptic(view, HapticType.CLICK)
+                // Hinter den Engines kommen nur noch der Knopf und der Abstand.
+                val first = list.layoutInfo.totalItemsCount - AFTER_ENGINES - enginesNow.value.size
+                list.animateScrollToItem(first + row, -list.layoutInfo.viewportSize.height / 3)
+                litEngine = null
+                litEngine = engine
+            }
+        },
+        openLabel = stringResource(R.string.ring_a11y_show),
+        verdict = text.title
+    ).takeIf { canScrub }
+    val hint = rememberSaveable { showRingHint }
+    if (hint && canScrub) LaunchedEffect(Unit) { onRingHintShown() }
 
     // Alle Roh-Felder, die keine eigene Karte haben → „Additional data" (Detailed).
     val extraAttributes = remember(report.data.attributesRaw) {
@@ -343,7 +402,7 @@ fun ResultsScreen(
                     }
                     IconButton(onClick = {
                         triggerHaptic(view, HapticType.CLICK)
-                        shareReport(context, report, verdict)
+                        shareReport(context, shareText(report, words))
                     }) {
                         Icon(Icons.Default.Share, contentDescription = "Share")
                     }
@@ -356,6 +415,7 @@ fun ResultsScreen(
     ) { innerPadding ->
         CompositionLocalProvider(LocalShowHelp provides showHelp) {
         LazyColumn(
+            state = list,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding),
@@ -365,7 +425,19 @@ fun ResultsScreen(
                 item { ReportModeToggle(detailed = detailed, onChange = { detailed = it }) }
 
                 item {
-                    VerdictHero(style, text, ballots, tally, attr.popularThreatClassification?.suggestedThreatLabel, reveal)
+                    VerdictHero(
+                        style, text, ballots, tally, attr.popularThreatClassification?.suggestedThreatLabel, reveal,
+                        ringModifier = ringModifier,
+                        scrub = scrub,
+                        engineAt = { seat -> byName[ballots[seat].engine] },
+                        note = when (refresh) {
+                            Refresh.RUNNING -> words.refreshing
+                            Refresh.FAILED -> stringResource(R.string.refresh_failed)
+                            Refresh.DONE -> words.ringHint.takeIf { hint && scrub != null }
+                        },
+                        // Der Platz bleibt, damit unter dem Finger nichts verrutscht.
+                        isNoteVisible = refresh != Refresh.DONE || scrub?.used != true
+                    )
                 }
 
                 detailItem(reveal) { DetectionBreakdownCard(stats, e) }
@@ -448,7 +520,8 @@ fun ResultsScreen(
                     detailItem(reveal) {
                         EnginesHeader(
                             total = sortedEngines.size,
-                            detections = detectionCount,
+                            tally = tally,
+                            flagged = detectionCount,
                             onlyDetections = onlyDetections,
                             onToggle = { onlyDetections = it },
                             showFilter = detailed
@@ -456,7 +529,9 @@ fun ResultsScreen(
                     }
 
                     items(enginesToShow, key = { it.engineName }, contentType = { "engine" }) { engine ->
-                        Box(Modifier.appearsWith(reveal)) { EngineRow(engine, e) }
+                        Box(Modifier.appearsWith(reveal)) {
+                            EngineRow(engine, e, isLit = litEngine == engine.engineName) { litEngine = null }
+                        }
                     }
                 }
 
@@ -520,7 +595,14 @@ internal fun VerdictHero(
     ballots: List<Ballot>,
     tally: VoteTally,
     threatLabel: String?,
-    reveal: VerdictReveal
+    reveal: VerdictReveal,
+    @Suppress("ModifierParameter") // gilt dem Ring, nicht der Karte
+    ringModifier: Modifier = Modifier,
+    scrub: RingScrub? = null,
+    engineAt: (Int) -> EngineResult? = { null },
+    /** Eine leise Zeile ganz unten in der Karte. */
+    note: String? = null,
+    isNoteVisible: Boolean = true
 ) {
     val neutral = MaterialTheme.colorScheme.surfaceContainerHighest
     val onNeutral = MaterialTheme.colorScheme.onSurface
@@ -535,6 +617,9 @@ internal fun VerdictHero(
     ) {
         VoteRing(
             ballots = ballots,
+            modifier = ringModifier.then(if (scrub != null) Modifier.scrubbable(scrub) else Modifier),
+            scrub = scrub,
+            growsFromMini = true,
             time = reveal.time,
             castColor = onNeutral.copy(alpha = 0.45f),
             colors = VoteRingDefaults.colors(
@@ -545,7 +630,9 @@ internal fun VerdictHero(
                 open = onNeutral.copy(alpha = 0.45f)
             )
         ) {
-            RingAnswer(
+            val engine = scrub?.seat?.takeIf { it >= 0 }?.let(engineAt)
+            if (engine != null) SeatAnswer(engine, style.onContainer)
+            else RingAnswer(
                 text.answer,
                 style.onContainer,
                 Modifier.graphicsLayer {
@@ -587,9 +674,60 @@ internal fun VerdictHero(
                     )
                 }
             }
+            if (note != null) {
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = style.onContainer.copy(alpha = 0.72f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .then(if (isNoteVisible) Modifier else Modifier.alpha(0f).clearAndSetSemantics {})
+                )
+            }
         }
     }
 }
+
+/** Wer unter dem Finger liegt und was die Engine gesagt hat. */
+@Composable
+private fun SeatAnswer(engine: EngineResult, color: Color) {
+    val density = LocalDensity.current
+    // In der Mitte ist nur so viel Platz: Große Schrift wächst mit, aber nicht über den Ring.
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
+        Column(
+            modifier = Modifier.width(132.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                engine.engineName,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Black,
+                color = color,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                // „Trojan.Generic.123“ hat keine Leerzeichen: an den Punkten umbrechen, nicht mitten im Wort.
+                words().engine(engine).replace(Regex("[./:]"), "$0\u200B"),
+                style = MaterialTheme.typography.bodySmall,
+                color = when (Vote.of(engine.category)) {
+                    Vote.VETO -> MaterialTheme.expressive.danger
+                    Vote.DOUBT -> MaterialTheme.expressive.warning
+                    else -> color.copy(alpha = 0.82f)
+                },
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+/** Einträge der Liste hinter den Engines: der Knopf zu VirusTotal und der Abstand. */
+private const val AFTER_ENGINES = 2
 
 /** Erscheint mit dem Urteil: Die Zahlen darunter dürfen es nicht vorwegnehmen. */
 private fun Modifier.appearsWith(reveal: VerdictReveal): Modifier = graphicsLayer {
@@ -611,9 +749,10 @@ private fun DetectionBreakdownCard(
     stats: com.quantum_prof.vtscansuite.data.model.AnalysisStats,
     e: ExpressiveColors
 ) {
+    val words = words()
     SectionCard(
-        title = "Detection overview",
-        subtitle = "${stats.total} engines weighed in",
+        title = words.overviewTitle,
+        subtitle = words.overviewText(stats.total),
         icon = Icons.Default.Insights,
         accent = MaterialTheme.colorScheme.primary,
         help = Help.DETECTION
@@ -853,12 +992,13 @@ private fun DomainCard(info: DomainInfo, e: ExpressiveColors) {
             is DomainInfo.Ready -> {
                 val a = info.attributes
                 val s = a.lastAnalysisStats
+                val words = words()
                 val flagged = s.malicious + s.suspicious
                 KeyValueRow(
                     "Verdict",
                     when {
                         s.total == 0 -> "Not analyzed"
-                        flagged == 0 -> "Clean (${s.total} engines)"
+                        flagged == 0 -> "${words.short(s.toTally())} (${s.total} engines)"
                         else -> "$flagged of ${s.total} engines flag it"
                     },
                     when {
@@ -1247,7 +1387,9 @@ private fun YaraCard(attr: ReportAttributes) {
 @Composable
 private fun EnginesHeader(
     total: Int,
-    detections: Int,
+    tally: VoteTally,
+    /** Vetos und Verdachtsfälle zusammen. */
+    flagged: Int,
     onlyDetections: Boolean,
     onToggle: (Boolean) -> Unit,
     showFilter: Boolean
@@ -1256,7 +1398,7 @@ private fun EnginesHeader(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 4.dp)) {
         SectionHeader(
             title = "Engine results",
-            subtitle = "$total security vendors · $detections detections",
+            subtitle = pluralStringResource(R.plurals.engines_vendors, total, total) + " · " + words().short(tally),
             icon = Icons.Default.Shield,
             accent = MaterialTheme.colorScheme.primary,
             help = Help.ENGINES
@@ -1268,7 +1410,7 @@ private fun EnginesHeader(
                     triggerHaptic(view, HapticType.CLICK)
                     onToggle(false)
                 },
-                label = { Text("All ($total)") },
+                label = { Text(stringResource(R.string.engines_all, total)) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -1280,7 +1422,7 @@ private fun EnginesHeader(
                     triggerHaptic(view, HapticType.CLICK)
                     onToggle(true)
                 },
-                label = { Text("Detections ($detections)") },
+                label = { Text(stringResource(R.string.engines_flagged, flagged)) },
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = MaterialTheme.expressive.dangerContainer,
                     selectedLabelColor = MaterialTheme.expressive.onDangerContainer
@@ -1291,7 +1433,14 @@ private fun EnginesHeader(
 }
 
 @Composable
-private fun EngineRow(engine: EngineResult, e: ExpressiveColors) {
+private fun EngineRow(engine: EngineResult, e: ExpressiveColors, isLit: Boolean, onLit: () -> Unit) {
+    val glow = remember { Animatable(0f) }
+    if (isLit) LaunchedEffect(Unit) {
+        glow.snapTo(1f)
+        delay(900)
+        glow.animateTo(0f, tween(500))
+        onLit()
+    }
     val isMalicious = engine.category == "malicious"
     val isSuspicious = engine.category == "suspicious"
     val (accent, container, icon) = when {
@@ -1307,7 +1456,9 @@ private fun EngineRow(engine: EngineResult, e: ExpressiveColors) {
         color = container
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier
+                .drawBehind { if (glow.value > 0f) drawRect(accent, alpha = 0.45f * glow.value) }
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -1315,12 +1466,7 @@ private fun EngineRow(engine: EngineResult, e: ExpressiveColors) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(engine.engineName, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    engine.result ?: when (engine.category) {
-                        "type-unsupported" -> "File type not supported"
-                        "timeout" -> "Timed out"
-                        "failure" -> "Analysis failed"
-                        else -> "No threat detected"
-                    },
+                    words().engine(engine),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (isMalicious || isSuspicious) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                     fontFamily = if (engine.result != null) FontFamily.Monospace else FontFamily.Default
@@ -1421,24 +1567,23 @@ private fun openVtReport(context: android.content.Context, report: FileReportRes
 // ============================================================================
 //  TEILEN
 // ============================================================================
-private fun shareReport(context: android.content.Context, report: FileReportResponse, verdict: Verdict) {
+/** Der Bericht als Text. Dieselben Zahlen in beiden Sprachen. */
+internal fun shareText(report: FileReportResponse, words: Words): String {
     val attr = report.data.attributes
     val stats = attr.lastAnalysisStats
-    val verdictText = when (verdict) {
-        Verdict.MALICIOUS -> "MALICIOUS"
-        Verdict.SUSPICIOUS -> "SUSPICIOUS"
-        Verdict.SAFE -> "NO DETECTIONS"
-        Verdict.UNKNOWN -> "NO VERDICT"
-    }
-    val text = buildString {
+    val verdict = words.verdict(stats.toTally())
+    return buildString {
         appendLine("Veto: Analysis report")
-        appendLine("Verdict: $verdictText")
-        appendLine("Detections: ${stats.malicious} malicious / ${stats.suspicious} suspicious of ${stats.total} engines")
+        appendLine("Result: ${verdict.title}. ${listOfNotNull(verdict.headline, verdict.detail).joinToString(" ")}")
+        appendLine("Engines: ${stats.malicious} malicious, ${stats.suspicious} suspicious, ${stats.total} in total")
         attr.url?.let { appendLine("URL: $it") }
         attr.meaningfulName?.let { appendLine("File: $it") }
         if (attr.url == null) appendLine("SHA-256: ${attr.sha256 ?: report.data.id}")
         attr.popularThreatClassification?.suggestedThreatLabel?.let { appendLine("Label: $it") }
     }
+}
+
+private fun shareReport(context: android.content.Context, text: String) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text)

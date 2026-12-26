@@ -123,45 +123,4 @@
     <string name="limit_over">You can try again now.</string>
     <string name="limit_day_text">Your key\u2019s daily requests are used up. They reset at midnight UTC.</string>
     <string name="limit_rule">The free VirusTotal key allows 4 requests per minute.</string>
-
-    <string name="ring_answer_clear">No\nvetoes</string>
-    <plurals name="ring_answer_vetoes">
-        <item quantity="one">One\nveto</item>
-        <item quantity="other">%d\nvetoes</item>
-    </plurals>
-    <string name="ring_answer_doubts">Some\ndoubts</string>
-    <string name="ring_answer_unknown">No votes\nyet</string>
-    <string name="ring_a11y_no_vetoes">no vetoes</string>
-    <plurals name="ring_a11y_vetoes">
-        <item quantity="one">%d veto</item>
-        <item quantity="other">%d vetoes</item>
-    </plurals>
-    <string name="ring_a11y_doubts">%d suspicious</string>
-    <string name="ring_a11y_abstained">%d abstained</string>
-    <string name="ring_a11y_no_votes">No votes yet</string>
-    <plurals name="verdict_no_objection">
-        <item quantity="one">%d engine had no objection.</item>
-        <item quantity="other">%d engines had no objection.</item>
-    </plurals>
-    <string name="verdict_no_objection_of">%1$d of %2$d engines had no objection.</string>
-    <string name="verdict_false_alarm">This can be a false alarm.</string>
-    <string name="verdict_do_not_open">Best not to open this.</string>
-    <plurals name="verdict_doubts">
-        <item quantity="one">%d engine found something suspicious.</item>
-        <item quantity="other">%d engines found something suspicious.</item>
-    </plurals>
-    <string name="verdict_unknown">VirusTotal has no results for this.</string>
-    <string name="app_ring_vetoes">%d with vetoes</string>
-    <string name="app_ring_doubts">%d with doubts</string>
-    <string name="app_ring_no_vetoes">No vetoes so far.</string>
-    <plurals name="saved_vetoes">
-        <item quantity="one">%d veto</item>
-        <item quantity="other">%d vetoes</item>
-    </plurals>
-    <plurals name="saved_doubts">
-        <item quantity="one">%d doubt</item>
-        <item quantity="other">%d doubts</item>
-    </plurals>
-    <string name="saved_no_vetoes">No vetoes</string>
-    <string name="saved_no_votes">No votes yet</string>
 </resources>

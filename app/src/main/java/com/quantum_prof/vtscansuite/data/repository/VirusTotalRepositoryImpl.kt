@@ -48,7 +48,7 @@ class VirusTotalRepositoryImpl @Inject constructor(
             if (response.isSuccessful && response.body() != null) {
                 Result.success(response.body()!!)
             } else {
-                Result.failure(httpError(response.code(), "API error"))
+                Result.failure(httpError(response, "API error"))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -61,7 +61,7 @@ class VirusTotalRepositoryImpl @Inject constructor(
             if (response.isSuccessful && response.body() != null) {
                 Result.success(response.body()!!)
             } else {
-                Result.failure(httpError(response.code(), "API error"))
+                Result.failure(httpError(response, "API error"))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -92,7 +92,7 @@ class VirusTotalRepositoryImpl @Inject constructor(
             } else {
                 val urlResponse = api.getUploadUrl(apiKey)
                 if (!urlResponse.isSuccessful || urlResponse.body() == null) {
-                    return Result.failure(httpError(urlResponse.code(), "Could not obtain an upload URL"))
+                    return Result.failure(httpError(urlResponse, "Could not obtain an upload URL"))
                 }
                 val uploadUrl = urlResponse.body()!!.data
                 // Die Ziel-URL kommt aus einer API-Antwort. Vor dem ersten Byte prüfen, dass
@@ -115,7 +115,7 @@ class VirusTotalRepositoryImpl @Inject constructor(
                 onProgress(ScanPhase.FETCHING, null)
                 fetchPopulatedReport(apiKey, fileHash, isUrl = false, onProgress)
             } else {
-                Result.failure(httpError(uploadResponse.code(), "Upload error"))
+                Result.failure(httpError(uploadResponse, "Upload error"))
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -142,7 +142,7 @@ class VirusTotalRepositoryImpl @Inject constructor(
             onProgress(ScanPhase.SUBMITTING, null)
             val submit = api.submitUrl(apiKey, normalized)
             if (!submit.isSuccessful || submit.body() == null) {
-                return Result.failure(httpError(submit.code(), "Could not submit the URL"))
+                return Result.failure(httpError(submit, "Could not submit the URL"))
             }
             val analysisId = submit.body()!!.data.id
 
@@ -246,7 +246,7 @@ class VirusTotalRepositoryImpl @Inject constructor(
             val response = api.getComments(apiKey, if (isUrl) "urls" else "files", id, limit)
             val body = response.body()
             if (response.isSuccessful && body != null) Result.success(body.data)
-            else Result.failure(httpError(response.code(), "Comments failed"))
+            else Result.failure(httpError(response, "Comments failed"))
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -256,7 +256,7 @@ class VirusTotalRepositoryImpl @Inject constructor(
             val response = api.getDomainReport(apiKey, domain)
             val body = response.body()
             if (response.isSuccessful && body != null) Result.success(body.data.attributes)
-            else Result.failure(httpError(response.code(), "Domain lookup failed"))
+            else Result.failure(httpError(response, "Domain lookup failed"))
         } catch (e: Exception) {
             Result.failure(e)
         }
@@ -268,14 +268,17 @@ class VirusTotalRepositoryImpl @Inject constructor(
             if (response.isSuccessful && body != null) {
                 Result.success(dailyQuotaOf(body.data.attributes.quotas))
             } else {
-                Result.failure(httpError(response.code(), "Quota lookup failed"))
+                Result.failure(httpError(response, "Quota lookup failed"))
             }
         } catch (e: Exception) {
             Result.failure(e)
         }
 
-    private fun httpError(code: Int, context: String): Exception =
-        if (code == 429) RateLimitException() else VtHttpException(code, "$context (code $code)")
+    private fun httpError(response: Response<*>, context: String): Exception {
+        val code = response.code()
+        return if (code == 429) RateLimitException(response.retryAfterMs())
+        else VtHttpException(code, "$context (code $code)")
+    }
 
     private fun calculateSha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")

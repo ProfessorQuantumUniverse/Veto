@@ -15,22 +15,15 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Badge
-import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedCard
@@ -39,13 +32,11 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.ui.graphics.vector.ImageVector
 import com.quantum_prof.vtscansuite.data.model.AppScanOutcome
 import com.quantum_prof.vtscansuite.data.model.AppScanRecord
 import com.quantum_prof.vtscansuite.data.repository.ApiBudgetRepository
 import com.quantum_prof.vtscansuite.scan.BulkCheckState
 import com.quantum_prof.vtscansuite.scan.StopReason
-import com.quantum_prof.vtscansuite.ui.components.Pill
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -74,26 +65,19 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.GppBad
-import androidx.compose.material.icons.filled.GppGood
-import androidx.compose.material.icons.filled.GppMaybe
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.TravelExplore
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.TextButton
@@ -125,13 +109,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -142,17 +124,30 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quantum_prof.vtscansuite.data.model.SavedScan
-import com.quantum_prof.vtscansuite.domain.repository.ScanPhase
 import com.quantum_prof.vtscansuite.domain.usecase.InstalledApp
-import com.quantum_prof.vtscansuite.ui.components.ExpressiveProgressBar
 import com.quantum_prof.vtscansuite.ui.components.GradientButton
 import com.quantum_prof.vtscansuite.ui.components.StaggeredReveal
 import com.quantum_prof.vtscansuite.ui.components.SupportSection
 import com.quantum_prof.vtscansuite.R
 import com.quantum_prof.vtscansuite.security.BuildIntegrity
 import com.quantum_prof.vtscansuite.ui.components.BarTitle
+import com.quantum_prof.vtscansuite.ui.components.votering.Ballot
+import com.quantum_prof.vtscansuite.ui.components.votering.ListRing
+import com.quantum_prof.vtscansuite.ui.components.votering.MiniVoteRing
+import com.quantum_prof.vtscansuite.ui.components.votering.OPEN_SEATS
 import com.quantum_prof.vtscansuite.ui.components.votering.RingTimeline
-import com.quantum_prof.vtscansuite.ui.theme.CookieShape
+import com.quantum_prof.vtscansuite.ui.components.votering.Vote
+import com.quantum_prof.vtscansuite.ui.components.votering.VoteRing
+import com.quantum_prof.vtscansuite.ui.components.votering.ballotsOf
+import com.quantum_prof.vtscansuite.ui.components.votering.toTally
+import com.quantum_prof.vtscansuite.ui.theme.Motion
+import com.quantum_prof.vtscansuite.ui.wording.LocalWording
+import com.quantum_prof.vtscansuite.ui.wording.Wording
+import com.quantum_prof.vtscansuite.ui.wording.words
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.quantum_prof.vtscansuite.ui.theme.expressive
 import com.quantum_prof.vtscansuite.ui.theme.fadeThrough
 import com.quantum_prof.vtscansuite.ui.util.HapticType
@@ -164,7 +159,6 @@ import com.quantum_prof.vtscansuite.ui.util.pressScale
 import com.quantum_prof.vtscansuite.ui.util.scaleOnPress
 import com.quantum_prof.vtscansuite.ui.util.triggerHaptic
 import kotlinx.coroutines.delay
-import java.util.Locale
 
 enum class DashboardSubScreen {
     Home,
@@ -197,6 +191,8 @@ fun DashboardScreen(
     onConfirmUpload: () -> Unit = {},
     /** Bricht den Scan ab, ohne die Datei hochzuladen. */
     onDeclineUpload: () -> Unit = {},
+    onCancelScan: () -> Unit = {},
+    onRetryScan: () -> Unit = {},
     /** Ob vor jedem Upload zurückgefragt wird (Einstellung). */
     askBeforeUpload: Boolean = true,
     onSetAskBeforeUpload: (Boolean) -> Unit = {},
@@ -204,6 +200,7 @@ fun DashboardScreen(
     onSetShowCommunity: (Boolean) -> Unit = {},
     wallpaperColors: Boolean = false,
     onSetWallpaperColors: (Boolean) -> Unit = {},
+    onSetWording: (Wording) -> Unit = {},
     hideWebApks: Boolean = true,
     onSetHideWebApks: (Boolean) -> Unit = {},
     webApkCount: Int = 0,
@@ -269,13 +266,23 @@ fun DashboardScreen(
         if (state is DashboardState.Loading) backgrounded = false
     }
 
-    // Zurück, während das Scan-Overlay sichtbar ist: wie "Im Hintergrund weiter".
-    // Ohne diesen Handler griff der obere, und die Unterseite unter dem Overlay sprang
-    // unbemerkt auf die Startseite - nach dem Bericht landete man dann dort statt z.B.
-    // im App Scanner. Steht nach dem oberen Handler und hat deshalb Vorrang.
-    BackHandler(enabled = state is DashboardState.Loading && !backgrounded) {
+    // Das Fenster bleibt über ein frisches Ergebnis hinaus stehen: Von dort wandert der Ring ins Urteil.
+    var windowOpen by remember { mutableStateOf(false) }
+    windowOpen = when (state) {
+        is DashboardState.Loading -> !backgrounded
+        is DashboardState.Success -> windowOpen
+        else -> state.isConsulting
+    }
+
+    // Zurück, während das Scan-Fenster offen ist. Steht nach dem oberen Handler und hat deshalb
+    // Vorrang: Sonst spränge die Unterseite darunter unbemerkt auf die Startseite.
+    BackHandler(enabled = windowOpen && state.isConsulting) {
         triggerHaptic(view, HapticType.CLICK)
-        backgrounded = true
+        when (state) {
+            is DashboardState.Loading -> backgrounded = true
+            is DashboardState.UploadConsent -> onDeclineUpload()
+            else -> onDismissError()
+        }
     }
 
     // Navigationstrigger bei erfolgreichem Scan-Durchlauf
@@ -309,7 +316,10 @@ fun DashboardScreen(
     CompositionLocalProvider(LocalDailyLimit provides dailyLimit) {
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            modifier = Modifier
+                .nestedScroll(scrollBehavior.nestedScrollConnection)
+                // Was unter dem Scan-Fenster liegt, soll auch TalkBack nicht erreichen.
+                .then(if (windowOpen) Modifier.clearAndSetSemantics {} else Modifier),
             topBar = {
                 CenterAlignedTopAppBar(
                     scrollBehavior = scrollBehavior,
@@ -393,8 +403,8 @@ fun DashboardScreen(
                             enter = fadeIn(tween(180, delayMillis = 260)),
                             exit = fadeOut(tween(60))
                         ),
-                        onOpenApps = { onlyVetoes ->
-                            appsFilter = if (onlyVetoes) AppFilter.VETOES else AppFilter.ALL
+                        onOpenApps = { filter ->
+                            appsFilter = filter
                             currentScreen = DashboardSubScreen.InstalledApps
                         },
                         unofficialBuild = unofficialBuild,
@@ -459,6 +469,7 @@ fun DashboardScreen(
                         onSetShowCommunity = onSetShowCommunity,
                         wallpaperColors = wallpaperColors,
                         onSetWallpaperColors = onSetWallpaperColors,
+                        onSetWording = onSetWording,
                         hideWebApks = hideWebApks,
                         onSetHideWebApks = onSetHideWebApks,
                         webApkCount = webApkCount
@@ -468,18 +479,24 @@ fun DashboardScreen(
             }
         }
 
-        // 1. SATISFYING FULL SCREEN LOADING OVERLAY
+        // 1. Die Beratung: vom Nachschlagen bis kurz vor das Urteil
         AnimatedVisibility(
-            visible = state is DashboardState.Loading && !backgrounded,
-            enter = fadeIn() + scaleIn(initialScale = 0.9f),
-            exit = fadeOut() + scaleOut(targetScale = 0.9f)
+            visible = windowOpen,
+            enter = fadeIn(tween(Motion.DurationShort)),
+            exit = fadeOut(tween(Motion.DurationMedium))
         ) {
-            // Beim Ausblenden ist der Scan schon vorbei: den letzten Stand stehen lassen.
-            var loading by remember { mutableStateOf<DashboardState.Loading?>(null) }
-            (state as? DashboardState.Loading)?.let { loading = it }
-            ScanningOverlay(
-                loading = loading,
-                onRunInBackground = { backgrounded = true }
+            // Beim Schließen ist der Scan schon vorbei: den letzten Stand stehen lassen.
+            var shown by remember { mutableStateOf(state) }
+            if (state.isConsulting) shown = state
+            ScanWindow(
+                state = shown,
+                isOver = !state.isConsulting,
+                onRunInBackground = { backgrounded = true },
+                onCancel = onCancelScan,
+                onRetry = onRetryScan,
+                onClose = onDismissError,
+                onConfirmUpload = onConfirmUpload,
+                onDeclineUpload = onDeclineUpload
             )
         }
 
@@ -511,7 +528,7 @@ fun DashboardScreen(
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
-                        "Scanning in background…",
+                        stringResource(R.string.scan_in_background),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -535,102 +552,6 @@ fun DashboardScreen(
                 onDismiss = { showRunWarning = false }
             )
         }
-
-        // 2a. UPLOAD-RÜCKFRAGE: VirusTotal kennt die Datei nicht. Ohne ausdrückliche
-        // Zustimmung verlässt sie das Gerät nicht – bei APKs fremder Entwickler ist das
-        // nicht nur Privatsache, sondern auch eine Frage der Rechte.
-        if (state is DashboardState.UploadConsent) {
-            val sizeText = formatFileSize(state.sizeBytes)
-            AlertDialog(
-                onDismissRequest = {
-                    triggerHaptic(view, HapticType.CLICK)
-                    onDeclineUpload()
-                },
-                icon = {
-                    Icon(
-                        imageVector = Icons.Default.CloudUpload,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                },
-                title = { Text("Upload to analyze?") },
-                text = {
-                    Text(
-                        buildString {
-                            append("VirusTotal has no report for ")
-                            append(state.label.ifBlank { "this file" })
-                            append(" ($sizeText), so analyzing it means uploading the whole file.\n\n")
-                            if (state.isInstalledApp) {
-                                append("This APK belongs to its developer, not to you. ")
-                            }
-                            append(
-                                "Uploaded files are shared with VirusTotal's security partners " +
-                                    "and cannot be withdrawn. Only upload what you are entitled to share."
-                            )
-                        },
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            triggerHaptic(view, HapticType.CLICK)
-                            onConfirmUpload()
-                        }
-                    ) { Text("Upload and scan") }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
-                            triggerHaptic(view, HapticType.CLICK)
-                            onDeclineUpload()
-                        }
-                    ) { Text("Don't upload") }
-                },
-                shape = MaterialTheme.shapes.extraLarge
-            )
-        }
-
-        // 2. ERROR STATE DIALOG (Sehr sauber & abfangbar)
-        if (state is DashboardState.Error) {
-            val isRateLimit = state.isRateLimit
-            AlertDialog(
-                onDismissRequest = {
-                    triggerHaptic(view, HapticType.CLICK)
-                    onDismissError()
-                },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            triggerHaptic(view, HapticType.CLICK)
-                            onDismissError()
-                        }
-                    ) {
-                        Text(if (isRateLimit) "OK, I'll wait" else "Got it")
-                    }
-                },
-                icon = {
-                    Icon(
-                        imageVector = if (isRateLimit) Icons.Default.HourglassTop else Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = if (isRateLimit) MaterialTheme.expressive.warning else MaterialTheme.colorScheme.error
-                    )
-                },
-                title = {
-                    Text(
-                        if (isRateLimit) "Rate limit reached" else "Scan failed",
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                text = {
-                    Text(
-                        state.errorMsg,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                },
-                shape = MaterialTheme.shapes.extraLarge
-            )
-        }
     }
     }
 }
@@ -640,119 +561,6 @@ internal val supportsWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CO
 
 /** Tageslimit des API-Schlüssels; Vorgabe ist das des kostenlosen Schlüssels. */
 private val LocalDailyLimit = staticCompositionLocalOf { ApiBudgetRepository.DAILY_LIMIT }
-
-// ====================================================================================
-// SCANNING OVERLAY (mit Zeitschätzung & Hintergrund-Option)
-// ====================================================================================
-@Composable
-private fun ScanningOverlay(
-    loading: DashboardState.Loading?,
-    onRunInBackground: () -> Unit
-) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.65f))
-            .clickable(enabled = false) {}, // Interaktionen blockieren
-        contentAlignment = Alignment.Center
-    ) {
-        Card(
-            modifier = Modifier
-                .padding(32.dp)
-                .fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-        ) {
-            Column(
-                modifier = Modifier.padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(18.dp)
-            ) {
-                val infinite = rememberInfiniteTransition(label = "scanGlow")
-                val pulse by infinite.animateFloat(
-                    initialValue = 0.85f, targetValue = 1.12f,
-                    animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
-                    label = "pulse"
-                )
-                Box(contentAlignment = Alignment.Center) {
-                    Box(
-                        modifier = Modifier
-                            .size(96.dp)
-                            // graphicsLayer statt scale(): animierter Wert wird erst in der
-                            // Draw-Phase gelesen → keine Recomposition/Relayout pro Frame
-                            .graphicsLayer { scaleX = pulse; scaleY = pulse }
-                            .clip(CookieShape(scallops = 12, amplitude = 0.06f))
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
-                    )
-                    Icon(
-                        Icons.Default.Shield,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(40.dp)
-                    )
-                }
-                Text(
-                    text = loading?.message ?: "Working…",
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                // Tickender Timer für die verstrichene Zeit
-                var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
-                LaunchedEffect(loading?.startedAt) {
-                    while (true) {
-                        nowMs = System.currentTimeMillis()
-                        delay(1000)
-                    }
-                }
-                val startedAt = loading?.startedAt?.takeIf { it > 0 } ?: nowMs
-                val elapsedSec = ((nowMs - startedAt) / 1000).coerceAtLeast(0)
-                val mmss = String.format(Locale.US, "%02d:%02d", elapsedSec / 60, elapsedSec % 60)
-
-                // M3 Fortschrittsbalken: determiniert beim Upload, sonst gleitend
-                ExpressiveProgressBar(progress = loading?.progress)
-
-                Text(
-                    text = loading?.progress?.let { "$mmss · ${(it * 100).toInt()}% uploaded" }
-                        ?: "$mmss · ${estimateText(loading?.phase, elapsedSec)}",
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "VirusTotal scans can take a while for new files. You can close the app — we'll send a notification when the results are ready.",
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                FilledTonalButton(
-                    onClick = onRunInBackground,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large
-                ) {
-                    Icon(Icons.Default.Notifications, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Run in background", fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-}
-
-/** Grobe, ehrliche Zeitschätzung je nach Phase. */
-private fun estimateText(phase: ScanPhase?, elapsedSec: Long): String = when (phase) {
-    ScanPhase.UPLOADING -> "uploading…"
-    ScanPhase.SUBMITTING -> "submitting URL…"
-    ScanPhase.ANALYZING ->
-        if (elapsedSec < 120) "estimated wait: up to ~2 min"
-        else "still analyzing — large or brand-new files can take several minutes"
-    ScanPhase.FETCHING -> "almost done…"
-    else -> "checking database…"
-}
 
 // ====================================================================================
 // SUB-SCREEN 2: URL SCAN SCREEN
@@ -1053,25 +861,24 @@ fun InstalledAppsScreen(
 
     fun recordFor(app: InstalledApp): AppScanRecord? = records.currentFor(app)
 
+    val words = words()
     val pendingCount = ring?.let { it.apps - it.checked } ?: 0
     val estimateMinutes = ((pendingCount * ApiBudgetRepository.MIN_INTERVAL_MS) / 60_000L).toInt()
 
-    val visibleApps = remember(apps, searchQuery, filter, records) {
-        apps
-            .filter { app ->
-                searchQuery.isBlank() ||
-                    app.name.contains(searchQuery, ignoreCase = true) ||
-                    app.packageName.contains(searchQuery, ignoreCase = true) ||
-                    app.versionName?.contains(searchQuery, ignoreCase = true) == true
-            }
-            .filter { app ->
-                when (filter) {
-                    AppFilter.ALL -> true
-                    AppFilter.UNCHECKED -> recordFor(app) == null
-                    AppFilter.UNKNOWN -> recordFor(app)?.hasNoVotes == true
-                    AppFilter.VETOES -> (recordFor(app)?.malicious ?: 0) > 0
-                }
-            }
+    val found = remember(apps, searchQuery) {
+        apps.filter { app ->
+            searchQuery.isBlank() ||
+                app.name.contains(searchQuery, ignoreCase = true) ||
+                app.packageName.contains(searchQuery, ignoreCase = true) ||
+                app.versionName?.contains(searchQuery, ignoreCase = true) == true
+        }
+    }
+    // Die Zahl im Filter ist genau das, was dahinter zu sehen ist, auch während einer Suche.
+    val counts = remember(found, records) { found.groupingBy { voteOf(recordFor(it)) }.eachCount() }
+    val hasDoubts = remember(apps, records) { apps.any { voteOf(recordFor(it)) == Vote.DOUBT } }
+    val visibleApps = remember(found, filter, records) {
+        found
+            .filter { filter.accepts(recordFor(it)) }
             // Treffer nach oben: sonst verschwinden sie irgendwo im Alphabet.
             .sortedWith(
                 compareByDescending<InstalledApp> { (recordFor(it)?.flagged ?: 0) > 0 }
@@ -1160,13 +967,19 @@ fun InstalledAppsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         AppFilter.entries.forEach { option ->
+                            // Selten gebraucht: nur da, wenn es solche Apps gibt.
+                            if (option == AppFilter.DOUBTS && !hasDoubts && filter != option) return@forEach
+                            val count = if (option.vote == null) found.size else counts[option.vote] ?: 0
                             FilterChip(
                                 selected = filter == option,
                                 onClick = {
                                     triggerHaptic(view, HapticType.CLICK)
                                     filter = option
                                 },
-                                label = { Text(option.label) },
+                                label = {
+                                    val name = words.filter(option.vote)
+                                    Text(if (isLoading) name else stringResource(R.string.filter_count, name, count))
+                                },
                                 shape = RoundedCornerShape(50)
                             )
                         }
@@ -1199,14 +1012,14 @@ fun InstalledAppsScreen(
                         ) {
                             Text(
                                 when {
-                                    apps.isEmpty() -> "No apps found."
-                                    filter == AppFilter.UNCHECKED -> "Every app has been checked."
-                                    filter == AppFilter.UNKNOWN -> "No app is unknown to VirusTotal."
-                                    filter == AppFilter.VETOES -> "No app has a veto."
-                                    else -> "Nothing matches that search."
+                                    apps.isEmpty() -> stringResource(R.string.apps_empty)
+                                    found.isEmpty() -> stringResource(R.string.apps_empty_search)
+                                    else -> words.emptyFilter(filter.vote)
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 24.dp)
                             )
                         }
                     }
@@ -1323,14 +1136,6 @@ private fun BulkRunAction(
     }
 }
 
-/** Filter über der Liste. Bewusst nur Zustände, keine Bewertung. */
-enum class AppFilter(val label: String) {
-    ALL("All"),
-    UNCHECKED("Unchecked"),
-    UNKNOWN("Unknown"),
-    VETOES("Vetoes")
-}
-
 /** Zeigt, was vom Tageskontingent übrig ist – und was ein voller Lauf davon kosten würde. */
 @Composable
 private fun QuotaChip(used: Int, pendingApps: Int, estimateMinutes: Int) {
@@ -1417,55 +1222,27 @@ private fun SystemAppsToggle(
     }
 }
 
-/** Darstellung eines Prüfergebnisses in der Liste. */
-private data class AppStatus(
-    val label: String,
-    val container: Color,
-    val content: Color,
-    val icon: ImageVector,
-    /** Wie stark die Karte eingefärbt wird – nur Auffälliges soll herausstechen. */
-    val tint: Float
-)
+/** Das Ergebnis einer App in Worten; rot oder orange nur, wenn wirklich etwas gemeldet ist. */
+@Composable
+private fun AppStatusText(record: AppScanRecord?, isSystem: Boolean) {
+    Text(
+        when {
+            record == null && isSystem -> stringResource(R.string.status_system_app)
+            record == null -> stringResource(R.string.status_not_checked)
+            record.outcome == AppScanOutcome.UNKNOWN -> stringResource(R.string.status_not_on_virustotal)
+            else -> words().short(record.malicious, record.suspicious, record.total)
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = verdictColor(record?.malicious ?: 0, record?.suspicious ?: 0)
+    )
+}
 
 @Composable
-private fun statusFor(record: AppScanRecord?, isSystem: Boolean): AppStatus {
-    val e = MaterialTheme.expressive
-    val neutral = MaterialTheme.colorScheme.surfaceContainerHighest
-    val onNeutral = MaterialTheme.colorScheme.onSurfaceVariant
-    return when {
-        record == null && isSystem ->
-            AppStatus("System app", neutral, onNeutral, Icons.Default.Shield, 0f)
-
-        record == null ->
-            AppStatus("Not checked", neutral, onNeutral, Icons.Default.Shield, 0f)
-
-        record.outcome == AppScanOutcome.UNKNOWN -> AppStatus(
-            "Not on VirusTotal",
-            MaterialTheme.colorScheme.secondaryContainer,
-            MaterialTheme.colorScheme.onSecondaryContainer,
-            Icons.Default.Info,
-            0.3f
-        )
-
-        record.malicious > 0 -> AppStatus(
-            "${record.malicious} of ${record.total} malicious",
-            e.dangerContainer, e.onDangerContainer, Icons.Default.GppBad, 0.85f
-        )
-
-        record.suspicious > 0 -> AppStatus(
-            "${record.suspicious} of ${record.total} suspicious",
-            e.warningContainer, e.onWarningContainer, Icons.Default.GppMaybe, 0.7f
-        )
-
-        // Bekannt, aber (noch) ohne Engine-Ergebnisse.
-        record.total == 0 ->
-            AppStatus("No verdict yet", neutral, onNeutral, Icons.Default.Shield, 0f)
-
-        else -> AppStatus(
-            "No vetoes",
-            e.safeContainer, e.onSafeContainer, Icons.Default.GppGood, 0.22f
-        )
-    }
+private fun verdictColor(vetoes: Int, doubts: Int): Color = when {
+    vetoes > 0 -> MaterialTheme.expressive.danger
+    doubts > 0 -> MaterialTheme.expressive.warning
+    else -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 /** Platzhalter, solange die App-Liste aufgebaut wird. */
@@ -1522,14 +1299,6 @@ private fun AppScanRow(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction)
-    val status = statusFor(record, app.isSystem)
-
-    val container = if (status.tint > 0f) {
-        status.container.copy(alpha = status.tint)
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    }
-    val outline = if (status.tint > 0.5f) status.container else MaterialTheme.colorScheme.outlineVariant
 
     // Icon erst laden, wenn die Zeile wirklich gebaut wird.
     var icon by remember(app.packageName) { mutableStateOf<ImageBitmap?>(null) }
@@ -1541,8 +1310,10 @@ private fun AppScanRow(
             .fillMaxWidth()
             .scaleOnPress(scale),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.outlinedCardColors(containerColor = container),
-        border = BorderStroke(1.dp, outline),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         interactionSource = interaction
     ) {
         Row(
@@ -1552,36 +1323,25 @@ private fun AppScanRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            BadgedBox(
-                badge = {
-                    if ((record?.flagged ?: 0) > 0) {
-                        Badge(
-                            containerColor = MaterialTheme.expressive.danger,
-                            contentColor = Color.White
-                        ) { Text("${record?.flagged}") }
-                    }
-                }
-            ) {
-                val bitmap = icon
-                if (bitmap != null) {
-                    Image(
-                        bitmap = bitmap,
-                        contentDescription = null,
-                        modifier = Modifier.size(40.dp)
-                    )
-                } else {
-                    Icon(
-                        Icons.Default.Android,
-                        contentDescription = null,
-                        modifier = Modifier.size(40.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+            val bitmap = icon
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = null,
+                    modifier = Modifier.size(40.dp)
+                )
+            } else {
+                Icon(
+                    Icons.Default.Android,
+                    contentDescription = null,
+                    modifier = Modifier.size(40.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
                     app.name,
@@ -1590,12 +1350,7 @@ private fun AppScanRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Pill(
-                    text = status.label,
-                    container = status.container,
-                    content = status.content,
-                    icon = status.icon
-                )
+                AppStatusText(record, app.isSystem)
                 Text(
                     buildString {
                         append(app.packageName)
@@ -1609,12 +1364,8 @@ private fun AppScanRow(
                 )
             }
 
-            Icon(
-                Icons.Default.Info,
-                contentDescription = "Details",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier.size(20.dp)
-            )
+            val ballots = remember(record) { ballotsOf(record) }
+            ListRing(ballots, record?.sha256)
         }
     }
 }
@@ -1741,7 +1492,6 @@ private fun AppDetailSheet(
     onScan: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val status = statusFor(record, app.isSystem)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -1755,17 +1505,20 @@ private fun AppDetailSheet(
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                app.name,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Black
-            )
-            Pill(
-                text = status.label,
-                container = status.container,
-                content = status.content,
-                icon = status.icon
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        app.name,
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Black
+                    )
+                    AppStatusText(record, app.isSystem)
+                }
+                MiniVoteRing(remember(record) { ballotsOf(record) }, description = "")
+            }
 
             OutlinedCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -1902,6 +1655,7 @@ private fun BulkFinishedBanner(
     onContinue: (() -> Unit)?,
     onDismiss: () -> Unit
 ) {
+    val words = words()
     val headline = when (state.reason) {
         StopReason.COMPLETED -> "All apps checked"
         StopReason.RUN_LIMIT -> "Paused after ${state.checked} apps"
@@ -1922,7 +1676,7 @@ private fun BulkFinishedBanner(
         else -> buildString {
             append("${state.checked} checked")
             if (state.unknown > 0) append(", ${state.unknown} unknown to VirusTotal")
-            if (state.flagged > 0) append(", ${state.flagged} with vetoes")
+            if (state.flagged > 0) append(", ${words.appsRaised(state.flagged)}")
             if (state.failed > 0) append(", ${state.failed} could not be read")
             if (state.remainingApps > 0) append(". ${state.remainingApps} left")
         }
@@ -1966,6 +1720,62 @@ private fun BulkFinishedBanner(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+        }
+    }
+}
+
+/** Wie Ergebnisse heißen. Jede Wahl zeigt gleich, wie sie klingt. */
+@Composable
+private fun WordingSetting(onSet: (Wording) -> Unit) {
+    val view = LocalView.current
+    val current = LocalWording.current
+    Text(
+        stringResource(R.string.settings_wording),
+        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.titleMedium
+    )
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+    ) {
+        Column(Modifier.selectableGroup().padding(vertical = 8.dp)) {
+            listOf(
+                Triple(Wording.VETO, R.string.settings_wording_veto, R.string.settings_wording_veto_text),
+                Triple(Wording.DETECTION, R.string.settings_wording_detection, R.string.settings_wording_detection_text)
+            ).forEach { (wording, name, example) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectable(selected = wording == current, role = Role.RadioButton) {
+                            triggerHaptic(view, HapticType.CLICK)
+                            onSet(wording)
+                        }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    RadioButton(selected = wording == current, onClick = null)
+                    Column {
+                        Text(
+                            stringResource(name),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            stringResource(example),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            Text(
+                stringResource(R.string.settings_wording_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
         }
     }
 }
@@ -2017,21 +1827,17 @@ fun SavedScansScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(76.dp)
-                            .clip(CookieShape(scallops = 10, amplitude = 0.07f))
-                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.Bookmarks,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(36.dp)
-                        )
-                    }
-                    Text("No saved scans yet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    // Niemand hat abgestimmt: ein Ring aus lauter Umrissen.
+                    VoteRing(
+                        ballots = remember { List(OPEN_SEATS) { Ballot("", Vote.ABSTAINED) } },
+                        diameter = 120.dp,
+                        description = ""
+                    )
+                    Text(
+                        words().savedEmpty,
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center
+                    )
                     Text(
                         "Open a result and tap the bookmark icon to save it here.",
                         style = MaterialTheme.typography.bodySmall,
@@ -2065,22 +1871,11 @@ private fun SavedScanCard(
     onDelete: () -> Unit
 ) {
     val view = LocalView.current
-    val e = MaterialTheme.expressive
-    val stats = saved.report.data.attributes.lastAnalysisStats
-    val flagged = stats.malicious + stats.suspicious
-
-    val (accent, icon) = when {
-        stats.malicious > 0 -> e.danger to Icons.Default.GppBad
-        stats.suspicious > 0 -> e.warning to Icons.Default.GppMaybe
-        stats.total > 0 -> e.safe to Icons.Default.GppGood
-        else -> MaterialTheme.colorScheme.outline to Icons.Default.Shield
+    val attributes = saved.report.data.attributes
+    val ballots = remember(saved.report) {
+        ballotsOf(attributes.lastAnalysisResults.values, attributes.lastAnalysisStats)
     }
-    val verdictText = when {
-        stats.malicious > 0 -> pluralStringResource(R.plurals.saved_vetoes, stats.malicious, stats.malicious)
-        stats.suspicious > 0 -> pluralStringResource(R.plurals.saved_doubts, stats.suspicious, stats.suspicious)
-        stats.total > 0 -> stringResource(R.string.saved_no_vetoes)
-        else -> stringResource(R.string.saved_no_votes)
-    }
+    val tally = attributes.lastAnalysisStats.toTally()
 
     val interaction = remember { MutableInteractionSource() }
     val scale = pressScale(interaction)
@@ -2105,15 +1900,7 @@ private fun SavedScanCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CookieShape(scallops = 8, amplitude = 0.08f))
-                    .background(accent.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(24.dp))
-            }
+            ListRing(ballots, saved.id)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     saved.label,
@@ -2123,9 +1910,9 @@ private fun SavedScanCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "$verdictText · ${formatEpochSeconds(saved.savedAt / 1000)}",
+                    text = "${words().short(tally)} · ${formatEpochSeconds(saved.savedAt / 1000)}",
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (flagged > 0) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = verdictColor(tally.vetoes, tally.doubts),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -2159,6 +1946,7 @@ fun SettingsScreen(
     onSetShowCommunity: (Boolean) -> Unit = {},
     wallpaperColors: Boolean = false,
     onSetWallpaperColors: (Boolean) -> Unit = {},
+    onSetWording: (Wording) -> Unit = {},
     hideWebApks: Boolean = true,
     onSetHideWebApks: (Boolean) -> Unit = {},
     webApkCount: Int = 0
@@ -2298,6 +2086,10 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
         }
+
+        WordingSetting(onSetWording)
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Report display preferences
         Text(

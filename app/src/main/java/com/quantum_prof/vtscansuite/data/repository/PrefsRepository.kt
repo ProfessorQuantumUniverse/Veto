@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.quantum_prof.vtscansuite.data.security.ApiKeyCipher
+import com.quantum_prof.vtscansuite.ui.wording.Wording
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -47,6 +48,10 @@ class PrefsRepository @Inject constructor(
     private val showCommunity = booleanPreferencesKey("show_community")
 
     private val wallpaperColors = booleanPreferencesKey("use_wallpaper_colors")
+
+    private val wording = stringPreferencesKey("wording")
+
+    private val ringHintSeen = booleanPreferencesKey("ring_hint_seen")
 
 
     /**
@@ -119,6 +124,24 @@ class PrefsRepository @Inject constructor(
     /** Material You statt der eigenen Indigo-Palette (Default: aus, wirkt ab Android 12). */
     val wallpaperColorsFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[wallpaperColors] ?: false
+    }
+
+    /** Wie Ergebnisse benannt werden (Default: Vetos eigene Sprache). */
+    val wordingFlow: Flow<Wording> = context.dataStore.data.map { preferences ->
+        Wording.entries.find { it.name == preferences[wording] } ?: Wording.VETO
+    }
+
+    suspend fun setWording(value: Wording) {
+        context.dataStore.edit { preferences -> preferences[wording] = value.name }
+    }
+
+    /** Ob der Hinweis auf das Abtasten des Rings schon einmal zu sehen war. */
+    val ringHintSeenFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[ringHintSeen] ?: false
+    }
+
+    suspend fun markRingHintSeen() {
+        context.dataStore.edit { preferences -> preferences[ringHintSeen] = true }
     }
 
     /** Ob der einmalige Hinweis auf die neuen Farben noch aussteht. */

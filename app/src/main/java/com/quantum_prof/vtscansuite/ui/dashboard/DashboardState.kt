@@ -3,6 +3,9 @@ package com.quantum_prof.vtscansuite.ui.dashboard
 import com.quantum_prof.vtscansuite.data.model.FileReportResponse
 import com.quantum_prof.vtscansuite.domain.repository.ScanPhase
 import com.quantum_prof.vtscansuite.domain.usecase.InstalledApp
+import com.quantum_prof.vtscansuite.scan.CancelStage
+import com.quantum_prof.vtscansuite.scan.RateLimit
+import com.quantum_prof.vtscansuite.scan.Refresh
 
 /**
  * Zustand der App-Liste. Das Aufbauen dauert spürbar, deshalb ist "wird geladen" ein
@@ -19,20 +22,24 @@ val AppListState.appsOrEmpty: List<InstalledApp>
 
 sealed interface DashboardState {
     object Idle : DashboardState
-    /** progress == null bedeutet unbestimmt (animierte Indeterminate-Bar). */
+    /** progress == null bedeutet unbestimmt. */
     data class Loading(
-        val message: String,
+        val phase: ScanPhase,
         val progress: Float? = null,
-        val phase: ScanPhase? = null,
-        val startedAt: Long = 0L
+        val startedAt: Long = 0L,
+        val label: String = ""
     ) : DashboardState
     /** [isNew]: frisch gescannt, das Urteil wird einmal verkündet. */
     data class Success(
         val report: FileReportResponse,
         val label: String = "",
-        val isNew: Boolean = false
+        val isNew: Boolean = false,
+        val refresh: Refresh = Refresh.DONE
     ) : DashboardState
-    data class Error(val errorMsg: String, val isRateLimit: Boolean = false) : DashboardState
+    data class Error(val errorMsg: String, val label: String = "", val limit: RateLimit? = null) : DashboardState
+
+    /** Vom Nutzer abgebrochen; [stage] sagt, was VirusTotal bis dahin schon hatte. */
+    data class Cancelled(val label: String, val stage: CancelStage) : DashboardState
 
     /**
      * VirusTotal kennt die Datei nicht. Für eine Analyse müsste sie vollständig hochgeladen

@@ -1,11 +1,15 @@
 // ui/dashboard/AppRing.kt
 package com.quantum_prof.vtscansuite.ui.dashboard
 
+import com.quantum_prof.vtscansuite.data.model.AnalysisStats
 import com.quantum_prof.vtscansuite.data.model.AppScanOutcome
 import com.quantum_prof.vtscansuite.data.model.AppScanRecord
 import com.quantum_prof.vtscansuite.domain.usecase.InstalledApp
 import com.quantum_prof.vtscansuite.ui.components.votering.Ballot
+import com.quantum_prof.vtscansuite.ui.components.votering.OPEN_SEATS
 import com.quantum_prof.vtscansuite.ui.components.votering.Vote
+import com.quantum_prof.vtscansuite.ui.components.votering.ballotsFrom
+import com.quantum_prof.vtscansuite.ui.components.votering.ballotsOf
 import com.quantum_prof.vtscansuite.ui.components.votering.condense
 
 /**
@@ -36,20 +40,47 @@ fun Map<String, AppScanRecord>.currentFor(app: InstalledApp): AppScanRecord? =
 val AppScanRecord.hasNoVotes: Boolean
     get() = outcome == AppScanOutcome.UNKNOWN || total == 0
 
+/** Das Ergebnis einer App als eine Stimme. Danach richten sich Ring, Liste und Filter. */
+fun voteOf(record: AppScanRecord?): Vote = when {
+    record == null -> Vote.OPEN
+    record.malicious > 0 -> Vote.VETO
+    record.suspicious > 0 -> Vote.DOUBT
+    record.hasNoVotes -> Vote.ABSTAINED
+    else -> Vote.CLEAR
+}
+
+/** Filter über der App-Liste. Jede App liegt außer in [ALL] in genau einem. */
+enum class AppFilter(val vote: Vote?) {
+    ALL(null),
+    VETOES(Vote.VETO),
+    DOUBTS(Vote.DOUBT),
+    CLEAR(Vote.CLEAR),
+    UNKNOWN(Vote.ABSTAINED),
+    UNCHECKED(Vote.OPEN);
+
+    fun accepts(record: AppScanRecord?): Boolean = vote == null || vote == voteOf(record)
+}
+
+/** Der Ring einer App. Alte Einträge kennen nur Summen, dann entsteht er aus diesen. */
+fun ballotsOf(record: AppScanRecord?): List<Ballot> = when (voteOf(record)) {
+    Vote.OPEN -> List(OPEN_SEATS) { Ballot("", Vote.OPEN) }
+    Vote.ABSTAINED -> List(OPEN_SEATS) { Ballot("", Vote.ABSTAINED) }
+    else -> record!!.votes?.let(::ballotsFrom)
+        ?: ballotsOf(
+            emptyList(),
+            AnalysisStats(
+                malicious = record.malicious,
+                suspicious = record.suspicious,
+                undetected = (record.total - record.flagged).coerceAtLeast(0)
+            )
+        )
+}
+
 fun appRingOf(apps: List<InstalledApp>, records: Map<String, AppScanRecord>): AppRingState {
     val votes = apps
         .filterNot { it.isSystem }
         .sortedWith(compareBy({ it.name.lowercase() }, { it.packageName }))
-        .map { app ->
-            val record = records.currentFor(app)
-            when {
-                record == null -> Vote.OPEN
-                record.malicious > 0 -> Vote.VETO
-                record.suspicious > 0 -> Vote.DOUBT
-                record.hasNoVotes -> Vote.ABSTAINED
-                else -> Vote.CLEAR
-            }
-        }
+        .map { voteOf(records.currentFor(it)) }
     return AppRingState(
         ballots = condense(votes, AppRingState.MAX_SEGMENTS).map { Ballot("", it) },
         apps = votes.size,

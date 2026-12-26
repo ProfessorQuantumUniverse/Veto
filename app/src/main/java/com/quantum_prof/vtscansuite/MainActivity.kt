@@ -17,6 +17,13 @@ import androidx.core.content.ContextCompat
 import com.quantum_prof.vtscansuite.scan.ScanNotifications
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.runtime.CompositionLocalProvider
+import com.quantum_prof.vtscansuite.scan.Refresh
+import com.quantum_prof.vtscansuite.ui.components.votering.LocalRingTravel
+import com.quantum_prof.vtscansuite.ui.components.votering.RingTravel
+import com.quantum_prof.vtscansuite.ui.wording.LocalWording
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -45,6 +52,7 @@ import com.quantum_prof.vtscansuite.ui.util.triggerScanComplete
 import com.quantum_prof.vtscansuite.ui.components.votering.toTally
 import dagger.hilt.android.AndroidEntryPoint
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
@@ -61,7 +69,8 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val wallpaperColors = viewModel.wallpaperColors.collectAsState().value ?: return@setContent
-            VTExpressTheme(dynamicColor = wallpaperColors) {
+            val wording = viewModel.wording.collectAsState().value ?: return@setContent
+            VTExpressTheme(dynamicColor = wallpaperColors) { CompositionLocalProvider(LocalWording provides wording) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -85,6 +94,7 @@ class MainActivity : ComponentActivity() {
                     val showCommunity by viewModel.showCommunity.collectAsState()
                     val comments by viewModel.comments.collectAsState()
                     val showColorNotice by viewModel.showColorNotice.collectAsState()
+                    val showRingHint by viewModel.showRingHint.collectAsState()
                     val context = LocalContext.current
 
                     // Nur Fehler melden sich hier. Ein Ergebnis ist erst mit dem Urteil zu spüren.
@@ -102,6 +112,20 @@ class MainActivity : ComponentActivity() {
                         mutableStateOf(finished != null && viewModel.claimAnnouncement(finished))
                     }
 
+                    // Der Bericht, dessen Ring zwischen Liste und Bericht reist, und ob er gerade
+                    // stattdessen aus dem Scan-Fenster kommt.
+                    var travellingReport by remember { mutableStateOf(finished?.report?.data?.id) }
+                    var comesFromScan by remember { mutableStateOf(false) }
+
+                    // Ein gespeicherter Bericht steht sofort da; eine neuere Fassung ersetzt ihn.
+                    val success = uiState as? DashboardState.Success
+                    // Beim Zurückgehen ist der Zustand schon weg, der Bericht aber noch zu sehen.
+                    var refresh by remember { mutableStateOf(Refresh.DONE) }
+                    LaunchedEffect(success) {
+                        if (success != null) refresh = success.refresh
+                        if (success != null && activeReport != null) activeReport = success.report
+                    }
+
                     // Hält den Zustand des Dashboards (Unterseite, Suche, Filter, Scrollposition),
                     // während ein Bericht offen ist. AnimatedContent entfernt das Dashboard sonst
                     // ganz aus der Komposition, und "Zurück" landete wieder auf der Startseite (#7).
@@ -114,13 +138,16 @@ class MainActivity : ComponentActivity() {
                         else -> TopScreen.Dashboard
                     }
 
-                    AnimatedContent(
+                    SharedTransitionLayout { AnimatedContent(
                         targetState = topScreen,
                         contentKey = { it.order }, // Übergang nur bei echtem Screen-Wechsel
                         transitionSpec = { fadeThrough() },
                         label = "topNav"
                     ) { screen ->
-                        when (screen) {
+                        val travel = remember(travellingReport) {
+                            RingTravel(this@SharedTransitionLayout, this@AnimatedContent, travellingReport)
+                        }
+                        CompositionLocalProvider(LocalRingTravel provides travel) { when (screen) {
                             TopScreen.Intro -> IntroScreen(
                                 apiKeySaved = apiKey.isNotEmpty(),
                                 onSaveApiKey = { viewModel.saveApiKey(it) },
@@ -131,13 +158,21 @@ class MainActivity : ComponentActivity() {
                                 LaunchedEffect(screen.report.data.id) { viewModel.loadDomainFor(screen.report) }
                                 val reportDomain = DomainInfo.hostOf(screen.report.data.attributes.url)
                                 val attr = screen.report.data.attributes
+                                // Angekommen: Zurück geht es zur Liste, nicht ins Scan-Fenster.
+                                val arrived = transition.currentState == EnterExitState.Visible
+                                LaunchedEffect(arrived) { if (arrived) comesFromScan = false }
                                 val reveal = rememberVerdictReveal(
                                     animate = announce,
-                                    ready = transition.currentState == EnterExitState.Visible,
+                                    ready = arrived,
                                     tally = attr.lastAnalysisStats.toTally()
                                 )
                                 ResultsScreen(
                                     reveal = reveal,
+                                    ringModifier = if (comesFromScan) travel.fromScan()
+                                    else travel.fromList(screen.report.data.id),
+                                    refresh = success?.refresh ?: refresh,
+                                    showRingHint = showRingHint,
+                                    onRingHintShown = { viewModel.markRingHintSeen() },
                                     report = screen.report,
                                     domainInfo = domainInfo?.takeIf { it.domain == reportDomain },
                                     isSaved = savedScans.any { it.id == screen.report.data.id },
@@ -167,11 +202,16 @@ class MainActivity : ComponentActivity() {
                                 onManualScan = { url -> viewModel.scanUrl(url) },
                                 onCustomFileSelected = { uri -> viewModel.scanUri(uri) },
                                 onSaveApiKey = { newKey -> viewModel.saveApiKey(newKey) },
-                                onOpenSavedScan = { saved -> viewModel.openSavedScan(saved) },
+                                onOpenSavedScan = { saved ->
+                                    travellingReport = saved.id
+                                    viewModel.openSavedScan(saved)
+                                },
                                 onDeleteSavedScan = { saved -> viewModel.deleteSavedScan(saved) },
                                 onNavigateToResults = { success ->
                                     announce = viewModel.claimAnnouncement(success)
                                     activeReport = success.report
+                                    travellingReport = success.report.data.id
+                                    comesFromScan = success.isNew
                                     activeLabel = success.label
                                 },
                                 onDismissError = { viewModel.resetState() },
@@ -179,6 +219,9 @@ class MainActivity : ComponentActivity() {
                                 onSetShowHelp = { viewModel.setShowHelp(it) },
                                 onConfirmUpload = { viewModel.confirmUpload() },
                                 onDeclineUpload = { viewModel.declineUpload() },
+                                onCancelScan = { viewModel.cancelScan() },
+                                onRetryScan = { viewModel.retryScan() },
+                                onSetWording = { viewModel.setWording(it) },
                                 askBeforeUpload = askBeforeUpload,
                                 onSetAskBeforeUpload = { viewModel.setAskBeforeUpload(it) },
                                 showCommunity = showCommunity,
@@ -200,10 +243,10 @@ class MainActivity : ComponentActivity() {
                                 unofficialBuild = unofficialBuild,
                                 onDismissUnofficialBuild = { viewModel.dismissUnofficialBuildNotice() }
                             ) }
-                        }
-                    }
+                        } }
+                    } }
                 }
-            }
+            } }
         }
     }
 

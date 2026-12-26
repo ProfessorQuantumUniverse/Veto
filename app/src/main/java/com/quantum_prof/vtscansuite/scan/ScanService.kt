@@ -8,15 +8,18 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
+import com.quantum_prof.vtscansuite.R
+import com.quantum_prof.vtscansuite.data.repository.PrefsRepository
 import com.quantum_prof.vtscansuite.domain.repository.ScanPhase
 import com.quantum_prof.vtscansuite.MainActivity
 import com.quantum_prof.vtscansuite.ui.components.votering.toTally
-import com.quantum_prof.vtscansuite.ui.results.verdictText
+import com.quantum_prof.vtscansuite.ui.wording.Words
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -29,6 +32,9 @@ class ScanService : Service() {
 
     @Inject
     lateinit var scanManager: ScanManager
+
+    @Inject
+    lateinit var prefs: PrefsRepository
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -56,14 +62,10 @@ class ScanService : Service() {
                         finish()
                     }
                     is ScanState.Error -> {
-                        ScanNotifications.showResult(
-                            this@ScanService,
-                            "Scan failed",
-                            "${state.label}: ${state.message}"
-                        )
+                        if (!MainActivity.isVisible) showError(state)
                         finish()
                     }
-                    ScanState.Idle -> finish()
+                    is ScanState.Cancelled, ScanState.Idle -> finish()
                 }
             }
         }
@@ -99,8 +101,25 @@ class ScanService : Service() {
         }
     }
 
-    private fun showVerdict(state: ScanState.Success) {
-        val text = verdictText(resources, state.report.data.attributes.lastAnalysisStats.toTally())
+    private suspend fun words() = Words(resources, prefs.wordingFlow.first())
+
+    private suspend fun showError(state: ScanState.Error) {
+        val limit = state.limit
+        val title = when {
+            limit == null -> getString(R.string.scan_failed)
+            limit.isDaily -> words().limitDay
+            else -> words().limitTitle
+        }
+        val text = when {
+            limit == null -> state.message
+            limit.isDaily -> getString(R.string.limit_day_text)
+            else -> getString(R.string.limit_unknown)
+        }
+        ScanNotifications.showResult(this, title, "${state.label}: $text")
+    }
+
+    private suspend fun showVerdict(state: ScanState.Success) {
+        val text = words().verdict(state.report.data.attributes.lastAnalysisStats.toTally())
         ScanNotifications.showResult(this, text.title, "${state.label}: ${text.headline}")
     }
 
