@@ -19,6 +19,7 @@ Alles Besondere an der App kommt aus diesem Satz. Was sich nicht daraus ableiten
 | Details in 4.0 | Ring abtasten, Mini-Ringe, Teilen-Bild |
 | Neue Funktionen in 4.0 | Dateien an Veto teilen, App deinstallieren, Widget |
 | Startseite | Ring deiner Apps statt Punktzahl |
+| Wortwahl | Veto als Standard, Detection per Einstellung |
 | Veröffentlichung | Ein großes 4.0 |
 | Später | Meinungsänderungen |
 
@@ -61,16 +62,24 @@ Ein Segment pro Engine, überall dasselbe Bauteil.
 
 ### 1. Die Beratung (Warten)
 
-Ersetzt den pulsierenden Schild in `ScanningOverlay`.
+Das ganze Fenster zwischen Start und Urteil. Der Ring bleibt immer an derselben Stelle, darunter wechselt der Text.
 
-| Phase | Ring |
+| Zustand | Ring |
 |---|---|
-| `CHECKING` | blasse Punkte, ein Licht läuft einmal pro 2 s herum |
-| `UPLOADING` | füllt sich mit dem echten Fortschritt |
-| `ANALYZING` | Segmente heben und senken sich leicht versetzt um 2 dp |
-| `FETCHING` | alles wird still |
+| `CHECKING`, `SUBMITTING` | blasse Punkte, ein Licht läuft einmal pro 2 s herum |
+| Upload-Frage | unten eine Lücke, davor wartet das Blatt |
+| `UPLOADING` | füllt sich mit dem echten Fortschritt, Prozent in der Mitte |
+| `ANALYZING` | Segmente heben und senken sich leicht versetzt um 2 dp, die Wartezeit in der Mitte |
+| `FETCHING` | alles wird still, zurück zu Punkten |
+| Limit pro Minute | vier Blöcke, die sich bis zur nächsten freien Anfrage füllen |
+| Tageslimit, Fehler, abgebrochen | stille Punkte |
 
-**Nie Stimmen vortäuschen.** `AnalysisAttributes.stats` ist modelliert, das Polling wertet aber nur `status` aus. Zuerst testen, ob VirusTotal während `in-progress` brauchbare Zwischenstände liefert. Nur dann rasten Stimmen live ein.
+**Nie Stimmen vortäuschen.** `AnalysisAttributes.stats` ist modelliert, das Polling wertet aber nur `status` aus. Ob VirusTotal während `in-progress` brauchbare Zwischenstände liefert, ist noch nicht getestet, weil dafür ein API-Schlüssel nötig ist. Deshalb rasten während der Analyse keine Stimmen ein, und das Fenster sagt es: „No votes are in yet. They all arrive together at the end.“ Die Segmente sind dabei grau und alle gleich.
+
+- **Übergang:** Die Punkte wandern ohne Sprung an ihren Platz im Bericht. Dort beginnt das Urteil. Ein schneller Scan wartet nicht künstlich.
+- **Abbrechen** sagt, was VirusTotal schon hat: nichts, vielleicht einen Teil, oder alles. Hochgeladenes lässt sich nicht zurückholen.
+- **Limit:** Die Sekunden kommen aus der Antwort von VirusTotal oder aus den eigenen gezählten Anfragen. Sind sie nicht bekannt, steht dort nur „in about a minute“. „Try again“ geht erst, wenn wieder eine Anfrage frei ist.
+- **Upload-Frage:** „It hasn’t left your phone.“ gilt für die Datei. Ihre Prüfsumme wurde nachgeschlagen, deshalb steht dort nicht „Nothing“.
 
 ### 2. Das Urteil (Ergebnis)
 
@@ -101,13 +110,17 @@ Beim Öffnen gespeicherter Scans lädt `openSaved` den Bericht neu und überschr
 - Tippen auf ein Veto scrollt zur passenden Zeile, die kurz aufleuchtet.
 - Alle Informationen stehen weiterhin in der Liste. Der Ring ist nie der einzige Weg.
 - Beim ersten Ergebnis erscheint einmal „Hold the ring to meet the engines“.
+- **TalkBack:** Der Ring ist ein Regler. Lauter und leiser gehen von Engine zu Engine, Doppeltippen springt zur Zeile.
+- Sind nur Summen bekannt, gibt es nichts abzutasten, und der Ring bleibt still.
 
 ### Mini-Ringe
 
-- Ersetzen in `SavedScanCard` das Cookie-Icon.
+- Stehen in den gespeicherten Berichten und in der App-Liste, dort statt farbiger Flächen und Abzeichen.
+- Ein neuer Eintrag merkt sich die Stimmen in Kurzform. Ältere kennen nur die Summen: Der Ring zeigt dann die richtige Anzahl, aber nicht den Platz der Engine.
 - Beim Öffnen wächst der Mini-Ring zum großen Ring. Dabei teilt sich der Bogen in einzelne Segmente.
 - Beim Zurückgehen läuft es rückwärts, auch mit der Zurück-Geste.
 - Beim Scrollen bleiben sie unbewegt.
+- Ein gespeicherter Bericht öffnet sofort. Eine neuere Fassung wird danach geholt, und eine Zeile sagt es.
 
 ### Teilen-Bild
 
@@ -124,7 +137,7 @@ Beim Öffnen gespeicherter Scans lädt `openSaved` den Bericht neu und überschr
 | Upload-Frage | Der Ring hat unten eine Lücke, die Datei wartet davor |
 | Zustimmung | Die Datei gleitet hinein, die Lücke schließt sich |
 | Ablehnung | Die Datei gleitet zurück, ohne Fehlerton |
-| Rate-Limit | Vier Blöcke für vier Anfragen pro Minute |
+| Rate-Limit | Vier Blöcke, die sich in dieser Minute füllen |
 | Leere Liste | Ein leerer Ring aus Konturen |
 | Speichern | Ein Segment springt kurz hoch |
 | Löschen | Der Mini-Ring öffnet sich und verblasst, mit „Undo“ |
@@ -135,22 +148,33 @@ Beim Öffnen gespeicherter Scans lädt `openSaved` den Bericht neu und überschr
 
 Kurz, erwachsen, nie panisch. Die App ist heute auf Englisch, also auch diese Texte.
 
-| Situation | Text |
-|---|---|
-| Kein Veto | **No vetoes.** 67 engines had no objection. |
-| Ein Veto | **One veto.** 66 of 67 engines had no objection. This can be a false alarm. |
-| Viele Vetos | **41 vetoes.** Best not to open this. 26 of 67 engines had no objection. |
-| Verdacht | **Some doubts.** 2 engines found something suspicious. |
-| Unbekannt | **No votes yet.** VirusTotal has no results for this. |
-| Upload-Frage | **Nobody knows this file yet.** Nothing has left your phone. |
-| Rate-Limit | **Short recess.** Next request in 40 seconds. |
-| Leere Liste | **No votes yet.** Your saved scans will show up here. |
+Es gibt zwei Wortwahlen, umschaltbar unter „Wording“: **Veto** (Standard) und **Detection** für alle, die klare Fachsprache wollen. Zahlen und Fakten sind gleich, der App-Name und das Aussehen des Rings bleiben. Beide stehen paarweise in `strings_wording.xml` und werden nur über `Words` gelesen.
+
+| Situation | Veto | Detection |
+|---|---|---|
+| Kein Fund | **No vetoes.** 67 engines had no objection. | **No detections.** 0 of 67 engines flagged this. |
+| Einer | **One veto.** 66 of 67 engines had no objection. This can be a false alarm. | **1 detection.** 1 of 67 engines flagged this as malicious. This can be a false positive. |
+| Mehrere | **3 vetoes.** Best not to open this. 63 of 67 engines had no objection. | **3 detections.** 3 of 67 engines flagged this as malicious. |
+| Verdacht | **Some doubts.** 2 engines found something suspicious. | **2 suspicious.** 2 of 67 engines flagged this as suspicious. |
+| Keine Stimmen | **No votes yet.** VirusTotal has no results for this. | **No results.** VirusTotal has no engine results for this. |
+| Eine Engine | No objection · Has doubts · Veto, no reason given | Harmless oder Undetected · Suspicious · Malicious |
+| Listen | 3 vetoes · 2 doubts · No vetoes | 3 detections · 2 suspicious · No detections |
+| App-Filter | Vetoes · Doubts · No vetoes | Detections · Suspicious · No detections |
+| App-Ring | 1 with doubts · 2 with vetoes | 1 suspicious · 2 with detections |
+| Übersicht im Bericht | How they voted | Detection overview |
+| Nachschlagen | Has anyone seen this before? | Checking the VirusTotal database… |
+| Upload-Frage | Nobody knows this file yet. | This file is unknown to VirusTotal. |
+| Analyse | The engines are deliberating. No votes are in yet. | The engines are analyzing. No results yet. |
+| Abholen | Collecting the votes… | Fetching the report… |
+| Limit pro Minute | **Short recess.** Next request in about 40 seconds. | **Rate limit.** Next request in about 40 seconds. |
+| Tageslimit | **Enough for today.** No more votes today. | **Daily limit.** Daily request limit reached. |
+| Hinweis am Ring | Hold the ring to meet the engines | Hold the ring to see each engine |
 
 Der fett gesetzte Teil steht in der Ringmitte, der Rest darunter. So sagt die Überschrift nie dasselbe wie der Ring.
 
-„No vetoes“ heißt nie „sicher“. Das Wort „safe“ und „100%“ kommen im Ergebnis nicht vor.
+Weder „No vetoes“ noch „No detections“ heißt „sicher“. „safe“, „clean“ und „100%“ kommen im Ergebnis nicht vor. Nennt eine Engine einen Fund beim Namen, steht in beiden Fassungen dieser Name.
 
-Gespeicherte Berichte und die App-Liste sprechen dieselbe Sprache: „3 vetoes“, „No vetoes“.
+Die Wortwahl gilt überall: Ring, Bericht, Startseite, Listen, Scan-Fenster, Benachrichtigungen, geteilter Text und TalkBack.
 
 ### Haptik
 
@@ -170,7 +194,7 @@ Ersetzt die Aurora-Karte „Ready to scan“. Hier ist **jedes Segment eine App*
 - **In der Mitte:** die Zahl geprüfter Apps. Darunter „3 unknown · 1 with vetoes“.
 - **Aussehen:** geprüft gefüllt, Veto nach außen, unbekannt als Kontur, ungeprüft als blasser Punkt.
 - **Viele Apps:** höchstens 72 Blöcke, darüber anteilig zusammengefasst. Gibt es Vetos, bleibt mindestens eins sichtbar.
-- **Tippen** öffnet die App-Liste, bei Vetos gleich gefiltert.
+- **Tippen** öffnet die App-Liste, bei Vetos oder Verdacht gleich gefiltert.
 - **Noch nichts geprüft:** leerer Ring, „Your apps haven't been checked yet.“
 - **Kein API-Schlüssel:** offener Ring mit Hinweis, wie bisher.
 - Das Tageskontingent bleibt sichtbar, aber kleiner.
@@ -179,6 +203,10 @@ Ersetzt die Aurora-Karte „Ready to scan“. Hier ist **jedes Segment eine App*
 
 Der Ring setzt sich beim ersten Anzeigen einmal zusammen, nicht bei jedem Zurück. Er wandert in die App-Liste mit, wird dort zum kleinen Ring in der Kopfzeile und kehrt beim Zurückgehen an seinen Platz zurück. Erst dann erscheint die Zahl in der Mitte.
 
+#### Filter in der App-Liste
+
+All · Vetoes · Doubts · No vetoes · Unknown · Unchecked, jeweils mit Anzahl. Jede App steht außer in „All“ in genau einem Filter; bei Veto und Verdacht zählt das Veto. „Doubts“ gibt es nur, wenn eine App darunter fällt. Ein leerer Filter sagt in einem Satz, warum er leer ist.
+
 #### Die vier Wege
 
 Link, File, Apps und Saved liegen auf ruhigen, neutralen Karten. Ihre Zeichen sind aus Ringsegmenten gebaut und reagieren auf den Finger:
@@ -186,11 +214,13 @@ Link, File, Apps und Saved liegen auf ruhigen, neutralen Karten. Ihre Zeichen si
 | Weg | Zeichen | Beim Drücken |
 |---|---|---|
 | Link | zwei offene Ringe | greifen ineinander |
-| File | ein Ring mit Lücke, darüber ein Blatt | das Blatt fällt hinein |
+| File | ein Blatt, so dick gezeichnet wie ein Ring, die Ecke als eigenes Segment | die Ecke knickt weiter ein |
 | Apps | ein Ring aus einzelnen Blöcken | rückt auseinander |
 | Saved | ein Ring mit einem Segment außerhalb | das Segment springt weiter heraus |
 
-Verworfen: Zeichen aus geraden Blöcken (B), weil sie wie Diagramme und Raster aussehen und nichts mehr mit dem Ring zu tun haben. Ebenso ein großer Ring über alle vier Karten (C): schön, aber er steht in Konkurrenz zum App-Ring, die Viertel erklären nichts, und bei großer Schrift zerfällt er.
+Dasselbe Blatt wartet bei der Upload-Frage vor dem Ring.
+
+Verworfen: für File ein Ring mit Lücke, weil er wie ein Ein/Aus-Knopf aussah. Außerdem Zeichen aus geraden Blöcken (B), weil sie wie Diagramme und Raster aussehen und nichts mehr mit dem Ring zu tun haben. Ebenso ein großer Ring über alle vier Karten (C): schön, aber er steht in Konkurrenz zum App-Ring, die Viertel erklären nichts, und bei großer Schrift zerfällt er.
 
 ### Dateien an Veto teilen
 
