@@ -1,0 +1,39 @@
+title: Get a free VirusTotal API key and set up Veto on Android
+description: How to install Veto, create a free VirusTotal API key and run your first scan on Android. Includes the limits of the free key and what to do about them.
+short: Get started
+teaser: Install Veto, create a free VirusTotal API key and run your first scan.
+h1: Set up Veto with a free API key
+lead: Veto is a client for VirusTotal, so you need the app, a VirusTotal account and about five minutes.
+ring: wall
+---
+<h2 id="install">Install the app</h2>
+<p>Veto runs on Android 11 and newer. Take it from <a href="{{FDROID}}">F-Droid</a>, <a href="{{PLAY}}">Google Play</a> or <a href="{{REPO}}/releases/latest">GitHub Releases</a>. The Google Play version is signed with a different key than the other two, so you cannot switch between them without uninstalling first.</p>
+<h2 id="key">Create your API key</h2>
+<p>The key tells VirusTotal who is asking. Every scan runs under your own account, not through a Veto server, because there is none.</p>
+<ol>
+<li>Create a free account at <a href="https://www.virustotal.com/gui/join-us">virustotal.com</a> and confirm your email address.</li>
+<li>Sign in and open <a href="https://www.virustotal.com/gui/my-apikey">virustotal.com/gui/my-apikey</a>.</li>
+<li>Copy the key.</li>
+<li>Open Veto, paste the key and save it.</li>
+</ol>
+<div class="note"><p><strong>Treat the key like a password.</strong> Anyone who has it can use up your quota. Veto encrypts it with the Android Keystore and leaves it out of backups, so a new phone will ask you for it again.</p></div>
+<h2 id="scan">Run your first scan</h2>
+<h3>A link</h3>
+<p>Choose the link scan and paste the address, or share it from your browser to Veto. The report also shows the domain behind the link: how it is rated, when it was registered and how popular it is.</p>
+<h3>A file</h3>
+<p>Pick any file, for example an APK or a PDF. Veto first looks up its hash and asks before uploading an unknown file.</p>
+<h3>An installed app</h3>
+<p>Open the list of installed apps and tap one, or check many in one go. A bulk run covers up to 100 apps and waits about 16 seconds between them, to stay within the free limit.</p>
+<h2 id="limits">Limits of the free key</h2>
+<div class="table"><table><thead><tr><th>Limit</th><th>Free key</th></tr></thead><tbody>
+<tr><th>Requests per minute</th><td>4</td></tr>
+<tr><th>Requests per day</th><td>500</td></tr>
+<tr><th>Use</th><td>Personal, not commercial</td></tr>
+</tbody></table></div>
+<p>One scan can take several requests, because Veto has to ask whether the analysis is finished. When you reach the limit, Veto tells you and waits. The counter in the app is synced with VirusTotal, so it is right even if you use the same key on several devices. Premium keys show their own limit.</p>
+<h2 id="trouble">If something does not work</h2>
+<ul>
+<li><strong>The key is rejected.</strong> Copy it again without spaces before or after it, and check that your email address is confirmed.</li>
+<li><strong>The scan takes long.</strong> New files can take several minutes. You can leave the app, Veto notifies you when the result is ready. After about six minutes it stops waiting.</li>
+<li><strong>Something else.</strong> Search the <a href="{{REPO}}/issues">open issues</a> or write a new one.</li>
+</ul>

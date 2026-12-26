@@ -1,0 +1,44 @@
+title: How to read a VirusTotal report: false positive or malware?
+description: What does 1/70 on VirusTotal mean? How to tell a false positive from real malware, and what malicious, suspicious, undetected and timeout stand for.
+short: Read a report
+teaser: What one detection means, what forty mean, and how to spot a false alarm.
+h1: One detection. False alarm or malware?
+lead: A report is a vote, not a judgment. How many object matters, and so does who and why.
+ring: onev
+---
+<h2 id="votes">What the votes mean</h2>
+<div class="table"><table><thead><tr><th>VirusTotal says</th><th>In plain words</th></tr></thead><tbody>
+<tr><th>Malicious</th><td>The engine objects. This is a veto.</td></tr>
+<tr><th>Suspicious</th><td>The engine has doubts but is not certain.</td></tr>
+<tr><th>Undetected</th><td>The engine looked and found nothing.</td></tr>
+<tr><th>Harmless</th><td>The engine considers it fine. Mostly seen with links.</td></tr>
+<tr><th>Unsupported, timeout, failure</th><td>The engine could not vote. This counts neither for nor against.</td></tr>
+</tbody></table></div>
+<p>That is why the total is often below 70, even though more engines were asked.</p>
+<h2 id="how-many">How many are too many?</h2>
+<div class="table"><table><thead><tr><th>Vetoes</th><th>What it usually means</th></tr></thead><tbody>
+<tr><th>None</th><td>Nobody objects. That is a good sign but not a guarantee, especially for a very new file.</td></tr>
+<tr><th>1 to 3</th><td>Often a false alarm. Look at who objects and what they call it.</td></tr>
+<tr><th>4 to 10</th><td>Be careful. Do not install it until you understand why.</td></tr>
+<tr><th>More than 10</th><td>Best not to open it.</td></tr>
+</tbody></table></div>
+<p>These numbers are a rule of thumb, not a standard. VirusTotal does not set a threshold either.</p>
+<h2 id="false-positive">Signs of a false positive</h2>
+<ul>
+<li>Only small or little-known engines object, while the large ones find nothing.</li>
+<li>The names are generic, such as <code>Generic</code>, <code>Heur</code>, <code>ML</code> or <code>Suspicious</code>. The engine is guessing by pattern.</li>
+<li>The name says <code>Riskware</code>, <code>PUA</code> or <code>Tool</code>. That means unwanted in some places, not necessarily harmful.</li>
+<li>The file comes straight from the developer and its signature matches.</li>
+</ul>
+<h2 id="real">Signs of real malware</h2>
+<ul>
+<li>Several large engines agree.</li>
+<li>They use the same family name, for example that of a known banking trojan.</li>
+<li>The sandbox report shows behaviour that does not fit the app.</li>
+<li>The signature does not match the developer's.</li>
+</ul>
+<h2 id="links">Reports about links</h2>
+<p>For a link, look at the domain too. Veto shows when it was registered and flags domains younger than 30 days, which are common in phishing. A clean result for a page that is an hour old says little, because hardly anyone has looked at it yet.</p>
+<h2 id="again">Votes change</h2>
+<p>Engines learn. A new file can start with no vetoes and have twenty a week later, and false alarms get corrected. If you are unsure, wait a few days and open the report again.</p>
+<p>If your own app is flagged by mistake, contact the engine's vendor. VirusTotal only shows the results and cannot change them.</p>

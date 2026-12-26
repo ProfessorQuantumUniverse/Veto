@@ -1,0 +1,148 @@
+title: Veto: open source VirusTotal client for Android
+description: Scan APKs, files, links and installed apps with 70+ antivirus engines. Veto is a free, open source VirusTotal client for Android. No ads, no tracking.
+---
+<canvas id="ring" aria-hidden="true"></canvas>
+<div id="tag" aria-hidden="true"></div>
+
+<section class="ch dusk" id="top" data-scene="hero" style="--len:1.5"><div class="pin">
+<div>
+<h1>Open source VirusTotal client for Android.</h1>
+<p class="lead">Veto brings VirusTotal to your phone. Check APKs, files, links and installed apps with more than 70 antivirus engines, using your own free API key.</p>
+<div class="row"><a class="btn" href="{{FDROID}}">Get it on F-Droid</a><a class="btn line" href="{{PLAY}}">Google Play</a></div>
+<p class="fine">Free, no ads, no tracking. An independent project, not made by VirusTotal.</p>
+</div>
+<div data-stage></div>
+</div></section>
+
+<section class="ch" id="submit" data-scene="submit" style="--len:3"><div class="pin">
+<div>
+<h2>First, Veto asks VirusTotal.</h2>
+<ol>
+<li><h3>Your phone makes a fingerprint</h3><p>Veto calculates the SHA-256 hash of the file. The file itself stays where it is.</p></li>
+<li><h3>VirusTotal looks it up</h3><p>Most apps have been seen before. Then the report is there right away, and nothing was uploaded.</p></li>
+<li><h3>Unknown? You decide</h3><p>Only when nobody knows the file does Veto ask whether it may upload it. System apps are never uploaded.</p></li>
+</ol>
+</div>
+<div data-stage></div>
+</div></section>
+
+<section class="ch low" id="deliberate" data-scene="deliberate" style="--len:2.2"><div class="pin">
+<div>
+<h2>Then 70 engines vote.</h2>
+<p class="lead">VirusTotal runs more than 70 antivirus engines and scanners on the same file or link. Each has its own opinion. Leave the app if you like: the scan keeps running and Veto tells you when the votes are in.</p>
+</div>
+<div data-stage></div>
+</div></section>
+
+<section class="ch raised" id="verdict" data-scene="verdict" style="--len:3.4"><div class="pin">
+<div>
+<h2>Any one can veto.</h2>
+<p class="lead">One objection among 67 is often a false alarm. Forty are not. Veto shows you VirusTotal's results as a vote, not as a made-up score, so you can tell the difference.</p>
+<div class="cases" role="group" aria-label="Example votes">
+<button type="button" data-case="none" aria-pressed="true">No veto</button><button type="button" data-case="doubt" aria-pressed="false">Doubts</button><button type="button" data-case="one" aria-pressed="false">One veto</button><button type="button" data-case="many" aria-pressed="false">41 vetoes</button>
+</div>
+<p class="fine">Move along the ring to meet the engines. The names are real, these votes are examples. No vetoes never means a guarantee.</p>
+</div>
+<div class="hold"><div id="dial" data-stage tabindex="0" role="slider" aria-label="Engines in the ring" aria-valuemin="1" aria-valuemax="72" aria-valuenow="1">
+<svg id="dial-flat" viewBox="-110 -110 220 220" aria-hidden="true"></svg>
+<div id="dial-title">No vetoes.</div><div id="dial-text">67 engines had no objection.</div>
+</div></div>
+</div></section>
+
+<section class="ch" id="report" data-scene="wall" style="--len:2.4"><div class="pin">
+<div>
+<h2>The full VirusTotal report.</h2>
+<ul class="facts">
+<li><h3>Quick or detailed</h3><p>The verdict at a glance, or everything VirusTotal knows.</p></li>
+<li><h3>Sandbox behaviour</h3><p>What the file did when it was run, plus YARA matches.</p></li>
+<li><h3>Android internals</h3><p>Package details, permissions and certificates of an APK.</p></li>
+<li><h3>Domain check</h3><p>How old a link's domain is. Very new ones are flagged.</p></li>
+<li><h3>Community comments</h3><p>What other VirusTotal users wrote, loaded when you ask.</p></li>
+<li><h3>Built-in help</h3><p>A short note explains each section. Turn it off any time.</p></li>
+</ul>
+</div>
+<div data-stage></div>
+</div></section>
+
+<section class="ch dusk" id="phone" data-scene="phone" style="--len:3.4"><div class="pin">
+<div>
+<h2>VirusTotal as a real Android app.</h2>
+<ul>
+<li><h3>Links, files, installed apps</h3><p>Share a link or a file to Veto, or pick an app. The ring on the home screen shows which of your apps have been checked.</p></li>
+<li><h3>The vote, then the report</h3><p>First how the engines voted, then file details, history, signatures and any new field VirusTotal adds.</p></li>
+<li><h3>Yours to set up</h3><p>Light or dark, in indigo or your wallpaper colours. You also choose the wording: vetoes or detections.</p></li>
+<li><h3>Saved for later</h3><p>Keep reports on the device and read them again offline.</p></li>
+</ul>
+<p class="fine">Screens from Veto 4.0. Apps, files and results are made-up examples.</p>
+</div>
+<div data-stage><div class="shots">
+<img data-src="assets/screens/home.webp" width="720" height="1600" alt="Veto home screen: a ring with one segment for each installed app, and buttons for link, file, apps and saved results">
+<img data-src="assets/screens/report.webp" width="720" height="1600" alt="Example report in Veto: a ring of 67 engines with three vetoes, and the advice best not to open this">
+<img data-src="assets/screens/settings.webp" width="720" height="1600" alt="Veto settings with the VirusTotal API key, wallpaper colours and the choice of wording">
+<img data-src="assets/screens/saved.webp" width="720" height="1600" alt="List of saved scans in Veto, each with its number of vetoes">
+</div></div>
+</div></section>
+
+<section class="ch low" id="direct" data-scene="line" style="--len:2.2"><div class="pin">
+<h2>Nobody in between.</h2>
+<div data-stage></div>
+<div class="ends"><span>Your phone</span><span>virustotal.com</span></div>
+<ul class="never">
+<li><b>One server only</b>Veto talks to VirusTotal over HTTPS. Anything else is blocked inside the app.</li>
+<li><b>Your own key</b>Encrypted by the Android Keystore and left out of every backup.</li>
+<li><b>No Veto account</b>There is no Veto server, so there is nothing to sign up for.</li>
+<li><b>No analytics</b>No ads, no trackers. The code is public, so you can check.</li>
+</ul>
+</div></section>
+
+<section class="film" id="film" aria-labelledby="film-title">
+<h2 id="film-title">Veto in 42 seconds.</h2>
+<video controls playsinline preload="none" width="1920" height="1080" poster="launch/poster.jpg" aria-label="Launch film for Veto. Music only, no speech."><source src="launch/veto-launch.mp4" type="video/mp4"></video>
+</section>
+
+<section class="ch raised auto" id="get" data-scene="shield"><div class="pin">
+<div>
+<h2>Get the real one.</h2>
+<p class="lead">Veto is published in three places. <span class="nb">F-Droid</span> rebuilds every release from source and only ships it when the result matches the signed release exactly.</p>
+<ul class="src">
+<li><a href="{{FDROID}}"><b>F-Droid</b><span>Rebuilt and checked from source</span><i aria-hidden="true">→</i></a></li>
+<li><a href="{{PLAY}}"><b>Google Play</b><span>Automatic updates</span><i aria-hidden="true">→</i></a></li>
+<li><a href="{{REPO}}/releases/latest"><b>GitHub</b><span>The signed APK, version {{VERSION}}</span><i aria-hidden="true">→</i></a></li>
+<li><a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/{{REPO}}"><b>Obtainium</b><span>Follows the GitHub releases</span><i aria-hidden="true">→</i></a></li>
+</ul>
+<div class="cert"><h3>Signing certificate, GitHub and F-Droid</h3>
+<code id="cert">A1:5A:53:19:48:0A:98:DA:0E:3A:B7:1D:3D:8D:68:4A:A3:A2:8E:16:8D:2D:15:63:7A:80:3C:BA:61:39:2D:F8</code>
+<button class="copy" type="button" data-copy="#cert">Copy fingerprint</button></div>
+<p class="fine" style="margin-top:22px">This website hosts no APK files. <a href="guide/verify/">How to verify your copy</a></p>
+</div>
+<div data-stage></div>
+</div></section>
+
+<section class="ch auto" id="guide" data-scene="rail"><div class="flow">
+<div data-stage></div>
+<div>
+<h2>Know what you are looking at.</h2>
+{{CARDS}}
+<div class="faq">
+<h2>Good questions</h2>
+<div class="qa">
+<details><summary>What is Veto?</summary><p>Veto is a VirusTotal client: an Android app that sends your request to VirusTotal, waits for the analysis and shows the report in a form that is easy to read on a phone. The scanning itself is done by VirusTotal.</p></details>
+<details><summary>Is Veto an official VirusTotal app?</summary><p>No. Veto is an independent open source client. It uses the public VirusTotal API with your own key and is not affiliated with or endorsed by VirusTotal.</p></details>
+<details><summary>Do I need an API key, and what does it cost?</summary><p>Yes, and a free one is enough. Create a VirusTotal account and copy the key from your profile. <a href="guide/get-started/">Get started</a> shows each step.</p></details>
+<details><summary>Is Veto an antivirus for Android?</summary><p>No. It does not watch your phone in the background or remove anything. You choose what to check, and Veto shows you what 70+ antivirus engines think of it.</p></details>
+<details><summary>One engine flags my app. Is it malware?</summary><p>Not necessarily. A single detection is often a false positive. <a href="guide/read-a-report/">Read a report</a> explains what to look at next.</p></details>
+<details><summary>Are my files uploaded?</summary><p>Not at first. Veto looks up the file's hash. Only if VirusTotal does not know it does Veto ask you before uploading. You can turn that question off in the settings.</p></details>
+<details><summary>Is there an iPhone version?</summary><p>No. Veto is written for Android 11 and newer.</p></details>
+</div>
+</div>
+</div>
+</div></section>
+
+<section class="ch dusk" id="finale" data-scene="close" style="--len:2"><div class="pin">
+<div data-stage></div>
+<div class="in">
+<h2>VirusTotal in your pocket.</h2>
+<p>Veto is free and open source, for Android 11 and newer.</p>
+<div class="row"><a class="btn" href="{{FDROID}}">F-Droid</a><a class="btn line" href="{{PLAY}}">Google Play</a></div>
+</div>
+</div></section>

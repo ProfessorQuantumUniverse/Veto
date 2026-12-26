@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Verify your copy of Veto: official sources and signature</title>
+<meta name="description" content="Where to download Veto safely and how to check its signing certificate with AppVerifier or apksigner. Fingerprints for F-Droid, GitHub and Google Play.">
+<link rel="canonical" href="https://professorquantumuniverse.github.io/Veto/guide/verify/">
+<meta name="theme-color" content="#171A45">
+<meta property="og:site_name" content="Veto">
+<meta property="og:type" content="article">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="Verify your copy of Veto: official sources and signature">
+<meta property="og:description" content="Where to download Veto safely and how to check its signing certificate with AppVerifier or apksigner. Fingerprints for F-Droid, GitHub and Google Play.">
+<meta property="og:url" content="https://professorquantumuniverse.github.io/Veto/guide/verify/">
+<meta property="og:image" content="https://professorquantumuniverse.github.io/Veto/assets/share.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A ring of blocks, one per antivirus engine. One red block stands out: a veto.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../logo.png">
+<link rel="preload" href="../../assets/work-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="modulepreload" href="../../assets/ring.js">
+<script type="module" src="../../assets/site.js"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Veto", "item": "https://professorquantumuniverse.github.io/Veto/"}, {"@type": "ListItem", "position": 2, "name": "Guide", "item": "https://professorquantumuniverse.github.io/Veto/guide/"}, {"@type": "ListItem", "position": 3, "name": "Verify your copy", "item": "https://professorquantumuniverse.github.io/Veto/guide/verify/"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Make sure your Veto is ours", "description": "Where to download Veto safely and how to check its signing certificate with AppVerifier or apksigner. Fingerprints for F-Droid, GitHub and Google Play.", "url": "https://professorquantumuniverse.github.io/Veto/guide/verify/", "image": "https://professorquantumuniverse.github.io/Veto/assets/share.png", "inLanguage": "en", "about": {"@type": "MobileApplication", "name": "Veto"}, "author": {"@type": "Person", "name": "ProfessorQuantumUniverse", "url": "https://github.com/ProfessorQuantumUniverse"}}</script>
+</head>
+<body data-page="guide">
+<a class="skip" href="#main">Skip to content</a>
+<header><nav class="nav" aria-label="Main">
+<a class="brand" href="../../"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#4D54D8"/><path fill="#fff" fill-rule="evenodd" d="M24 7.5 38 12.8q1.5.6 1.5 2.2v10.6C39.5 34.5 33 40.5 24 44 15 40.5 8.5 34.5 8.5 25.6V15q0-1.6 1.5-2.2ZM20.8 31.9 14.4 25.5l2.300-2.300 4.100 4.100L31.700 16.400l2.300 2.300Z"/></svg>Veto</a>
+<a class="opt" href="../../#submit">How it works</a>
+<a href="../../guide/" aria-current="page">Guide</a>
+<a class="mid" href="https://github.com/ProfessorQuantumUniverse/Veto">GitHub</a>
+<a class="go" href="../../#get">Get Veto</a>
+</nav></header>
+<main id="main">
+<header class="head" data-scene="shield"><canvas id="ring" aria-hidden="true"></canvas><div class="in"><div class="words"><p class="crumb"><a href="../">Guide</a></p><h1>Make sure your Veto is ours</h1><p class="lead">A security app should be easy to check. Here is how, in about a minute.</p></div><div data-stage></div></div></header><div class="doc"><aside><svg id="progress" viewBox="-110 -110 220 220" aria-hidden="true"></svg><nav id="toc" aria-label="On this page"><a href="#sources">Official sources</a><a href="#appverifier">Check it on your phone</a><a href="#apksigner">Check it on a computer</a><a href="#reproducible">Why F-Droid is a second opinion</a><a href="#never">What the genuine Veto never does</a><a href="#elsewhere">Installed from somewhere else?</a></nav></aside><article><h2 id="sources">Official sources</h2>
+<ul>
+<li><a href="https://f-droid.org/packages/com.quantum_prof.vtscansuite/">F-Droid</a></li>
+<li><a href="https://play.google.com/store/apps/details?id=com.quantum_prof.vtscansuite">Google Play</a></li>
+<li><a href="https://github.com/ProfessorQuantumUniverse/Veto/releases">GitHub Releases</a>, also through Obtainium</li>
+</ul>
+<p>This website links to them and hosts no APK files itself. A Veto APK from anywhere else is not from this project, even if it has the same name and icon.</p>
+<h2 id="appverifier">Check it on your phone</h2>
+<ol>
+<li>Install <a href="https://github.com/soupslurpr/AppVerifier">AppVerifier</a>.</li>
+<li>Copy the block below.</li>
+<li>Open Veto in AppVerifier's app list and paste it.</li>
+</ol>
+<pre id="block">com.quantum_prof.vtscansuite
+A1:5A:53:19:48:0A:98:DA:0E:3A:B7:1D:3D:8D:68:4A:A3:A2:8E:16:8D:2D:15:63:7A:80:3C:BA:61:39:2D:F8
+72:09:12:F5:6D:1A:3F:14:14:0B:B8:98:CA:A8:87:DE:1B:90:00:0A:1E:C6:C3:55:65:A2:4D:6F:C7:C0:F6:65</pre>
+<button class="copy" type="button" data-copy="#block">Copy block</button>
+<p>The first fingerprint belongs to F-Droid and GitHub, the second to Google Play.</p>
+<h2 id="apksigner">Check it on a computer</h2>
+<pre>apksigner verify --print-certs veto_all-platforms.apk</pre>
+<p>The SHA-256 digest of signer 1 must match the first fingerprint above.</p>
+<h2 id="reproducible">Why F-Droid is a second opinion</h2>
+<p>F-Droid builds Veto from the public source code and publishes it only if the result is identical to the release signed by the developer. So the app you install really is the code you can read. This is called a <a href="https://f-droid.org/docs/Reproducible_Builds/">reproducible build</a>.</p>
+<h2 id="never">What the genuine Veto never does</h2>
+<ul>
+<li>It never asks for access to all files. It only reads what you pick.</li>
+<li>It never starts on boot. It only runs in the background during a scan you started.</li>
+<li>It never contacts any server except VirusTotal.</li>
+</ul>
+<h2 id="elsewhere">Installed from somewhere else?</h2>
+<p>Uninstall that copy, install Veto from an official source and create a new VirusTotal API key. Known unofficial copies and a way to report new ones are listed in <a href="https://github.com/ProfessorQuantumUniverse/Veto/blob/master/SECURITY.md">SECURITY.md</a>. The official builds are not affected.</p>
+<a class="next" href="../privacy/"><span>Privacy</span><span aria-hidden="true">→</span></a></article></div>
+</main>
+<footer>
+<nav aria-label="Footer">
+<a href="../../guide/get-started/">Get started</a><a href="../../guide/check-an-apk/">Check an APK</a><a href="../../guide/read-a-report/">Read a report</a><a href="../../guide/verify/">Verify your copy</a><a href="../../guide/privacy/">Privacy</a>
+<a href="https://github.com/ProfessorQuantumUniverse/Veto">Source code</a><a href="https://github.com/ProfessorQuantumUniverse/Veto/releases">Releases</a><a href="https://github.com/ProfessorQuantumUniverse/Veto/issues">Issues</a><a href="https://ko-fi.com/professorquantumuniverse">Support on Ko-fi</a>
+</nav>
+<p>Veto is an open source VirusTotal client for Android, licensed under the GPL-3.0. It is an independent project, not affiliated with or endorsed by VirusTotal. Scans are carried out by the VirusTotal service with your own API key. This website sets no cookies and loads nothing from other servers.</p>
+</footer>
+</body>
+</html>

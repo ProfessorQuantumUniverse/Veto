@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>How to read a VirusTotal report: false positive or malware?</title>
+<meta name="description" content="What does 1/70 on VirusTotal mean? How to tell a false positive from real malware, and what malicious, suspicious, undetected and timeout stand for.">
+<link rel="canonical" href="https://professorquantumuniverse.github.io/Veto/guide/read-a-report/">
+<meta name="theme-color" content="#171A45">
+<meta property="og:site_name" content="Veto">
+<meta property="og:type" content="article">
+<meta name="color-scheme" content="dark">
+<meta property="og:title" content="How to read a VirusTotal report: false positive or malware?">
+<meta property="og:description" content="What does 1/70 on VirusTotal mean? How to tell a false positive from real malware, and what malicious, suspicious, undetected and timeout stand for.">
+<meta property="og:url" content="https://professorquantumuniverse.github.io/Veto/guide/read-a-report/">
+<meta property="og:image" content="https://professorquantumuniverse.github.io/Veto/assets/share.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A ring of blocks, one per antivirus engine. One red block stands out: a veto.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../logo.png">
+<link rel="preload" href="../../assets/work-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="modulepreload" href="../../assets/ring.js">
+<script type="module" src="../../assets/site.js"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Veto", "item": "https://professorquantumuniverse.github.io/Veto/"}, {"@type": "ListItem", "position": 2, "name": "Guide", "item": "https://professorquantumuniverse.github.io/Veto/guide/"}, {"@type": "ListItem", "position": 3, "name": "Read a report", "item": "https://professorquantumuniverse.github.io/Veto/guide/read-a-report/"}]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "One detection. False alarm or malware?", "description": "What does 1/70 on VirusTotal mean? How to tell a false positive from real malware, and what malicious, suspicious, undetected and timeout stand for.", "url": "https://professorquantumuniverse.github.io/Veto/guide/read-a-report/", "image": "https://professorquantumuniverse.github.io/Veto/assets/share.png", "inLanguage": "en", "about": {"@type": "MobileApplication", "name": "Veto"}, "author": {"@type": "Person", "name": "ProfessorQuantumUniverse", "url": "https://github.com/ProfessorQuantumUniverse"}}</script>
+</head>
+<body data-page="guide">
+<a class="skip" href="#main">Skip to content</a>
+<header><nav class="nav" aria-label="Main">
+<a class="brand" href="../../"><svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="12" fill="#4D54D8"/><path fill="#fff" fill-rule="evenodd" d="M24 7.5 38 12.8q1.5.6 1.5 2.2v10.6C39.5 34.5 33 40.5 24 44 15 40.5 8.5 34.5 8.5 25.6V15q0-1.6 1.5-2.2ZM20.8 31.9 14.4 25.5l2.300-2.300 4.100 4.100L31.700 16.400l2.300 2.300Z"/></svg>Veto</a>
+<a class="opt" href="../../#submit">How it works</a>
+<a href="../../guide/" aria-current="page">Guide</a>
+<a class="mid" href="https://github.com/ProfessorQuantumUniverse/Veto">GitHub</a>
+<a class="go" href="../../#get">Get Veto</a>
+</nav></header>
+<main id="main">
+<header class="head" data-scene="onev"><canvas id="ring" aria-hidden="true"></canvas><div class="in"><div class="words"><p class="crumb"><a href="../">Guide</a></p><h1>One detection. False alarm or malware?</h1><p class="lead">A report is a vote, not a judgment. How many object matters, and so does who and why.</p></div><div data-stage></div></div></header><div class="doc"><aside><svg id="progress" viewBox="-110 -110 220 220" aria-hidden="true"></svg><nav id="toc" aria-label="On this page"><a href="#votes">What the votes mean</a><a href="#how-many">How many are too many?</a><a href="#false-positive">Signs of a false positive</a><a href="#real">Signs of real malware</a><a href="#links">Reports about links</a><a href="#again">Votes change</a></nav></aside><article><h2 id="votes">What the votes mean</h2>
+<div class="table"><table><thead><tr><th>VirusTotal says</th><th>In plain words</th></tr></thead><tbody>
+<tr><th>Malicious</th><td>The engine objects. This is a veto.</td></tr>
+<tr><th>Suspicious</th><td>The engine has doubts but is not certain.</td></tr>
+<tr><th>Undetected</th><td>The engine looked and found nothing.</td></tr>
+<tr><th>Harmless</th><td>The engine considers it fine. Mostly seen with links.</td></tr>
+<tr><th>Unsupported, timeout, failure</th><td>The engine could not vote. This counts neither for nor against.</td></tr>
+</tbody></table></div>
+<p>That is why the total is often below 70, even though more engines were asked.</p>
+<h2 id="how-many">How many are too many?</h2>
+<div class="table"><table><thead><tr><th>Vetoes</th><th>What it usually means</th></tr></thead><tbody>
+<tr><th>None</th><td>Nobody objects. That is a good sign but not a guarantee, especially for a very new file.</td></tr>
+<tr><th>1 to 3</th><td>Often a false alarm. Look at who objects and what they call it.</td></tr>
+<tr><th>4 to 10</th><td>Be careful. Do not install it until you understand why.</td></tr>
+<tr><th>More than 10</th><td>Best not to open it.</td></tr>
+</tbody></table></div>
+<p>These numbers are a rule of thumb, not a standard. VirusTotal does not set a threshold either.</p>
+<h2 id="false-positive">Signs of a false positive</h2>
+<ul>
+<li>Only small or little-known engines object, while the large ones find nothing.</li>
+<li>The names are generic, such as <code>Generic</code>, <code>Heur</code>, <code>ML</code> or <code>Suspicious</code>. The engine is guessing by pattern.</li>
+<li>The name says <code>Riskware</code>, <code>PUA</code> or <code>Tool</code>. That means unwanted in some places, not necessarily harmful.</li>
+<li>The file comes straight from the developer and its signature matches.</li>
+</ul>
+<h2 id="real">Signs of real malware</h2>
+<ul>
+<li>Several large engines agree.</li>
+<li>They use the same family name, for example that of a known banking trojan.</li>
+<li>The sandbox report shows behaviour that does not fit the app.</li>
+<li>The signature does not match the developer's.</li>
+</ul>
+<h2 id="links">Reports about links</h2>
+<p>For a link, look at the domain too. Veto shows when it was registered and flags domains younger than 30 days, which are common in phishing. A clean result for a page that is an hour old says little, because hardly anyone has looked at it yet.</p>
+<h2 id="again">Votes change</h2>
+<p>Engines learn. A new file can start with no vetoes and have twenty a week later, and false alarms get corrected. If you are unsure, wait a few days and open the report again.</p>
+<p>If your own app is flagged by mistake, contact the engine's vendor. VirusTotal only shows the results and cannot change them.</p>
+<a class="next" href="../verify/"><span>Verify your copy</span><span aria-hidden="true">→</span></a></article></div>
+</main>
+<footer>
+<nav aria-label="Footer">
+<a href="../../guide/get-started/">Get started</a><a href="../../guide/check-an-apk/">Check an APK</a><a href="../../guide/read-a-report/">Read a report</a><a href="../../guide/verify/">Verify your copy</a><a href="../../guide/privacy/">Privacy</a>
+<a href="https://github.com/ProfessorQuantumUniverse/Veto">Source code</a><a href="https://github.com/ProfessorQuantumUniverse/Veto/releases">Releases</a><a href="https://github.com/ProfessorQuantumUniverse/Veto/issues">Issues</a><a href="https://ko-fi.com/professorquantumuniverse">Support on Ko-fi</a>
+</nav>
+<p>Veto is an open source VirusTotal client for Android, licensed under the GPL-3.0. It is an independent project, not affiliated with or endorsed by VirusTotal. Scans are carried out by the VirusTotal service with your own API key. This website sets no cookies and loads nothing from other servers.</p>
+</footer>
+</body>
+</html>
