@@ -25,17 +25,19 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
-import com.quantum_prof.vtscansuite.R
 import com.quantum_prof.vtscansuite.ui.theme.expressive
+import com.quantum_prof.vtscansuite.ui.wording.words
 import kotlin.math.PI
 import kotlin.math.asin
 import kotlin.math.cos
@@ -55,6 +57,16 @@ data class VoteRingDimens(
 ) {
     companion object {
         val Large = VoteRingDimens(216.dp, 20.dp, 2.dp, 1.5.dp, doubtOffset = 4.dp, vetoOffset = 8.dp)
+        /** Zwischenstand auf dem Weg vom Mini-Ring zum großen: 0 ist mini, 1 groß. */
+        fun between(fraction: Float, diameter: Dp) = VoteRingDimens(
+            diameter = diameter,
+            segmentLength = lerp(Mini.segmentLength, Large.segmentLength, fraction),
+            gap = lerp(Mini.gap, Large.gap, fraction),
+            corner = lerp(Mini.corner, Large.corner, fraction),
+            doubtOffset = lerp(Mini.doubtOffset, Large.doubtOffset, fraction),
+            vetoOffset = lerp(Mini.vetoOffset, Large.vetoOffset, fraction)
+        )
+
         val Mini = VoteRingDimens(46.dp, 5.dp, 0.dp, 0.dp, doubtOffset = 2.dp, vetoOffset = 4.dp, minArcWidth = 3.dp)
     }
 }
@@ -93,6 +105,8 @@ val RingAtRest: () -> Float = { RingTimeline.END }
  * @param time Zeit in der [RingTimeline]; wird nur beim Zeichnen gelesen.
  * @param castColor Farbe eingerasteter Stimmen, bevor das Urteil fällt.
  * @param sweepDegrees unter 360 bleibt unten eine Lücke.
+ * @param growsFromMini unterwegs aus einer Liste: klein sieht er aus wie der [MiniVoteRing].
+ * @param scrub Finger auf dem Ring, siehe [scrubbable].
  */
 @Composable
 fun VoteRing(
@@ -104,17 +118,30 @@ fun VoteRing(
     time: () -> Float = RingAtRest,
     sweepDegrees: Float = 360f,
     description: String = voteRingDescription(ballots),
+    growsFromMini: Boolean = false,
+    scrub: RingScrub? = null,
     center: @Composable BoxScope.() -> Unit = {}
 ) {
-    val dimens = VoteRingDimens.Large
     val raisedVotes = remember(ballots) { ballots.indices.filter { ballots[it].vote.isRaised } }
     Box(
         contentAlignment = Alignment.Center,
-        content = center,
+        content = {
+            if (growsFromMini) Box(Modifier.scaledToRing(diameter), Alignment.Center, content = center) else center()
+        },
         modifier = modifier
             .size(diameter)
-            .clearAndSetSemantics { contentDescription = description }
+            .clearAndSetSemantics {
+                contentDescription = description
+                scrub?.run { spokenSeats() }
+            }
             .drawWithCache {
+                val large = VoteRingDimens.Large
+                val mini = VoteRingDimens.Mini
+                val side = size.minDimension.toDp()
+                val dimens = if (growsFromMini) {
+                    val grown = (side - mini.diameter) / (large.diameter - mini.diameter)
+                    VoteRingDimens.between(grown.coerceIn(0f, 1f), side)
+                } else large
                 val unit = size.minDimension / dimens.diameter.value
                 val outer = size.minDimension / 2f - dimens.vetoOffset.value * unit
                 val length = dimens.segmentLength.value * unit
@@ -125,16 +152,24 @@ fun VoteRing(
                 val castOutline = if (castColor == colors.clear) colors.abstained else castColor
                 val ranks = raisedVotes.withIndex().associate { (rank, seat) -> seat to rank }
 
-                fun path(index: Int, offset: Float, inset: Float = 0f, size: Float = 1f, gap: Float = 1f) =
+                fun path(
+                    index: Int, offset: Float, inset: Float = 0f, size: Float = 1f, gap: Float = 1f,
+                    grow: Float = 0f, wide: Float = 0f
+                ) =
                     segmentPath(
                         center = this.size.center(),
                         inner = outer - length * (1f + size) / 2 + offset + inset,
-                        outer = outer - length * (1f - size) / 2 + offset - inset,
-                        startDegrees = first + index * pitch,
-                        sweepDegrees = pitch,
+                        outer = outer - length * (1f - size) / 2 + offset - inset + grow,
+                        startDegrees = first + index * pitch - wide / 2,
+                        sweepDegrees = pitch + wide,
                         gap = dimens.gap.value * unit * gap + 2 * inset,
                         corner = dimens.corner.value * unit * gap
                     )
+                // Klein bleibt ein Einwand mindestens so breit wie im Mini-Ring, sonst verschwände er unterwegs.
+                val widen = if (growsFromMini && dimens.gap < large.gap) {
+                    val least = degrees(mini.minArcWidth.toPx() / outer)
+                    (least - pitch).coerceAtLeast(0f) * (1f - dimens.gap / large.gap)
+                } else 0f
                 fun offsetOf(vote: Vote) = when (vote) {
                     Vote.VETO -> dimens.vetoOffset.value * unit
                     Vote.DOUBT -> dimens.doubtOffset.value * unit
@@ -150,20 +185,38 @@ fun VoteRing(
                     center = size.center() + polar(outer - length / 2, first + (index + 0.5f) * pitch)
                 )
 
+                // Kontur nach innen, damit sie nicht breiter wirkt als eine Stimme.
+                val seats = ballots.mapIndexed { i, ballot ->
+                    path(
+                        i, offsetOf(ballot.vote),
+                        inset = if (ballot.vote == Vote.ABSTAINED) hairline / 2 else 0f,
+                        wide = if (ballot.vote.isRaised) widen else 0f
+                    )
+                }
                 // Der ruhende Ring: je Stimme ein Pfad, einmal berechnet.
-                val resting = Vote.entries.filter { it != Vote.OPEN }.associateWith { vote ->
-                    Path().apply {
-                        ballots.forEachIndexed { i, ballot ->
-                            if (ballot.vote == vote) {
-                                // Kontur nach innen, damit sie nicht breiter wirkt als eine Stimme.
-                                addPath(path(i, offsetOf(vote), if (vote == Vote.ABSTAINED) hairline / 2 else 0f))
-                            }
-                        }
-                    }
+                val resting = listOf(Vote.ABSTAINED, Vote.CLEAR, Vote.DOUBT, Vote.VETO).associateWith { vote ->
+                    Path().apply { seats.forEachIndexed { i, seat -> if (ballots[i].vote == vote) addPath(seat) } }
                 }
 
                 onDrawBehind {
                     val now = time()
+                    val grip = scrub?.grip ?: 0f
+                    if (now >= RingTimeline.END && scrub != null && grip > 0f) {
+                        // Die Segmente unter dem Finger wachsen nach außen, der Rest bleibt liegen.
+                        ballots.forEachIndexed { i, ballot ->
+                            val vote = ballot.vote
+                            if (vote == Vote.OPEN) return@forEachIndexed dot(i)
+                            val lift = scrub.lift(i) * RingScrub.LIFT * unit
+                            val line = if (vote == Vote.ABSTAINED) hairline / 2 else 0f
+                            val shape = if (lift > 0f) path(i, offsetOf(vote), line, grow = lift) else seats[i]
+                            if (vote == Vote.ABSTAINED) drawPath(shape, colors.abstained, style = Stroke(hairline))
+                            else {
+                                val color = colorOf(vote)
+                                drawPath(shape, color.copy(alpha = color.alpha + (1f - color.alpha) * 0.7f * scrub.lift(i)))
+                            }
+                        }
+                        return@onDrawBehind
+                    }
                     if (now >= RingTimeline.END) {
                         resting.forEach { (vote, path) ->
                             if (vote == Vote.ABSTAINED) drawPath(path, colors.abstained, style = Stroke(hairline))
@@ -202,6 +255,20 @@ fun VoteRing(
     )
 }
 
+/** Unterwegs wächst die Mitte mit dem Ring und erscheint erst, wenn sie hineinpasst. */
+private fun Modifier.scaledToRing(diameter: Dp) = layout { measurable, constraints ->
+    val full = diameter.roundToPx()
+    val scale = (minOf(constraints.maxWidth, constraints.maxHeight) / full.toFloat()).coerceAtMost(1f)
+    val content = measurable.measure(Constraints(maxWidth = full, maxHeight = full))
+    layout(content.width, content.height) {
+        content.placeWithLayer(0, 0) {
+            scaleX = scale
+            scaleY = scale
+            alpha = ((scale - 0.4f) / 0.5f).coerceIn(0f, 1f)
+        }
+    }
+}
+
 /**
  * Die Antwort in der Mitte: erste Zeile groß, zweite klein. Wächst mit der Schriftgröße,
  * aber nie über den Ring hinaus.
@@ -231,6 +298,11 @@ private fun RingLine(text: String, size: TextUnit, limit: Dp, weight: FontWeight
     )
 }
 
+private const val MINI_DOTS = 20
+
+/** So weit tritt der Bogen zurück, wenn etwas heraussteht. */
+internal const val MINI_FADED = 0.45f
+
 /**
  * Der Ring für Listen: ein durchgehender Bogen, aus dem nur Vetos und Verdachtsfälle
  * herausstehen. Einzelne Engines wären in dieser Größe nicht mehr zu erkennen.
@@ -239,16 +311,16 @@ private fun RingLine(text: String, size: TextUnit, limit: Dp, weight: FontWeight
 fun MiniVoteRing(
     ballots: List<Ballot>,
     modifier: Modifier = Modifier,
-    colors: VoteRingColors = VoteRingDefaults.colors()
+    colors: VoteRingColors = VoteRingDefaults.colors(),
+    description: String = voteRingDescription(ballots)
 ) {
     val dimens = VoteRingDimens.Mini
-    val description = voteRingDescription(ballots)
     val votes = remember(ballots) { ballots.map { it.vote } }
     val tally = remember(votes) { tallyOf(votes) }
     Box(
         modifier
             .size(dimens.diameter)
-            .clearAndSetSemantics { contentDescription = description }
+            .clearAndSetSemantics { if (description.isNotEmpty()) contentDescription = description }
             .drawWithCache {
                 val outer = size.minDimension / 2f - dimens.vetoOffset.toPx()
                 val length = dimens.segmentLength.toPx()
@@ -263,10 +335,18 @@ fun MiniVoteRing(
                 val hairline = 1.dp.toPx()
                 // Steht etwas heraus, tritt der Bogen zurück: Im Dunkeln sind Rot und Indigo
                 // fast gleich hell und wären sonst kaum zu trennen.
-                val base = if (arcs.isEmpty()) colors.clear else colors.clear.copy(alpha = colors.clear.alpha * 0.45f)
+                val base = if (arcs.isEmpty()) colors.clear else colors.clear.copy(alpha = colors.clear.alpha * MINI_FADED)
                 onDrawBehind {
                     if (tally.total > 0) {
                         drawCircle(base, outer - length / 2, style = Stroke(length))
+                    } else if (votes.any { it == Vote.OPEN }) {
+                        // Noch nicht gefragt: blasse Punkte wie im großen Ring, nur weniger.
+                        repeat(MINI_DOTS) {
+                            drawCircle(
+                                colors.open, 1.dp.toPx(),
+                                size.center() + polar(outer - length / 2, it * 360f / MINI_DOTS)
+                            )
+                        }
                     } else {
                         // Niemand hat geurteilt: nur die Umrisse, damit nichts nach Freispruch aussieht.
                         drawCircle(colors.abstained, outer - hairline / 2, style = Stroke(hairline))
@@ -283,33 +363,18 @@ fun MiniVoteRing(
 /** „67 engines, 3 vetoes, 5 abstained.“ */
 @Composable
 internal fun voteRingDescription(ballots: List<Ballot>): String {
-    val res = LocalResources.current
-    return remember(ballots, res) {
-        val tally = tallyOf(ballots.map { it.vote })
-        buildList {
-            if (tally.total == 0) {
-                add(res.getString(R.string.ring_a11y_no_votes))
-            } else {
-                add(res.getQuantityString(R.plurals.ring_a11y_engines, tally.total, tally.total))
-                add(
-                    if (tally.vetoes == 0) res.getString(R.string.ring_a11y_no_vetoes)
-                    else res.getQuantityString(R.plurals.ring_a11y_vetoes, tally.vetoes, tally.vetoes)
-                )
-                if (tally.doubts > 0) add(res.getString(R.string.ring_a11y_doubts, tally.doubts))
-            }
-            if (tally.abstained > 0) add(res.getString(R.string.ring_a11y_abstained, tally.abstained))
-        }.joinToString(", ", postfix = ".")
-    }
+    val words = words()
+    return remember(ballots, words) { words.spokenRing(tallyOf(ballots.map { it.vote })) }
 }
 
 // ---- Geometrie ----
 
-private fun Size.center() = Offset(width / 2f, height / 2f)
+internal fun Size.center() = Offset(width / 2f, height / 2f)
 
 private fun degrees(radians: Float) = radians * 180f / PI.toFloat()
 
 /** Grad im Uhrzeigersinn ab 12 Uhr. */
-private fun polar(radius: Float, degrees: Float): Offset {
+internal fun polar(radius: Float, degrees: Float): Offset {
     val rad = (degrees - 90f) * PI.toFloat() / 180f
     return Offset(radius * cos(rad), radius * sin(rad))
 }

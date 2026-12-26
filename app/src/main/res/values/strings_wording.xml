@@ -1,0 +1,147 @@
+<!--
+  Every text that names a verdict exists twice: "veto_x" in Veto's own voice, "detection_x" in
+  plain security terms. Both state the same facts, and neither ever says "safe" or "clean".
+  Read them through ui/wording/Words.kt, never directly.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="PluralsCandidate">
+
+    <!-- Ring center: the first line is large, the second small. -->
+    <string name="veto_answer_clear">No\nvetoes</string>
+    <string name="detection_answer_clear">No\ndetections</string>
+    <plurals name="veto_answer_flagged">
+        <item quantity="one">One\nveto</item>
+        <item quantity="other">%d\nvetoes</item>
+    </plurals>
+    <plurals name="detection_answer_flagged">
+        <item quantity="one">%d\ndetection</item>
+        <item quantity="other">%d\ndetections</item>
+    </plurals>
+    <plurals name="veto_answer_suspicious">
+        <item quantity="one">Some\ndoubts</item>
+        <item quantity="other">Some\ndoubts</item>
+    </plurals>
+    <plurals name="detection_answer_suspicious">
+        <item quantity="one">%d\nsuspicious</item>
+        <item quantity="other">%d\nsuspicious</item>
+    </plurals>
+    <string name="veto_answer_unknown">No votes\nyet</string>
+    <string name="detection_answer_unknown">No\nresults</string>
+
+    <!-- The verdict in words, below the ring and in notifications. -->
+    <plurals name="veto_text_clear">
+        <item quantity="one">%d engine had no objection.</item>
+        <item quantity="other">%d engines had no objection.</item>
+    </plurals>
+    <plurals name="detection_text_clear">
+        <item quantity="one">0 of %d engine flagged this.</item>
+        <item quantity="other">0 of %d engines flagged this.</item>
+    </plurals>
+    <string name="veto_no_objection_of">%1$d of %2$d engines had no objection.</string>
+    <string name="detection_malicious_of">%1$d of %2$d engines flagged this as malicious.</string>
+    <string name="veto_false_alarm">This can be a false alarm.</string>
+    <string name="detection_false_alarm">This can be a false positive.</string>
+    <string name="veto_do_not_open">Best not to open this.</string>
+    <plurals name="veto_text_suspicious">
+        <item quantity="one">%d engine found something suspicious.</item>
+        <item quantity="other">%d engines found something suspicious.</item>
+    </plurals>
+    <string name="detection_suspicious_of">%1$d of %2$d engines flagged this as suspicious.</string>
+    <string name="veto_text_unknown">VirusTotal has no results for this.</string>
+    <string name="detection_text_unknown">VirusTotal has no engine results for this.</string>
+
+    <!-- The ring, read by TalkBack as one sentence: "67 engines, 3 vetoes, 5 abstained." -->
+    <string name="veto_a11y_clear">no vetoes</string>
+    <string name="detection_a11y_clear">no detections</string>
+    <string name="veto_a11y_abstained">%d abstained</string>
+    <string name="detection_a11y_abstained">%d without a result</string>
+
+    <!-- Short form for lists, share text and headers. -->
+    <string name="veto_short_clear">No vetoes</string>
+    <string name="detection_short_clear">No detections</string>
+    <plurals name="veto_short_flagged">
+        <item quantity="one">%d veto</item>
+        <item quantity="other">%d vetoes</item>
+    </plurals>
+    <plurals name="detection_short_flagged">
+        <item quantity="one">%d detection</item>
+        <item quantity="other">%d detections</item>
+    </plurals>
+    <plurals name="veto_short_suspicious">
+        <item quantity="one">%d doubt</item>
+        <item quantity="other">%d doubts</item>
+    </plurals>
+    <plurals name="detection_short_suspicious">
+        <item quantity="one">%d suspicious</item>
+        <item quantity="other">%d suspicious</item>
+    </plurals>
+    <string name="veto_short_unknown">No votes yet</string>
+    <string name="detection_short_unknown">No results yet</string>
+
+    <!-- What a single engine said. -->
+    <string name="veto_engine_flagged">Veto, no reason given</string>
+    <string name="detection_engine_flagged">Malicious</string>
+    <string name="veto_engine_suspicious">Has doubts</string>
+    <string name="detection_engine_suspicious">Suspicious</string>
+    <string name="veto_engine_harmless">No objection</string>
+    <string name="detection_engine_harmless">Harmless</string>
+    <string name="veto_engine_undetected">No objection</string>
+    <string name="detection_engine_undetected">Undetected</string>
+    <string name="veto_ring_hint">Hold the ring to meet the engines</string>
+    <string name="detection_ring_hint">Hold the ring to see each engine</string>
+
+    <!-- Report -->
+    <string name="veto_overview_title">How they voted</string>
+    <string name="detection_overview_title">Detection overview</string>
+    <plurals name="veto_overview_text">
+        <item quantity="one">%d engine voted</item>
+        <item quantity="other">%d engines voted</item>
+    </plurals>
+    <plurals name="detection_overview_text">
+        <item quantity="one">%d engine returned a result</item>
+        <item quantity="other">%d engines returned a result</item>
+    </plurals>
+    <string name="veto_refreshing">Saved result. Asking for newer votes\u2026</string>
+    <string name="detection_refreshing">Saved result. Checking for an update\u2026</string>
+
+    <!-- App ring and app list -->
+    <string name="veto_apps_clear">No vetoes so far.</string>
+    <string name="detection_apps_clear">No detections so far.</string>
+    <string name="veto_apps_flagged">%d with vetoes</string>
+    <string name="detection_apps_flagged">%d with detections</string>
+    <string name="veto_apps_suspicious">%d with doubts</string>
+    <string name="detection_apps_suspicious">%d suspicious</string>
+    <string name="veto_apps_raised">%d with vetoes or doubts</string>
+    <string name="detection_apps_raised">%d flagged</string>
+    <string name="veto_filter_flagged">Vetoes</string>
+    <string name="detection_filter_flagged">Detections</string>
+    <string name="veto_filter_suspicious">Doubts</string>
+    <string name="detection_filter_suspicious">Suspicious</string>
+    <string name="veto_empty_flagged">No app has a veto.</string>
+    <string name="detection_empty_flagged">No app has a detection.</string>
+    <string name="veto_empty_suspicious">No app has only doubts.</string>
+    <string name="detection_empty_suspicious">No app is only suspicious.</string>
+    <string name="veto_empty_clear">No checked app is without vetoes yet.</string>
+    <string name="detection_empty_clear">No checked app is without detections yet.</string>
+    <string name="veto_saved_empty">Your saved scans will show up here.</string>
+    <string name="detection_saved_empty">Saved reports will show up here.</string>
+
+    <!-- Scan window -->
+    <string name="veto_scan_checking">Has anyone seen this before?</string>
+    <string name="detection_scan_checking">Checking the VirusTotal database\u2026</string>
+    <string name="veto_scan_analyzing">The engines are deliberating.</string>
+    <string name="detection_scan_analyzing">The engines are analyzing.</string>
+    <string name="veto_scan_analyzing_text">No votes are in yet. They all arrive together at the end.</string>
+    <string name="detection_scan_analyzing_text">No results yet. They all arrive together at the end.</string>
+    <string name="veto_scan_fetching">Collecting the votes\u2026</string>
+    <string name="detection_scan_fetching">Fetching the report\u2026</string>
+    <string name="veto_upload_title">Nobody knows this file yet.</string>
+    <string name="detection_upload_title">This file is unknown to VirusTotal.</string>
+    <string name="veto_limit_answer">Short\nrecess</string>
+    <string name="detection_limit_answer">Rate\nlimit</string>
+    <string name="veto_limit_title">Short recess</string>
+    <string name="detection_limit_title">Rate limit reached</string>
+    <string name="veto_limit_day_answer">Enough\nfor today</string>
+    <string name="detection_limit_day_answer">Daily\nlimit</string>
+    <string name="veto_limit_day">No more votes today.</string>
+    <string name="detection_limit_day">Daily request limit reached.</string>
+</resources>

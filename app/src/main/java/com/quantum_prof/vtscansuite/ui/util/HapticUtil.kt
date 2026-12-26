@@ -20,10 +20,15 @@ import android.view.View
  * zurück. So ist der Tap auf jedem Gerät spürbar.
  */
 fun triggerHaptic(view: View, type: HapticType) {
+    if (type == HapticType.TICK) {
+        // Dutzende pro Sekunde: Kennt das Gerät diese feine Rückmeldung nicht, bleibt es still.
+        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING)
+        return
+    }
     val constant = when (type) {
         HapticType.SUCCESS -> HapticFeedbackConstants.CONFIRM
         HapticType.WARNING -> HapticFeedbackConstants.REJECT
-        HapticType.CLICK -> HapticFeedbackConstants.CONTEXT_CLICK
+        HapticType.CLICK, HapticType.TICK -> HapticFeedbackConstants.CONTEXT_CLICK
     }
 
     // FLAG_IGNORE_VIEW_SETTING: auch feuern, wenn die View-eigene Haptik unterdrückt wäre.
@@ -45,7 +50,7 @@ private fun vibratePredefined(context: Context, type: HapticType) {
     val effectId = when (type) {
         HapticType.SUCCESS -> VibrationEffect.EFFECT_DOUBLE_CLICK
         HapticType.WARNING -> VibrationEffect.EFFECT_HEAVY_CLICK
-        HapticType.CLICK -> VibrationEffect.EFFECT_TICK
+        HapticType.CLICK, HapticType.TICK -> VibrationEffect.EFFECT_TICK
     }
     runCatching { vibrator.vibrate(VibrationEffect.createPredefined(effectId)) }
 }
@@ -72,5 +77,8 @@ private fun resolveVibrator(context: Context): Vibrator? =
     }
 
 enum class HapticType {
-    SUCCESS, WARNING, CLICK
+    SUCCESS, WARNING, CLICK,
+
+    /** Sehr leicht, für jedes Segment beim Abtasten des Rings. */
+    TICK
 }

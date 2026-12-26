@@ -67,6 +67,16 @@ fun AnalysisStats.toTally() = VoteTally(
     abstained = typeUnsupported + timeout + confirmedTimeout + failure
 )
 
+private const val VOTE_LETTERS = "VDCAO"
+
+/** Ein Ring in Kurzform, ein Buchstabe pro Platz: „CCVCA“. */
+fun lettersOf(ballots: List<Ballot>): String = ballots.joinToString("") { VOTE_LETTERS[it.vote.ordinal].toString() }
+
+/** Gegenstück zu [lettersOf]; null, wenn etwas Unbekanntes darin steht. */
+fun ballotsFrom(letters: String): List<Ballot>? = letters.map { letter ->
+    Ballot("", Vote.entries.getOrNull(VOTE_LETTERS.indexOf(letter)) ?: return null)
+}
+
 /** So viele blasse Punkte zeigt der Ring, solange niemand abgestimmt hat. */
 const val OPEN_SEATS = 72
 

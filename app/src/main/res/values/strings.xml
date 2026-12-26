@@ -2,42 +2,26 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="PluralsCandidate">
     <string name="app_name">Veto</string>
 
-    <!-- Vote ring, center: the first line is large, the second small. -->
-    <string name="ring_answer_clear">No\nvetoes</string>
-    <plurals name="ring_answer_vetoes">
-        <item quantity="one">One\nveto</item>
-        <item quantity="other">%d\nvetoes</item>
-    </plurals>
-    <string name="ring_answer_doubts">Some\ndoubts</string>
-    <string name="ring_answer_unknown">No votes\nyet</string>
-
-    <!-- Vote ring, read by TalkBack as one sentence: "67 engines, 3 vetoes, 5 abstained." -->
+    <!-- Texts that name a verdict are in strings_wording.xml, in two versions. -->
     <plurals name="ring_a11y_engines">
         <item quantity="one">%d engine</item>
         <item quantity="other">%d engines</item>
     </plurals>
-    <string name="ring_a11y_no_vetoes">no vetoes</string>
-    <plurals name="ring_a11y_vetoes">
-        <item quantity="one">%d veto</item>
-        <item quantity="other">%d vetoes</item>
-    </plurals>
-    <string name="ring_a11y_doubts">%d suspicious</string>
-    <string name="ring_a11y_abstained">%d abstained</string>
-    <string name="ring_a11y_no_votes">No votes yet</string>
+    <string name="ring_a11y_suspicious">%d suspicious</string>
+    <string name="ring_a11y_show">Show in list</string>
+    <string name="ring_a11y_seat">%1$s: %2$s</string>
 
-    <!-- The verdict in words, below the ring and in notifications. Never "safe". -->
-    <plurals name="verdict_no_objection">
-        <item quantity="one">%d engine had no objection.</item>
-        <item quantity="other">%d engines had no objection.</item>
+    <string name="engine_unsupported">File type not supported</string>
+    <string name="engine_timeout">Timed out</string>
+    <string name="engine_failure">Analysis failed</string>
+    <string name="engine_no_result">No result</string>
+    <string name="engines_flagged">Flagged (%d)</string>
+    <string name="engines_all">All (%d)</string>
+    <plurals name="engines_vendors">
+        <item quantity="one">%d security vendor</item>
+        <item quantity="other">%d security vendors</item>
     </plurals>
-    <string name="verdict_no_objection_of">%1$d of %2$d engines had no objection.</string>
-    <string name="verdict_false_alarm">This can be a false alarm.</string>
-    <string name="verdict_do_not_open">Best not to open this.</string>
-    <plurals name="verdict_doubts">
-        <item quantity="one">%d engine found something suspicious.</item>
-        <item quantity="other">%d engines found something suspicious.</item>
-    </plurals>
-    <string name="verdict_unknown">VirusTotal has no results for this.</string>
+    <string name="refresh_failed">Saved result. VirusTotal couldn\u2019t be asked for an update.</string>
 
     <!-- App ring on the home screen: one segment is one app, not one engine. -->
     <string name="app_ring_checked">%d\nchecked</string>
@@ -46,9 +30,6 @@
         <item quantity="other">%d\napps</item>
     </plurals>
     <string name="app_ring_unknown">%d unknown</string>
-    <string name="app_ring_vetoes">%d with vetoes</string>
-    <string name="app_ring_doubts">%d with doubts</string>
-    <string name="app_ring_no_vetoes">No vetoes so far.</string>
     <string name="app_ring_unchecked">Your apps haven\u2019t been checked yet.</string>
     <string name="app_ring_reading">Reading your apps\u2026</string>
     <string name="app_ring_empty">No apps to check.</string>
@@ -85,6 +66,94 @@
     <string name="color_notice_title">Veto has its own colors now</string>
     <string name="color_notice_text">Indigo is the new default. You can switch back to your wallpaper colors here or in Settings.</string>
     <string name="color_notice_keep">Keep indigo</string>
+
+    <!-- Wording -->
+    <string name="settings_wording">Wording</string>
+    <string name="settings_wording_veto">Veto</string>
+    <string name="settings_wording_veto_text">\u201c3 vetoes. Best not to open this.\u201d</string>
+    <string name="settings_wording_detection">Detection</string>
+    <string name="settings_wording_detection_text">\u201c3 detections. 3 of 67 engines flagged this as malicious.\u201d</string>
+    <string name="settings_wording_note">Only the words change. The numbers are the same.</string>
+
+    <!-- App list -->
+    <string name="filter_all">All</string>
+    <string name="filter_unknown">Unknown</string>
+    <string name="filter_unchecked">Unchecked</string>
+    <string name="filter_count">%1$s (%2$d)</string>
+    <string name="status_not_checked">Not checked</string>
+    <string name="status_system_app">System app</string>
+    <string name="status_not_on_virustotal">Not on VirusTotal</string>
+    <string name="apps_empty">No apps found.</string>
+    <string name="apps_empty_search">Nothing matches that search.</string>
+    <string name="apps_empty_unchecked">Every app has been checked.</string>
+    <string name="apps_empty_unknown">No app is unknown to VirusTotal.</string>
+
+    <!-- Scan window -->
+    <string name="scan_uploading">Uploading to VirusTotal\u2026</string>
+    <string name="scan_submitting">Sending the link to VirusTotal\u2026</string>
+    <string name="scan_uploaded">%d%%\nuploaded</string>
+    <string name="scan_waited">%s\nwaiting</string>
+    <string name="scan_estimate">This usually takes up to 2 minutes.</string>
+    <string name="scan_estimate_long">Large or brand-new files can take several minutes.</string>
+    <string name="scan_leave">You can leave the app. Veto will notify you when it\u2019s done.</string>
+    <string name="scan_background">Run in background</string>
+    <string name="scan_in_background">Scan running in background</string>
+    <string name="scan_cancel">Cancel scan</string>
+    <string name="scan_close">Close</string>
+    <string name="scan_retry">Try again</string>
+    <string name="scan_failed_answer">Scan\nfailed</string>
+    <string name="scan_failed">Scan failed</string>
+    <string name="scan_stopped_answer">Scan\nstopped</string>
+    <string name="scan_stopped_before">Nothing was uploaded.</string>
+    <string name="scan_stopped_link">The link wasn\u2019t submitted for a new analysis.</string>
+    <string name="scan_stopped_sending">Sending was cut off. VirusTotal may still have received it.</string>
+    <string name="scan_stopped_after">VirusTotal already has it and keeps analyzing. Scan it again later to see the result.</string>
+    <string name="scan_upload_untouched">It hasn\u2019t left your phone.</string>
+    <string name="scan_upload_details">VirusTotal has no report for %1$s (%2$s), so analyzing it means uploading the whole file.</string>
+    <string name="scan_upload_owner">This APK belongs to its developer, not to you.</string>
+    <string name="scan_upload_warning">Uploaded files are shared with VirusTotal\u2019s security partners and cannot be withdrawn. Only upload what you are entitled to share.</string>
+    <string name="scan_upload_this_file">this file</string>
+    <string name="scan_upload_confirm">Upload and scan</string>
+    <string name="scan_upload_decline">Don\u2019t upload</string>
+    <plurals name="limit_seconds">
+        <item quantity="one">Next request in about %d second.</item>
+        <item quantity="other">Next request in about %d seconds.</item>
+    </plurals>
+    <string name="limit_unknown">Try again in about a minute.</string>
+    <string name="limit_over">You can try again now.</string>
+    <string name="limit_day_text">Your key\u2019s daily requests are used up. They reset at midnight UTC.</string>
+    <string name="limit_rule">The free VirusTotal key allows 4 requests per minute.</string>
+
+    <string name="ring_answer_clear">No\nvetoes</string>
+    <plurals name="ring_answer_vetoes">
+        <item quantity="one">One\nveto</item>
+        <item quantity="other">%d\nvetoes</item>
+    </plurals>
+    <string name="ring_answer_doubts">Some\ndoubts</string>
+    <string name="ring_answer_unknown">No votes\nyet</string>
+    <string name="ring_a11y_no_vetoes">no vetoes</string>
+    <plurals name="ring_a11y_vetoes">
+        <item quantity="one">%d veto</item>
+        <item quantity="other">%d vetoes</item>
+    </plurals>
+    <string name="ring_a11y_doubts">%d suspicious</string>
+    <string name="ring_a11y_abstained">%d abstained</string>
+    <string name="ring_a11y_no_votes">No votes yet</string>
+    <plurals name="verdict_no_objection">
+        <item quantity="one">%d engine had no objection.</item>
+        <item quantity="other">%d engines had no objection.</item>
+    </plurals>
+    <string name="verdict_no_objection_of">%1$d of %2$d engines had no objection.</string>
+    <string name="verdict_false_alarm">This can be a false alarm.</string>
+    <string name="verdict_do_not_open">Best not to open this.</string>
+    <plurals name="verdict_doubts">
+        <item quantity="one">%d engine found something suspicious.</item>
+        <item quantity="other">%d engines found something suspicious.</item>
+    </plurals>
+    <string name="verdict_unknown">VirusTotal has no results for this.</string>
+    <string name="app_ring_vetoes">%d with vetoes</string>
+    <string name="app_ring_doubts">%d with doubts</string>
+    <string name="app_ring_no_vetoes">No vetoes so far.</string>
     <plurals name="saved_vetoes">
         <item quantity="one">%d veto</item>
         <item quantity="other">%d vetoes</item>
