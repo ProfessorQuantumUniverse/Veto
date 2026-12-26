@@ -52,7 +52,7 @@ Ein Segment pro Engine, überall dasselbe Bauteil.
 | Ecken | 1,5 dp | 0 |
 
 - **Reihenfolge:** alphabetisch nach Engine, Start oben. So bleibt der Platz einer Engine möglichst gleich.
-- **Mini-Ring:** 70 Segmente wären auf 46 dp nur Matsch. Er zeigt deshalb einen durchgehenden Bogen, aus dem nur Vetos und Verdachtsfälle herausstehen, jeweils mindestens 3 dp breit. Liegen mehrere nebeneinander, verschmelzen sie.
+- **Mini-Ring:** 70 Segmente wären auf 46 dp nur Matsch. Er zeigt deshalb einen durchgehenden Bogen, aus dem nur Vetos und Verdachtsfälle herausstehen, jeweils mindestens 3 dp breit. Liegen mehrere nebeneinander, verschmelzen sie. Bei sehr vielen Vetos fasst er zusammen, bleibt dabei aber beim echten Anteil: Vierzig von zweiundsiebzig ergeben einzelne Bögen mit sichtbaren Lücken, keinen vollen Ring.
 - **Farbenblind lesbar:** Ein Veto erkennt man auch an der Position.
 - **Gesamtzahl:** ohne Enthaltungen, wie heute in `AnalysisStats.total`.
 - **TalkBack:** ein Satz: „67 engines, 3 vetoes, 5 abstained.“
@@ -78,6 +78,10 @@ Ersetzt den pulsierenden Schild in `ScanningOverlay`.
 2. Segmente rasten reihum ein, 600 ms.
 3. **Kein Veto:** Der Ring schließt sich, ein weicher Schlag.
 4. **Vetos:** Sie springen heraus, federnd, zusammen höchstens 400 ms. Höchstens drei harte Schläge.
+
+Bis zum Urteil sind Karte und Stimmen neutral grau, auch die Umrisse der Enthaltungen. Farbe, Texte und die Karten darunter erscheinen erst mit dem Urteil, sonst verraten sie es vorab. Die Stille beginnt, wenn der Bildschirmwechsel vorbei ist. Hakt ein Bild, wartet der Ablauf kurz, statt die Vetos zu überspringen.
+
+Verkündet wird jedes Ergebnis genau einmal. Nach einer Drehung, beim Zurückkommen und bei gespeicherten Berichten steht das Endbild sofort da. Ist die App sichtbar, kommt keine zusätzliche Benachrichtigung.
 
 Tippen überspringt alles. Ein einzelnes Veto bleibt leiser als vierzig: ein Schlag, kein roter Vollflächen-Hintergrund. Es kann ein Fehlalarm sein.
 
@@ -135,16 +139,18 @@ Kurz, erwachsen, nie panisch. Die App ist heute auf Englisch, also auch diese Te
 |---|---|
 | Kein Veto | **No vetoes.** 67 engines had no objection. |
 | Ein Veto | **One veto.** 66 of 67 engines had no objection. This can be a false alarm. |
-| Viele Vetos | **41 vetoes.** Best not to open this. |
+| Viele Vetos | **41 vetoes.** Best not to open this. 26 of 67 engines had no objection. |
 | Verdacht | **Some doubts.** 2 engines found something suspicious. |
 | Unbekannt | **No votes yet.** VirusTotal has no results for this. |
 | Upload-Frage | **Nobody knows this file yet.** Nothing has left your phone. |
 | Rate-Limit | **Short recess.** Next request in 40 seconds. |
 | Leere Liste | **No votes yet.** Your saved scans will show up here. |
 
+Der fett gesetzte Teil steht in der Ringmitte, der Rest darunter. So sagt die Überschrift nie dasselbe wie der Ring.
+
 „No vetoes“ heißt nie „sicher“. Das Wort „safe“ und „100%“ kommen im Ergebnis nicht vor.
 
-Dabei gleich beheben: Heute steht schon bei einem einzigen Treffer „Multiple engines flag this as malicious.“
+Gespeicherte Berichte und die App-Liste sprechen dieselbe Sprache: „3 vetoes“, „No vetoes“.
 
 ### Haptik
 
@@ -170,6 +176,21 @@ Ersetzt die Aurora-Karte „Ready to scan“. Hier ist **jedes Segment eine App*
 - Das Tageskontingent bleibt sichtbar, aber kleiner.
 - **Keine Punktzahl.** Veto kann nicht sagen, wie sicher ein Handy ist, nur wer etwas einzuwenden hat.
 - System-Apps zählen nicht mit, weil sie nie Teil der Sammelprüfung sind.
+
+Der Ring setzt sich beim ersten Anzeigen einmal zusammen, nicht bei jedem Zurück. Er wandert in die App-Liste mit, wird dort zum kleinen Ring in der Kopfzeile und kehrt beim Zurückgehen an seinen Platz zurück. Erst dann erscheint die Zahl in der Mitte.
+
+#### Die vier Wege
+
+Link, File, Apps und Saved liegen auf ruhigen, neutralen Karten. Ihre Zeichen sind aus Ringsegmenten gebaut und reagieren auf den Finger:
+
+| Weg | Zeichen | Beim Drücken |
+|---|---|---|
+| Link | zwei offene Ringe | greifen ineinander |
+| File | ein Ring mit Lücke, darüber ein Blatt | das Blatt fällt hinein |
+| Apps | ein Ring aus einzelnen Blöcken | rückt auseinander |
+| Saved | ein Ring mit einem Segment außerhalb | das Segment springt weiter heraus |
+
+Verworfen: Zeichen aus geraden Blöcken (B), weil sie wie Diagramme und Raster aussehen und nichts mehr mit dem Ring zu tun haben. Ebenso ein großer Ring über alle vier Karten (C): schön, aber er steht in Konkurrenz zum App-Ring, die Viertel erklären nichts, und bei großer Schrift zerfällt er.
 
 ### Dateien an Veto teilen
 
@@ -210,6 +231,7 @@ Die eigene Palette gibt es schon: `PrimaryLight` `#4D54D8` und `PrimaryDark` `#C
 - **Standard:** eigene Palette.
 - **Einstellung:** „Use wallpaper colors“. Bestehende Nutzer bekommen einmalig einen Hinweis darauf.
 - **Pink und Cyan** aus der jetzigen Palette nur sparsam verwenden. Indigo soll führen.
+- **Dunkles Design:** Die Urteilskarte ist nur leicht getönt, damit die Vetos leuchten und nicht die Fläche. Rosa auf sattem Weinrot war zu schwach.
 - **Rot, Orange, Grün** nur für Urteile, nie als Deko. Sie bleiben vom Hintergrundbild unabhängig, wie bisher.
 
 ## Form und Bewegung
