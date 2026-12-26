@@ -93,8 +93,8 @@ class ScanWindowTest : ScreenshotTest() {
             Row(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp)) {
                 listOf(
                     ConsultLook(light = 1f, clock = 700f),
-                    ConsultLook(body = 1f, filled = 0.43f),
-                    ConsultLook(body = 1f, breath = 1f, clock = 900f),
+                    ConsultLook(sending = 1f, sent = 0.43f),
+                    ConsultLook(breath = 1f, clock = 900f),
                     ConsultLook(opening = 1f),
                     ConsultLook(blocks = 1f, waited = 0.6f)
                 ).forEach { ConsultRing(look = { it }) }

@@ -16,9 +16,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.AwaitPointerEventScope
-import androidx.compose.ui.input.pointer.PointerId
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -35,10 +32,11 @@ import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 /**
- * Den Ring abtasten: kurz halten, dann entlangfahren. [seat] ist das Segment unter dem Finger,
+ * Den Ring abtasten: auflegen und entlangfahren. [seat] ist das Segment unter dem Finger,
  * -1 solange das Urteil in der Mitte steht.
  *
  * TalkBack geht denselben Weg wie an einem Schieberegler: Wischen nach oben oder unten wandert
@@ -137,7 +135,6 @@ class RingScrub internal constructor(
     companion object {
         /** So weit wächst das Segment unter dem Finger, in dp des großen Rings. */
         internal const val LIFT = 4f
-        internal const val HOLD_MS = 200L
         private const val LINGER_MS = 1_000L
 
         internal fun liftOf(index: Int, position: Float, count: Int): Float {
@@ -146,12 +143,18 @@ class RingScrub internal constructor(
             return (1f - distance / 2f).coerceAtLeast(0f)
         }
 
-        /** Stelle im Ring in Segmenten, im Uhrzeigersinn ab 12 Uhr; null zu nah an der Mitte. */
-        internal fun positionOf(touch: Offset, size: IntSize, count: Int, from: Float): Float? {
+        /** Stelle im Ring in Segmenten, im Uhrzeigersinn ab 12 Uhr; null zu nah an der Mitte oder zu weit draußen. */
+        internal fun positionOf(
+            touch: Offset,
+            size: IntSize,
+            count: Int,
+            from: Float,
+            to: Float = Float.POSITIVE_INFINITY
+        ): Float? {
             val x = touch.x - size.width / 2f
             val y = touch.y - size.height / 2f
             val radius = minOf(size.width, size.height) / 2f
-            if (x * x + y * y < radius * radius * from * from) return null
+            if (hypot(x, y) / radius !in from..to) return null
             val turn = (atan2(x, -y) / (2 * PI.toFloat()) + 1f) % 1f
             return turn * count
         }
@@ -173,46 +176,37 @@ fun rememberRingScrub(
     return remember(key, verdict) { RingScrub(count, scope, spoken, isRaised, onTick, onOpen, openLabel, verdict) }
 }
 
-/** Ab hier gilt eine Berührung dem Ring und nicht der Mitte, als Anteil des Halbmessers. */
+/** Zwischen diesen Anteilen des Halbmessers liegt das Ringband. Innen und außen scrollt die Seite. */
 private const val BAND = 0.55f
+private const val EDGE = 1.12f
 
 /** Während des Fahrens darf der Finger weiter nach innen geraten. */
 private const val LOOSE = 0.2f
 
 /**
- * Wer sofort losfährt, will scrollen: Erst nach [RingScrub.HOLD_MS] Stillhalten gehört der
- * Finger dem Ring. Vorher wird nichts verbraucht.
+ * Beginnt die Berührung auf dem Ringband, gehört sie sofort und bis zum Loslassen dem Ring, auch
+ * wenn der Finger das Band verlässt. Jede Bewegung wird verbraucht, bevor die Liste darüber sie
+ * sieht; sonst entschiede ihre erste Richtung, wer sie bekommt.
  */
 fun Modifier.scrubbable(scrub: RingScrub): Modifier = pointerInput(scrub) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)
-        val start = RingScrub.positionOf(down.position, size, scrub.count, BAND) ?: return@awaitEachGesture
-        var released = false
-        val interrupted = withTimeoutOrNull(RingScrub.HOLD_MS) {
-            while (true) {
-                val change = next(down.id) ?: return@withTimeoutOrNull true
-                if (change.changedToUp()) {
-                    released = true
-                    return@withTimeoutOrNull true
-                }
-                if (change.isConsumed || (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
-                    return@withTimeoutOrNull true
-                }
-            }
-            @Suppress("UNREACHABLE_CODE") true
-        }
-        if (released) scrub.tap(start)
-        if (interrupted != null) return@awaitEachGesture
-
+        val start = RingScrub.positionOf(down.position, size, scrub.count, BAND, EDGE) ?: return@awaitEachGesture
+        down.consume()
         scrub.grab(start)
+        var isTap = true
         try {
             while (true) {
-                val change = next(down.id) ?: break
-                if (change.changedToUp()) {
-                    change.consume()
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                val up = change.changedToUp()
+                change.consume()
+                if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop ||
+                    change.uptimeMillis - down.uptimeMillis > viewConfiguration.longPressTimeoutMillis
+                ) isTap = false
+                if (up) {
+                    if (isTap) scrub.tap(start)
                     break
                 }
-                change.consume()
                 RingScrub.positionOf(change.position, size, scrub.count, LOOSE)?.let(scrub::drag)
             }
         } finally {
@@ -220,6 +214,3 @@ fun Modifier.scrubbable(scrub: RingScrub): Modifier = pointerInput(scrub) {
         }
     }
 }
-
-private suspend fun AwaitPointerEventScope.next(id: PointerId): PointerInputChange? =
-    awaitPointerEvent().changes.firstOrNull { it.id == id }

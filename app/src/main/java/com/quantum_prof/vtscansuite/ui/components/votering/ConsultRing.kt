@@ -26,17 +26,18 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 /**
- * Was der Ring zeigt, solange es kein Urteil gibt. Nie Stimmen: Alle Segmente sind gleich und
- * neutral, und jede Bewegung steht für etwas, das gerade wirklich läuft.
+ * Was der Ring zeigt, solange es kein Urteil gibt: nur leere Plätze, nie Segmente. Ein Segment ist
+ * eine abgegebene Stimme, und die gibt es erst im Urteil. Jede Bewegung steht für etwas, das gerade
+ * wirklich läuft.
  */
 enum class RingScene {
     /** Nachschlagen: blasse Punkte, ein Licht läuft herum. */
     LOOKUP,
 
-    /** Senden: Der Ring füllt sich mit dem echten Fortschritt. */
+    /** Senden: So viele Plätze leuchten auf, wie schon übertragen ist. */
     UPLOAD,
 
-    /** Warten auf die Engines: Die Segmente heben und senken sich. */
+    /** Warten auf die Engines: Die leeren Plätze atmen. */
     WAIT,
 
     /** Nichts läuft: nur die Punkte. So beginnt auch das Urteil. */
@@ -52,9 +53,9 @@ enum class RingScene {
 /** Ein Augenblick der Beratung; alle Werte 0..1, [clock] in Millisekunden. */
 data class ConsultLook(
     val light: Float = 0f,
-    /** Wie weit die Segmente aus den Punkten gewachsen sind. */
-    val body: Float = 0f,
-    val filled: Float = 1f,
+    /** Wie deutlich der Fortschritt beim Senden zu sehen ist. */
+    val sending: Float = 0f,
+    val sent: Float = 0f,
     val breath: Float = 0f,
     val opening: Float = 0f,
     val blocks: Float = 0f,
@@ -75,7 +76,7 @@ object ConsultTimeline {
         return (1f - behind / TRAIL).coerceAtLeast(0f)
     }
 
-    /** Wie weit ein Segment gerade gehoben ist. Drei Wellen wandern langsam herum. */
+    /** Wie weit ein Platz gerade gehoben ist. Drei Wellen wandern langsam herum. */
     fun breath(index: Int, count: Int, clock: Float): Float =
         0.5f + 0.5f * sin(2 * PI.toFloat() * (clock / BREATH - 3f * index / count))
 }
@@ -100,21 +101,17 @@ fun ConsultRing(
         animateFloatAsState(if (on) 1f else 0f, tween(millis), label = "consult")
 
     val light by part(scene == RingScene.LOOKUP, 220)
-    val body by part(scene == RingScene.UPLOAD || scene == RingScene.WAIT)
+    val sending by part(scene == RingScene.UPLOAD)
     val breath by part(scene == RingScene.WAIT, 600)
     val opening by part(scene == RingScene.QUESTION)
     val blocks by part(scene == RingScene.RECESS)
     val waitedNow by animateFloatAsState(waited, tween(300), label = "waited")
 
-    val filled = remember { Animatable(1f) }
+    // Nach dem Senden bleibt der Stand stehen, während das Leuchten in die Punkte zurückgeht.
+    val sent = remember { Animatable(0f) }
     LaunchedEffect(scene, progress) {
-        when {
-            // Beginnt das Senden, ist noch nichts gefüllt; das soll nicht wie Leerlaufen aussehen.
-            scene == RingScene.UPLOAD && body < 0.05f -> filled.snapTo(progress)
-            scene == RingScene.UPLOAD -> filled.animateTo(progress, tween(200))
-            scene == RingScene.WAIT && body < 0.05f -> filled.snapTo(1f)
-            scene == RingScene.WAIT -> filled.animateTo(1f, tween(200))
-        }
+        if (scene != RingScene.UPLOAD) return@LaunchedEffect
+        if (sending < 0.05f) sent.snapTo(progress) else sent.animateTo(progress, tween(200))
     }
 
     // Die Uhr läuft nur, solange sich etwas bewegt.
@@ -134,7 +131,7 @@ fun ConsultRing(
     ConsultRing(
         look = {
             ConsultLook(
-                light = if (still) 0f else light, body = body, filled = filled.value,
+                light = if (still) 0f else light, sending = sending, sent = sent.value,
                 breath = if (still) 0f else breath, opening = opening, blocks = blocks,
                 waited = waitedNow, clock = clock.floatValue
             )
@@ -179,26 +176,13 @@ private fun DrawScope.drawConsult(look: ConsultLook, neutral: Color, accent: Col
         repeat(OPEN_SEATS) { i ->
             val angle = (i + 0.5f) * pitch
             val mid = (if (angle <= 180f) angle else angle - 360f) * squeeze
-            val fill = (look.filled * OPEN_SEATS - i).coerceIn(0f, 1f)
-            val grown = look.body * fill
-            if (grown < 1f) {
-                val glow = ConsultTimeline.light(i, OPEN_SEATS, look.clock) * look.light
-                val at = size.center() + polar(middle, mid)
-                drawCircle(neutral.copy(alpha = 0.45f), 1.5f * unit, at, (1f - grown) * shown)
-                if (glow > 0f) drawCircle(accent, (1.5f + 2.5f * glow) * unit, at, glow * shown)
-            }
-            if (grown > 0f) {
-                val lift = ConsultTimeline.breath(i, OPEN_SEATS, look.clock) * look.breath * 2f * unit
-                val half = length / 2 * (0.2f + 0.8f * grown)
-                drawPath(
-                    segmentPath(
-                        size.center(), middle - half + lift, middle + half + lift,
-                        mid - pitch * squeeze / 2, pitch * squeeze,
-                        gap = dimens.gap.value * unit, corner = dimens.corner.value * unit
-                    ),
-                    neutral, alpha = 0.32f * grown * shown
-                )
-            }
+            val breath = ConsultTimeline.breath(i, OPEN_SEATS, look.clock) * look.breath
+            val at = size.center() + polar(middle + (breath - 0.5f * look.breath) * 6f * unit, mid)
+            drawCircle(neutral.copy(alpha = 0.45f + 0.25f * breath), (1.5f + breath) * unit, at, shown)
+            val glow = ConsultTimeline.light(i, OPEN_SEATS, look.clock) * look.light
+            if (glow > 0f) drawCircle(accent, (1.5f + 2.5f * glow) * unit, at, glow * shown)
+            val done = (look.sent * OPEN_SEATS - i).coerceIn(0f, 1f) * look.sending
+            if (done > 0f) drawCircle(accent, (1.5f + 1.5f * done) * unit, at, done * shown)
         }
     }
 

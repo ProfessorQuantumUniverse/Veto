@@ -68,13 +68,13 @@ Das ganze Fenster zwischen Start und Urteil. Der Ring bleibt immer an derselben 
 |---|---|
 | `CHECKING`, `SUBMITTING` | blasse Punkte, ein Licht läuft einmal pro 2 s herum |
 | Upload-Frage | unten eine Lücke, davor wartet das Blatt |
-| `UPLOADING` | füllt sich mit dem echten Fortschritt, Prozent in der Mitte |
-| `ANALYZING` | Segmente heben und senken sich leicht versetzt um 2 dp, die Wartezeit in der Mitte |
-| `FETCHING` | alles wird still, zurück zu Punkten |
+| `UPLOADING` | so viele Punkte leuchten in der Akzentfarbe, wie schon übertragen ist, Prozent in der Mitte |
+| `ANALYZING` | nur die blassen Punkte, sie atmen leicht versetzt, die Wartezeit in der Mitte |
+| `FETCHING` | die Punkte werden still |
 | Limit pro Minute | vier Blöcke, die sich bis zur nächsten freien Anfrage füllen |
 | Tageslimit, Fehler, abgebrochen | stille Punkte |
 
-**Nie Stimmen vortäuschen.** `AnalysisAttributes.stats` ist modelliert, das Polling wertet aber nur `status` aus. Ob VirusTotal während `in-progress` brauchbare Zwischenstände liefert, ist noch nicht getestet, weil dafür ein API-Schlüssel nötig ist. Deshalb rasten während der Analyse keine Stimmen ein, und das Fenster sagt es: „No votes are in yet. They all arrive together at the end.“ Die Segmente sind dabei grau und alle gleich.
+**Nie Stimmen vortäuschen.** `AnalysisAttributes.stats` ist modelliert, das Polling wertet aber nur `status` aus. Ob VirusTotal während `in-progress` brauchbare Zwischenstände liefert, ist noch nicht getestet, weil dafür ein API-Schlüssel nötig ist. Deshalb rasten während der Analyse keine Stimmen ein, und das Fenster sagt es: „No votes are in yet. They all arrive together at the end.“ Ein Segment ist immer eine abgegebene Stimme, deshalb zeigt die ganze Beratung nur leere Plätze. Der Ring füllt sich genau einmal: beim Urteil.
 
 - **Übergang:** Die Punkte wandern ohne Sprung an ihren Platz im Bericht. Dort beginnt das Urteil. Ein schneller Scan wartet nicht künstlich.
 - **Abbrechen** sagt, was VirusTotal schon hat: nichts, vielleicht einen Teil, oder alles. Hochgeladenes lässt sich nicht zurückholen.
@@ -102,20 +102,22 @@ Beim Öffnen gespeicherter Scans lädt `openSaved` den Bericht neu und überschr
 
 ### Ring abtasten
 
-- Finger etwa 200 ms auf dem Ring halten, dann entlangfahren. Durch das Halten bleibt normales Scrollen möglich.
+- Finger auf den Ring legen und entlangfahren. Beginnt die Berührung auf dem Ringband, gehört sie sofort und bis zum Loslassen dem Ring, auch außerhalb des Bandes. In der Mitte und außen scrollt die Seite. Das Halten (200 ms) ist verworfen: Am Gerät gewann oft die Seite.
 - Das Segment unter dem Finger wächst um 4 dp, die Nachbarn um 2 dp.
 - In der Mitte steht statt des Urteils der Engine-Name und ihr Ergebnis, zum Beispiel „Kaspersky“ und „Trojan.Generic“.
 - Pro Segment ein sehr leichter Tick, bei einem Veto ein deutlicher.
 - Loslassen: Nach 1 s kommt das Urteil zurück.
 - Tippen auf ein Veto scrollt zur passenden Zeile, die kurz aufleuchtet.
 - Alle Informationen stehen weiterhin in der Liste. Der Ring ist nie der einzige Weg.
-- Beim ersten Ergebnis erscheint einmal „Hold the ring to meet the engines“.
+- Beim ersten Ergebnis erscheint einmal „Slide along the ring to meet the engines“.
 - **TalkBack:** Der Ring ist ein Regler. Lauter und leiser gehen von Engine zu Engine, Doppeltippen springt zur Zeile.
 - Sind nur Summen bekannt, gibt es nichts abzutasten, und der Ring bleibt still.
 
 ### Mini-Ringe
 
-- Stehen in den gespeicherten Berichten und in der App-Liste, dort statt farbiger Flächen und Abzeichen.
+- Stehen in den gespeicherten Berichten und in der App-Liste.
+- Die Zeile trägt zusätzlich die Farbe des Ergebnisses, denn der kleine Ring allein unterscheidet zu wenig: Vetos rot, Verdacht orange, ohne Veto ein Hauch Grün. Unbekannt ist neutral gefüllt, noch nicht geprüft nur umrandet. Das Ergebnis steht immer auch als Text da.
+- In der App-Liste steht das Prüfdatum vor der Version und der Paketname in einer eigenen Zeile, damit es nie abgeschnitten wird.
 - Ein neuer Eintrag merkt sich die Stimmen in Kurzform. Ältere kennen nur die Summen: Der Ring zeigt dann die richtige Anzahl, aber nicht den Platz der Engine.
 - Beim Öffnen wächst der Mini-Ring zum großen Ring. Dabei teilt sich der Bogen in einzelne Segmente.
 - Beim Zurückgehen läuft es rückwärts, auch mit der Zurück-Geste.
@@ -159,7 +161,7 @@ Es gibt zwei Wortwahlen, umschaltbar unter „Wording“: **Veto** (Standard) un
 | Keine Stimmen | **No votes yet.** VirusTotal has no results for this. | **No results.** VirusTotal has no engine results for this. |
 | Eine Engine | No objection · Has doubts · Veto, no reason given | Harmless oder Undetected · Suspicious · Malicious |
 | Listen | 3 vetoes · 2 doubts · No vetoes | 3 detections · 2 suspicious · No detections |
-| App-Filter | Vetoes · Doubts · No vetoes | Detections · Suspicious · No detections |
+| App-Filter | Vetoes · No vetoes · Doubts | Detections · No detections · Suspicious |
 | App-Ring | 1 with doubts · 2 with vetoes | 1 suspicious · 2 with detections |
 | Übersicht im Bericht | How they voted | Detection overview |
 | Nachschlagen | Has anyone seen this before? | Checking the VirusTotal database… |
@@ -205,7 +207,7 @@ Der Ring setzt sich beim ersten Anzeigen einmal zusammen, nicht bei jedem Zurüc
 
 #### Filter in der App-Liste
 
-All · Vetoes · Doubts · No vetoes · Unknown · Unchecked, jeweils mit Anzahl. Jede App steht außer in „All“ in genau einem Filter; bei Veto und Verdacht zählt das Veto. „Doubts“ gibt es nur, wenn eine App darunter fällt. Ein leerer Filter sagt in einem Satz, warum er leer ist.
+All · Vetoes · No vetoes · Doubts · Unknown · Unchecked, jeweils mit Anzahl. Der gewählte Filter wird immer ganz ins Bild gescrollt. Jede App steht außer in „All“ in genau einem Filter; bei Veto und Verdacht zählt das Veto. „Doubts“ gibt es nur, wenn eine App darunter fällt. Ein leerer Filter sagt in einem Satz, warum er leer ist.
 
 #### Die vier Wege
 

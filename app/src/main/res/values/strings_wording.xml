@@ -86,8 +86,8 @@
     <string name="detection_engine_harmless">Harmless</string>
     <string name="veto_engine_undetected">No objection</string>
     <string name="detection_engine_undetected">Undetected</string>
-    <string name="veto_ring_hint">Hold the ring to meet the engines</string>
-    <string name="detection_ring_hint">Hold the ring to see each engine</string>
+    <string name="veto_ring_hint">Slide along the ring to meet the engines</string>
+    <string name="detection_ring_hint">Slide along the ring to see each engine</string>
 
     <!-- Report -->
     <string name="veto_overview_title">How they voted</string>

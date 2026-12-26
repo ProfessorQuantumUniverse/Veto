@@ -45,9 +45,9 @@ class RingScrubTest : ScreenshotTest() {
     }
 
     @Test
-    fun hold_showsTheEngine_andTheVerdictReturns() {
+    fun touch_showsTheEngine_andTheVerdictReturns() {
         open()
-        ring.performTouchInput { down(seat(veto)); advanceEventTime(250); move() }
+        ring.performTouchInput { down(seat(veto)) }
         compose.mainClock.advanceTimeBy(300)
         assertEquals("${ballots[veto].engine}: Android.Riskware.Demo", spoken())
         capture("scrub-veto")
@@ -59,27 +59,70 @@ class RingScrubTest : ScreenshotTest() {
     }
 
     @Test
-    fun hold_inPlainWords() {
+    fun touch_inPlainWords() {
         open(Wording.DETECTION, dark = true)
-        ring.performTouchInput { down(seat(clear)); advanceEventTime(250); move() }
+        ring.performTouchInput { down(seat(clear)) }
         compose.mainClock.advanceTimeBy(300)
         capture("scrub-clear-detection")
         assertEquals("${ballots[clear].engine}: Undetected", spoken())
         ring.performTouchInput { up() }
     }
 
+    /** Von allen vier Seiten, in alle vier Richtungen, schnell und langsam: nie scrollt die Seite. */
     @Test
-    fun quickSwipe_scrollsInstead() {
+    fun dragFromTheBand_neverScrolls() {
         open()
-        compose.onNodeWithText("Best not to open this.").assertIsDisplayed()
-        ring.performTouchInput {
-            down(seat(18))
-            repeat(10) { advanceEventTime(16); moveBy(Offset(0f, -120f)) }
-            up()
+        val top = heroTop()
+        val quarter = ballots.size / 4
+        for (side in 0..3) for (way in listOf(Offset(0f, -1f), Offset(0f, 1f), Offset(-1f, 0f), Offset(1f, 0f))) {
+            for ((steps, wait) in listOf(3 to 8L, 40 to 25L)) {
+                val from = side * quarter
+                ring.performTouchInput {
+                    down(seat(from))
+                    repeat(steps) { moveBy(way * (width * 0.9f / steps), wait) }
+                }
+                compose.mainClock.advanceTimeBy(200)
+                val case = "side $side, way $way, $steps steps"
+                assertEquals(case, top, heroTop(), 0.5f)
+                assert(spoken() != "3 vetoes") { case }
+                ring.performTouchInput { up() }
+                compose.mainClock.advanceTimeBy(1_500)
+                assertEquals(case, top, heroTop(), 0.5f)
+                assertEquals(case, "3 vetoes", spoken())
+            }
         }
-        compose.waitForIdle()
-        compose.onNodeWithText("Best not to open this.").assertDoesNotExist()
     }
+
+    @Test
+    fun drag_followsTheFinger_allTheWayRound() {
+        open()
+        ring.performTouchInput { down(seat(0)) }
+        ballots.indices.forEach { index ->
+            ring.performTouchInput { moveTo(seat(index)) }
+            assert(spoken().startsWith("${ballots[index].engine}: ")) { "$index ${spoken()}" }
+        }
+        ring.performTouchInput { up() }
+    }
+
+    @Test
+    fun dragFromTheCenter_scrolls() = scrollsFrom { center }
+
+    @Test
+    fun dragFromOutsideTheRing_scrolls() = scrollsFrom { Offset(width * 0.03f, height * 0.97f) }
+
+    private fun scrollsFrom(start: TouchInjectionScope.() -> Offset) {
+        open()
+        val top = heroTop()
+        ring.performTouchInput {
+            down(start())
+            repeat(10) { moveBy(Offset(0f, -30f), 16) }
+        }
+        compose.mainClock.advanceTimeBy(50)
+        assert(heroTop() < top - 50) { "$top -> ${heroTop()}" }
+        ring.performTouchInput { up() }
+    }
+
+    private fun heroTop() = ring.fetchSemanticsNode().positionInRoot.y
 
     @Test
     fun tapOnAVeto_goesToItsRow() {
@@ -107,7 +150,7 @@ class RingScrubTest : ScreenshotTest() {
     @Test
     fun hint_isShownOnce() {
         open(hint = true)
-        compose.onNodeWithText("Hold the ring to meet the engines").assertExists()
+        compose.onNodeWithText("Slide along the ring to meet the engines").assertExists()
         assertEquals(1, hints)
     }
 
@@ -116,7 +159,7 @@ class RingScrubTest : ScreenshotTest() {
         val totals = DemoReports.clean.let { it.copy(data = it.data.copy(attributes = it.data.attributes.copy(lastAnalysisResults = emptyMap()))) }
         show { ResultsScreen(totals, isSaved = false, onToggleSave = {}, onBackClick = {}, showRingHint = true) }
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress)).assertDoesNotExist()
-        compose.onNodeWithText("Hold the ring to meet the engines").assertDoesNotExist()
+        compose.onNodeWithText("Slide along the ring to meet the engines").assertDoesNotExist()
     }
 
     private fun spoken() = ring.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
