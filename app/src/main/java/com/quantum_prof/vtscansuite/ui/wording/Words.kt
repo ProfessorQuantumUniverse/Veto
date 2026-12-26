@@ -165,9 +165,18 @@ class Words(private val res: Resources, private val wording: Wording) {
         Vote.OPEN -> res.getString(R.string.apps_empty_unchecked)
     }
 
+    /** Was vor dem Deinstallieren zu bedenken ist, wenn höchstens eine Engine ein Veto hat; sonst null. */
+    fun uninstallCaution(vetoes: Int): String? = when (vetoes) {
+        0 -> text(R.string.veto_uninstall_doubt, R.string.detection_uninstall_doubt)
+        1 -> text(R.string.veto_uninstall_single, R.string.detection_uninstall_single)
+        else -> null
+    }
+
     val savedEmpty get() = text(R.string.veto_saved_empty, R.string.detection_saved_empty)
 
     // ---- Scan-Fenster ----
+
+    val shareBusy get() = text(R.string.veto_share_busy, R.string.detection_share_busy)
 
     fun phase(phase: ScanPhase): String = when (phase) {
         ScanPhase.CHECKING -> text(R.string.veto_scan_checking, R.string.detection_scan_checking)

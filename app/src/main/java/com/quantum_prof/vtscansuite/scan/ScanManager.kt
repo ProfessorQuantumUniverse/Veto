@@ -1,6 +1,8 @@
 // scan/ScanManager.kt
 package com.quantum_prof.vtscansuite.scan
 
+import com.quantum_prof.vtscansuite.R
+import java.io.IOException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -163,13 +165,23 @@ class ScanManager @Inject constructor(
         }
     }
 
-    fun scanUri(uri: Uri) {
-        lastRequest = { scanUri(uri) }
-        val name = queryDisplayName(uri) ?: "file"
+    /** Ob gerade ein Scan läuft oder auf eine Antwort wartet. Es gibt immer nur einen. */
+    val isBusy: Boolean get() = _state.value.let { it is ScanState.Running || it is ScanState.UploadConsent }
+
+    /** @param isShared aus dem Teilen-Menü: Dann wird vor einem Upload immer gefragt. */
+    fun scanUri(uri: Uri, isShared: Boolean = false) {
+        if (isBusy) return
+        lastRequest = { scanUri(uri, isShared) }
+        val name = readableFileName(queryDisplayName(uri))
         start(name) { run, key, onProgress ->
             onProgress(ScanPhase.CHECKING, null)
             val temp = copyToCache(uri, name)
-            analyzeFile(run, key, temp, UploadSubject.PICKED_FILE, onProgress, deleteAfter = true)
+            if (temp.length() == 0L) {
+                temp.delete()
+                return@start Result.failure(Exception(context.getString(R.string.file_empty)))
+            }
+            val subject = if (isShared) UploadSubject.SHARED_FILE else UploadSubject.PICKED_FILE
+            analyzeFile(run, key, temp, subject, onProgress, deleteAfter = true)
         }
     }
 
@@ -263,7 +275,7 @@ class ScanManager @Inject constructor(
                 // Unbekannt (404) oder Eintrag ohne Engine-Ergebnisse: nur ein Upload bringt
                 // ein Ergebnis. Zurückfragen, sofern der Nutzer das nicht abgeschaltet hat.
                 else -> {
-                    val mustAsk = prefs.askBeforeUploadFlow.first()
+                    val mustAsk = UploadGate.mustAsk(subject, setting = prefs.askBeforeUploadFlow.first())
                     if (mustAsk && !awaitUploadConsent(run, file, subject)) {
                         Result.failure(UploadDeclinedException())
                     } else {
@@ -282,7 +294,7 @@ class ScanManager @Inject constructor(
     private fun lookupFailure(error: Throwable): Throwable = when (error) {
         is RateLimitException -> error
         else -> Exception(
-            (error.localizedMessage ?: "The hash lookup failed.") + " Nothing was uploaded."
+            (error.localizedMessage ?: "The hash lookup failed").trimEnd('.') + ". Nothing was uploaded."
         )
     }
 
@@ -319,17 +331,20 @@ class ScanManager @Inject constructor(
         isLink: Boolean = false,
         block: suspend (run: Any, key: String, onProgress: ProgressCallback) -> Result<FileReportResponse>
     ) {
-        if (job?.isActive == true) return // immer nur ein Scan gleichzeitig
+        // Immer nur ein Scan gleichzeitig. Das Auffrischen eines offenen Berichts hält keinen auf.
+        if (job?.isActive == true && _state.value !is ScanState.Success) return
+        job?.cancel()
         currentLabel = label
         this.isLink = isLink
         val run = newRun()
+        // Sofort, nicht erst im Hintergrund: Sonst zeigte ein neues Fenster kurz den letzten Bericht.
+        publish(run, ScanState.Running(ScanPhase.CHECKING, null, System.currentTimeMillis(), label))
         job = scope.launch {
             val key = prefs.apiKeyFlow.first()?.takeIf { it.isNotBlank() }
             if (key.isNullOrBlank()) {
                 publish(run, ScanState.Error("Your API key is missing or invalid.", label))
                 return@launch
             }
-            publish(run, ScanState.Running(ScanPhase.CHECKING, null, System.currentTimeMillis(), label))
             startService()
 
             val onProgress: ProgressCallback = { phase, progress ->
@@ -409,9 +424,15 @@ class ScanManager @Inject constructor(
     private fun copyToCache(uri: Uri, name: String): File {
         val dir = File(context.cacheDir, CACHE_DIR).apply { mkdirs() }
         val tempFile = File(dir, sanitizeFileName(name))
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            tempFile.outputStream().use { output -> input.copyTo(output) }
-        } ?: throw IllegalStateException("Unable to read the selected file.")
+        try {
+            context.contentResolver.openInputStream(uri)!!.use { input ->
+                tempFile.outputStream().use { output -> input.copyTo(output) }
+            }
+        } catch (e: Exception) {
+            // Freigabe abgelaufen, Datei weg, Anbieter abgestürzt: Für den Nutzer ist es dasselbe.
+            tempFile.delete()
+            throw IOException(context.getString(R.string.file_unreadable), e)
+        }
         return tempFile
     }
 
@@ -424,8 +445,19 @@ class ScanManager @Inject constructor(
         return base.ifBlank { "upload" }
     }
 
-    private companion object {
+    internal companion object {
         /** Unterverzeichnis im Cache für die temporären Kopien ausgewählter Dateien. */
-        const val CACHE_DIR = "scan_uploads"
+        private const val CACHE_DIR = "scan_uploads"
+
+        /**
+         * Der Name zum Anzeigen. Er kommt aus einer fremden App: Zeilenumbrüche und Zeichen, die
+         * die Schreibrichtung umkehren, könnten eine „.apk“ wie ein „.pdf“ aussehen lassen.
+         */
+        fun readableFileName(raw: String?): String = raw.orEmpty()
+            .filterNot { it.isISOControl() || it.category == CharCategory.FORMAT }
+            .substringAfterLast('/')
+            .trim()
+            .let { if (it.length > 120) it.take(80) + "\u2026" + it.takeLast(39) else it }
+            .ifEmpty { "file" }
     }
 }

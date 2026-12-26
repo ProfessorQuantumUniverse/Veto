@@ -138,6 +138,7 @@ import com.quantum_prof.vtscansuite.ui.components.votering.OPEN_SEATS
 import com.quantum_prof.vtscansuite.ui.components.votering.RingTimeline
 import com.quantum_prof.vtscansuite.ui.components.votering.Vote
 import androidx.compose.ui.graphics.lerp
+import com.quantum_prof.vtscansuite.ui.components.AppActions
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.layout.onPlaced
@@ -229,7 +230,10 @@ fun DashboardScreen(
     onDismissUnofficialBuild: () -> Unit = {},
     /** Einmaliger Hinweis nach dem Update: Indigo statt Hintergrundbild-Farben. */
     showColorNotice: Boolean = false,
-    onDismissColorNotice: () -> Unit = {}
+    onDismissColorNotice: () -> Unit = {},
+    /** Unterseite, die von außen verlangt wurde, etwa vom Widget. */
+    opening: DashboardSubScreen? = null,
+    onOpened: () -> Unit = {}
 ) {
     val view = LocalView.current
     // rememberSaveable: Zusammen mit dem SaveableStateHolder in MainActivity bleibt die
@@ -318,6 +322,13 @@ fun DashboardScreen(
         }
     }
     var appsFilter by rememberSaveable { mutableStateOf(AppFilter.ALL) }
+    LaunchedEffect(opening) {
+        if (opening != null) {
+            appsFilter = AppFilter.ALL
+            currentScreen = opening
+            onOpened()
+        }
+    }
 
     // Das echte Tageslimit für alle Anzeigen darunter (Startseite, App Scanner, Dialoge).
     CompositionLocalProvider(LocalDailyLimit provides dailyLimit) {
@@ -1106,6 +1117,9 @@ fun InstalledAppsScreen(
         }
     }
 
+    // Deinstalliert: Zu dieser App gibt es nichts mehr zu zeigen.
+    LaunchedEffect(apps) { if (!isLoading && detailApp !in apps) detailApp = null }
+
     detailApp?.let { app ->
         AppDetailSheet(
             app = app,
@@ -1553,6 +1567,7 @@ private fun AppDetailSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -1630,6 +1645,8 @@ private fun AppDetailSheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            if (record != null) AppActions(app, record.malicious, record.suspicious)
         }
     }
 }

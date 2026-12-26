@@ -1,6 +1,18 @@
 // MainActivity.kt
 package com.quantum_prof.vtscansuite
 
+import android.content.ContentResolver
+import android.net.Uri
+import android.widget.Toast
+import androidx.core.content.IntentCompat
+import androidx.lifecycle.lifecycleScope
+import com.quantum_prof.vtscansuite.ui.dashboard.DashboardSubScreen
+import com.quantum_prof.vtscansuite.ui.dashboard.currentFor
+import com.quantum_prof.vtscansuite.ui.dashboard.appsOrEmpty
+import com.quantum_prof.vtscansuite.ui.wording.Words
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import android.Manifest
 import android.content.ClipboardManager
 import android.content.Intent
@@ -58,13 +70,21 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: DashboardViewModel by viewModels()
 
+    /** Unterseite, die das Widget verlangt hat, bis das Dashboard sie öffnet. */
+    private var opening by mutableStateOf<DashboardSubScreen?>(null)
+
+    /** Etwas Neues kam herein, während noch ein Bericht offen war. */
+    private var leaveReport by mutableStateOf(false)
+
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* optional */ }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        handleIntent(intent)
+        // Nach einer Drehung oder aus den letzten Apps ist es kein neuer Auftrag.
+        val isNew = savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+        if (isNew) handleIntent(intent)
         requestNotificationPermissionIfNeeded()
 
         setContent {
@@ -110,6 +130,18 @@ class MainActivity : ComponentActivity() {
                     var activeLabel by remember { mutableStateOf(finished?.label.orEmpty()) }
                     var announce by remember {
                         mutableStateOf(finished != null && viewModel.claimAnnouncement(finished))
+                    }
+
+                    LaunchedEffect(opening, leaveReport) {
+                        if (opening == null && !leaveReport) return@LaunchedEffect
+                        if (opening != null) showIntro = false
+                        if (activeReport != null) {
+                            activeReport = null
+                            viewModel.clearDomainInfo()
+                            // Ein neuer Scan läuft schon weiter, ein alter Bericht wird geschlossen.
+                            if (viewModel.uiState.value is DashboardState.Success) viewModel.resetState()
+                        }
+                        leaveReport = false
                     }
 
                     // Der Bericht, dessen Ring zwischen Liste und Bericht reist, und ob er gerade
@@ -185,7 +217,12 @@ class MainActivity : ComponentActivity() {
                                     showHelp = showHelp,
                                     showCommunity = showCommunity,
                                     comments = comments[screen.report.data.id] ?: CommentsInfo.NotLoaded,
-                                    onLoadComments = { viewModel.loadComments(screen.report) }
+                                    onLoadComments = { viewModel.loadComments(screen.report) },
+                                    installedApp = remember(appList, appRecords, screen.report.data.id) {
+                                        appList.appsOrEmpty.find {
+                                            appRecords.currentFor(it)?.sha256.equals(screen.report.data.id, ignoreCase = true)
+                                        }
+                                    }
                                 )
                             }
                             TopScreen.Dashboard -> dashboardStateHolder.SaveableStateProvider("dashboard") { DashboardScreen(
@@ -241,7 +278,9 @@ class MainActivity : ComponentActivity() {
                                 onAcknowledgeBulkCheck = { viewModel.acknowledgeBulkCheck() },
                                 onRefreshApps = { viewModel.refreshApps() },
                                 unofficialBuild = unofficialBuild,
-                                onDismissUnofficialBuild = { viewModel.dismissUnofficialBuildNotice() }
+                                onDismissUnofficialBuild = { viewModel.dismissUnofficialBuildNotice() },
+                                opening = opening,
+                                onOpened = { opening = null }
                             ) }
                         } }
                     } }
@@ -261,6 +300,11 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        /** Wege aus dem Widget. */
+        const val ACTION_OPEN_APPS = "com.quantum_prof.vtscansuite.OPEN_APPS"
+        const val ACTION_OPEN_LINK = "com.quantum_prof.vtscansuite.OPEN_LINK"
+        const val ACTION_OPEN_FILE = "com.quantum_prof.vtscansuite.OPEN_FILE"
+
         /** Ob die App gerade zu sehen ist. Dann braucht ein Ergebnis keine Benachrichtigung. */
         @Volatile
         var isVisible = false
@@ -271,6 +315,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Ergebnis-Notification entfernen, sobald der Nutzer in der App ist
         ScanNotifications.cancelResult(this)
+        // Vielleicht kommt der Nutzer gerade vom Deinstallieren zurück.
+        viewModel.noticeUninstalled()
     }
 
     /**
@@ -299,11 +345,33 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") {
-            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
-            if (!sharedText.isNullOrBlank() && Patterns.WEB_URL.matcher(sharedText).matches()) {
-                viewModel.scanUrl(sharedText)
+        when (intent?.action) {
+            Intent.ACTION_SEND -> handleShared(intent)
+            ACTION_OPEN_APPS -> opening = DashboardSubScreen.InstalledApps
+            ACTION_OPEN_LINK -> opening = DashboardSubScreen.UrlScan
+            ACTION_OPEN_FILE -> opening = DashboardSubScreen.CustomFileScan
+        }
+    }
+
+    /** Ein geteilter Link geht vor: Browser legen ihm manchmal ein Bildschirmfoto bei. */
+    private fun handleShared(intent: Intent) {
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
+        val file = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
+        val started = when {
+            intent.type == "text/plain" && !text.isNullOrEmpty() && Patterns.WEB_URL.matcher(text).matches() ->
+                viewModel.scanShared(text)
+            file == null -> return
+            // Nur Freigaben: Über einen Pfad könnte eine andere App auf Vetos eigene Dateien zeigen.
+            file.scheme != ContentResolver.SCHEME_CONTENT -> {
+                Toast.makeText(this, R.string.file_unreadable, Toast.LENGTH_LONG).show()
+                return
             }
+            else -> viewModel.scanShared(file)
+        }
+        leaveReport = true
+        if (!started) lifecycleScope.launch {
+            val wording = viewModel.wording.filterNotNull().first()
+            Toast.makeText(this@MainActivity, Words(resources, wording).shareBusy, Toast.LENGTH_LONG).show()
         }
     }
 

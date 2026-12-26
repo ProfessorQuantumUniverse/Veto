@@ -10,6 +10,8 @@ android.permission.QUERY_ALL_PACKAGES
 android.permission.POST_NOTIFICATIONS
 # Haptisches Feedback
 android.permission.VIBRATE
+# Öffnet den Deinstallieren-Dialog von Android für Apps mit Einwänden. Löschen kann Veto nicht selbst
+android.permission.REQUEST_DELETE_PACKAGES
 # Scans laufen weiter, wenn die App im Hintergrund ist (ScanService, AppCheckService)
 android.permission.FOREGROUND_SERVICE
 android.permission.FOREGROUND_SERVICE_DATA_SYNC

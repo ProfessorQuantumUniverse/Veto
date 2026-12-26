@@ -144,4 +144,14 @@
     <string name="detection_limit_day_answer">Daily\nlimit</string>
     <string name="veto_limit_day">No more votes today.</string>
     <string name="detection_limit_day">Daily request limit reached.</string>
+
+    <!-- Sharing with Veto -->
+    <string name="veto_share_busy">One vote at a time. Try again when this one is done.</string>
+    <string name="detection_share_busy">One scan at a time. Try again when this one is done.</string>
+
+    <!-- Before uninstalling an app -->
+    <string name="veto_uninstall_single">A single veto can be a false alarm. Look at the app before you remove it.</string>
+    <string name="detection_uninstall_single">A single detection can be a false positive. Look at the app before you remove it.</string>
+    <string name="veto_uninstall_doubt">No engine has vetoed this app. Look at it before you remove it.</string>
+    <string name="detection_uninstall_doubt">No engine flagged this app as malicious. Look at it before you remove it.</string>
 </resources>

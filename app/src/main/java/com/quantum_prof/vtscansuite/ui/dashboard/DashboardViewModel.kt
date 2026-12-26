@@ -74,6 +74,9 @@ class DashboardViewModel @Inject constructor(
     /** Hochzählen lädt die Liste neu (Ziehen zum Aktualisieren). */
     private val refreshTrigger = MutableStateFlow(0)
 
+    /** Seit dem letzten Einlesen deinstalliert. */
+    private val removed = MutableStateFlow<Set<String>>(emptySet())
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val appList: StateFlow<AppListState> = combine(
         prefsRepository.showSystemAppsFlow,
@@ -87,8 +90,14 @@ class DashboardViewModel @Inject constructor(
                     runCatching { extractApkUseCase.getInstalledApps(includeSystem, hideWebApks) }
                         .getOrDefault(emptyList())
                 }
+                removed.value = emptySet()
                 emit(AppListState.Ready(apps))
             }
+        }
+        .combine(removed) { list, gone ->
+            if (list is AppListState.Ready && gone.isNotEmpty()) {
+                AppListState.Ready(list.apps.filterNot { it.packageName in gone })
+            } else list
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AppListState.Loading)
 
@@ -185,9 +194,8 @@ class DashboardViewModel @Inject constructor(
         // Ergebnisse zu deinstallierten Apps verwerfen. Bewusst über *alle* Pakete, nicht
         // über die gefilterte Liste: sonst flöge beim Ausblenden von System-Apps deren
         // Ergebnis gleich mit.
-        viewModelScope.launch(Dispatchers.IO) {
-            appCheckManager.forgetUninstalled(extractApkUseCase.installedPackageNames())
-        }
+        noticeUninstalled()
+        viewModelScope.launch { extractApkUseCase.removals().collect { noticeUninstalled() } }
 
         // Das Ergebnis einer einzeln gestarteten App-Prüfung landet im selben Cache wie
         // der Sammellauf – sonst stünde in der Liste weiter "unbekannt".
@@ -209,6 +217,20 @@ class DashboardViewModel @Inject constructor(
                     else -> Unit
                 }
             }
+        }
+    }
+
+    /**
+     * Gleicht Liste, Ring und Ergebnisse mit dem ab, was wirklich noch installiert ist. Wurde ein
+     * Deinstallieren abgebrochen, ist die App noch da, und nichts ändert sich.
+     */
+    fun noticeUninstalled() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val installed = extractApkUseCase.installedPackageNames()
+            if (installed.isEmpty()) return@launch // Nicht lesbar heißt nicht: alles weg.
+            appCheckManager.forgetUninstalled(installed)
+            removed.value = appList.value.appsOrEmpty.map { it.packageName }.filterNot { it in installed }.toSet() +
+                removed.value.filterNot { it in installed }
         }
     }
 
@@ -403,6 +425,21 @@ class DashboardViewModel @Inject constructor(
     fun scanUri(uri: Uri) {
         forgetSingleCheck()
         scanManager.scanUri(uri)
+    }
+
+    /** Eine Datei aus dem Teilen-Menü. False, wenn schon ein Scan läuft. */
+    fun scanShared(uri: Uri): Boolean {
+        if (scanManager.isBusy) return false
+        forgetSingleCheck()
+        scanManager.scanUri(uri, isShared = true)
+        return true
+    }
+
+    /** Ein Link aus dem Teilen-Menü. False, wenn schon ein Scan läuft. */
+    fun scanShared(url: String): Boolean {
+        if (scanManager.isBusy) return false
+        scanUrl(url)
+        return true
     }
 
     /** Sonst landete das Ergebnis eines Links bei der zuletzt abgelehnten App. */

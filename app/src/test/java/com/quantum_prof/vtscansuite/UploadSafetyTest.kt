@@ -4,6 +4,7 @@ import com.quantum_prof.vtscansuite.data.remote.RateLimitException
 import com.quantum_prof.vtscansuite.data.remote.VtApiKeyGuard
 import com.quantum_prof.vtscansuite.data.remote.VtHttpException
 import com.quantum_prof.vtscansuite.scan.UploadGate
+import com.quantum_prof.vtscansuite.scan.UploadSubject
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
 import org.junit.Assert.assertFalse
@@ -38,6 +39,14 @@ class UploadSafetyTest {
         assertFalse(UploadGate.isVerifiedUnknown(IOException("offline")))
         assertFalse(UploadGate.isVerifiedUnknown(Exception("something odd")))
         assertFalse(UploadGate.isVerifiedUnknown(null))
+    }
+
+    @Test
+    fun `a shared file always asks, whatever the setting says`() {
+        assertTrue(UploadGate.mustAsk(UploadSubject.SHARED_FILE, setting = false))
+        assertTrue(UploadGate.mustAsk(UploadSubject.SHARED_FILE, setting = true))
+        assertTrue(UploadGate.mustAsk(UploadSubject.PICKED_FILE, setting = true))
+        assertFalse(UploadGate.mustAsk(UploadSubject.PICKED_FILE, setting = false))
     }
 
     // ---- 2. Der API-Schlüssel bleibt bei VirusTotal ----

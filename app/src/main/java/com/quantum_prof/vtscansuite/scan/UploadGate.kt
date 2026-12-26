@@ -12,7 +12,10 @@ enum class UploadSubject {
     SYSTEM_APP,
 
     /** Eine Datei, die der Nutzer selbst ausgewählt hat. */
-    PICKED_FILE
+    PICKED_FILE,
+
+    /** Eine Datei, die eine andere App über das Teilen-Menü geschickt hat. */
+    SHARED_FILE
 }
 
 /**
@@ -28,6 +31,13 @@ object UploadGate {
     /** True nur bei einer echten "kein Bericht vorhanden"-Antwort von VirusTotal. */
     fun isVerifiedUnknown(error: Throwable?): Boolean =
         (error as? VtHttpException)?.code == 404
+
+    /**
+     * Ob vor dem Upload gefragt wird. Die Einstellung gilt nur für bewusst Ausgewähltes:
+     * Teilen ist schnell versehentlich passiert, deshalb fragt Veto dort immer.
+     */
+    fun mustAsk(subject: UploadSubject, setting: Boolean): Boolean =
+        setting || subject == UploadSubject.SHARED_FILE
 }
 
 /** Der Nutzer hat den Upload dieser Datei abgelehnt – kein Fehler, nur ein Abbruch. */

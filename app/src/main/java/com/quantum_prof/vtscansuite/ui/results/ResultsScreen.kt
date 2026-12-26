@@ -1,6 +1,8 @@
 // ui/results/ResultsScreen.kt
 package com.quantum_prof.vtscansuite.ui.results
 
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -144,6 +146,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Density
 import com.quantum_prof.vtscansuite.R
 import com.quantum_prof.vtscansuite.scan.Refresh
+import com.quantum_prof.vtscansuite.domain.usecase.InstalledApp
+import com.quantum_prof.vtscansuite.ui.components.AppActions
 import com.quantum_prof.vtscansuite.ui.components.votering.RingScrub
 import com.quantum_prof.vtscansuite.ui.components.votering.Vote
 import com.quantum_prof.vtscansuite.ui.components.votering.rememberRingScrub
@@ -282,7 +286,9 @@ fun ResultsScreen(
     ringModifier: Modifier = Modifier,
     /** Einmaliger Hinweis, dass sich der Ring abtasten lässt. */
     showRingHint: Boolean = false,
-    onRingHintShown: () -> Unit = {}
+    onRingHintShown: () -> Unit = {},
+    /** Die App auf diesem Telefon, zu der der Bericht gehört. */
+    installedApp: InstalledApp? = null
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -440,6 +446,10 @@ fun ResultsScreen(
                     )
                 }
 
+                if (installedApp != null && tally.vetoes + tally.doubts > 0) {
+                    detailItem(reveal) { InstalledAppCard(installedApp, tally) }
+                }
+
                 detailItem(reveal) { DetectionBreakdownCard(stats, e) }
 
                 attr.popularThreatClassification?.let { threat ->
@@ -548,6 +558,20 @@ fun ResultsScreen(
 
                 detailItem(reveal) { Spacer(Modifier.height(8.dp)) }
             }
+        }
+    }
+}
+
+/** Der Bericht gilt einer App, die hier installiert ist: Von hier aus geht es zu Android. */
+@Composable
+private fun InstalledAppCard(app: InstalledApp, tally: VoteTally) {
+    Card(
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+    ) {
+        Column(Modifier.padding(20.dp), Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.app_on_phone, app.name), style = MaterialTheme.typography.titleMedium)
+            AppActions(app, tally.vetoes, tally.doubts)
         }
     }
 }
@@ -701,7 +725,8 @@ private fun SeatAnswer(engine: EngineResult, color: Color) {
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
-                engine.engineName,
+                // „SUPERAntiSpyware“ bricht vor „Spyware“ um, nicht mitten darin.
+                engine.engineName.replace(Regex("(?<=[a-z])(?=[A-Z])"), "\u200B"),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Black,
                 color = color,

@@ -1,6 +1,13 @@
 // domain/usecase/ExtractApkUseCase.kt
 package com.quantum_prof.vtscansuite.domain.usecase
 
+import android.content.BroadcastReceiver
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
@@ -83,6 +90,21 @@ class ExtractApkUseCase @Inject constructor(
     fun installedPackageNames(): Set<String> = runCatching {
         context.packageManager.getInstalledApplications(0).map { it.packageName }.toSet()
     }.getOrDefault(emptySet())
+
+    /** Meldet sich, wenn eine App entfernt wurde, solange Veto läuft. Ein Update zählt nicht. */
+    fun removals(): Flow<Unit> = callbackFlow {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (!intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) trySend(Unit)
+            }
+        }
+        ContextCompat.registerReceiver(
+            context, receiver,
+            IntentFilter(Intent.ACTION_PACKAGE_REMOVED).apply { addDataScheme("package") },
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        awaitClose { context.unregisterReceiver(receiver) }
+    }
 
     /** Wie viele WebAPK-Verknüpfungen gerade installiert sind (für die Einstellung). */
     fun countWebApks(): Int = runCatching {

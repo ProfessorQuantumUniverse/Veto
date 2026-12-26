@@ -125,4 +125,21 @@
     <string name="limit_over">You can try again now.</string>
     <string name="limit_day_text">Your key\u2019s daily requests are used up. They reset at midnight UTC.</string>
     <string name="limit_rule">The free VirusTotal key allows 4 requests per minute.</string>
+
+    <!-- Files from the share menu -->
+    <string name="file_unreadable">Veto couldn\u2019t read this file, so nothing was checked or uploaded. Share or choose it again.</string>
+    <string name="file_empty">This file is empty, so there\u2019s nothing to check.</string>
+
+    <!-- Uninstalling through Android -->
+    <string name="app_uninstall">Uninstall</string>
+    <string name="app_info">App info</string>
+    <string name="app_on_phone">%s is on this phone.</string>
+    <string name="app_uninstall_note">Android asks you before anything is removed.</string>
+    <string name="app_system_note">This app came with your phone. Android decides what you can do with it.</string>
+
+    <!-- Home screen widget -->
+    <string name="widget_name">Your apps</string>
+    <string name="widget_description">What is known about your apps, as a ring. It never checks anything by itself.</string>
+    <string name="widget_numbers_short">%1$d of %2$d \u00b7 %3$s</string>
+    <string name="widget_numbers">%1$d of %2$d checked \u00b7 %3$s</string>
 </resources>
