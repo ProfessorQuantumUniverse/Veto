@@ -42,6 +42,23 @@
             </intent-filter>
         </activity>
 
+        <!-- Zeigt nur gespeicherte Ergebnisse und fragt nie selbst bei VirusTotal nach. -->
+        <receiver
+            android:name=".widget.AppRingWidget"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_FULLY_REMOVED" />
+                <data android:scheme="package" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/app_ring_widget" />
+        </receiver>
+
         <service
             android:name=".scan.ScanService"
             android:exported="false"

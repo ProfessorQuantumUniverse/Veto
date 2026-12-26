@@ -360,6 +360,38 @@ fun MiniVoteRing(
     )
 }
 
+/** Der ruhende große Ring ohne Komposition, für das Widget. */
+internal fun DrawScope.drawVotes(ballots: List<Ballot>, colors: VoteRingColors) {
+    val dimens = VoteRingDimens.Large
+    val unit = size.minDimension / dimens.diameter.value
+    val outer = size.minDimension / 2f - dimens.vetoOffset.value * unit
+    val length = dimens.segmentLength.value * unit
+    val hairline = maxOf(unit, 0.75.dp.toPx())
+    val pitch = 360f / ballots.size.coerceAtLeast(1)
+    ballots.forEachIndexed { i, (_, vote) ->
+        if (vote == Vote.OPEN) {
+            drawCircle(colors.open, 2f * unit, size.center() + polar(outer - length / 2, (i + 0.5f) * pitch))
+            return@forEachIndexed
+        }
+        val offset = when (vote) {
+            Vote.VETO -> dimens.vetoOffset.value * unit
+            Vote.DOUBT -> dimens.doubtOffset.value * unit
+            else -> 0f
+        }
+        val inset = if (vote == Vote.ABSTAINED) hairline / 2 else 0f
+        val path = segmentPath(
+            size.center(), outer - length + offset + inset, outer + offset - inset, i * pitch, pitch,
+            gap = dimens.gap.value * unit + 2 * inset, corner = dimens.corner.value * unit
+        )
+        when (vote) {
+            Vote.ABSTAINED -> drawPath(path, colors.abstained, style = Stroke(hairline))
+            Vote.VETO -> drawPath(path, colors.veto)
+            Vote.DOUBT -> drawPath(path, colors.doubt)
+            else -> drawPath(path, colors.clear)
+        }
+    }
+}
+
 /** „67 engines, 3 vetoes, 5 abstained.“ */
 @Composable
 internal fun voteRingDescription(ballots: List<Ballot>): String {

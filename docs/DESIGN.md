@@ -229,15 +229,19 @@ Verworfen: für File ein Ring mit Lücke, weil er wie ein Ein/Aus-Knopf aussah. 
 - Veto erscheint im Teilen-Menü für Dateien, zuerst nur für eine Datei auf einmal.
 - Danach läuft derselbe Weg wie bei „Check your own file“: erst der Hash, dann bei Bedarf die Frage.
 - **Geteilte Dateien fragen vor dem Upload immer**, auch wenn „Ask before uploading“ aus ist. Teilen ist schnell versehentlich passiert.
+- Ein geteilter Link hat Vorrang vor einem beigelegten Bild, denn manche Browser schicken beides.
+- Dateinamen kommen aus fremden Apps. Steuerzeichen und umgekehrte Schreibrichtung werden entfernt, sonst sähe eine „.apk“ wie eine „.pdf“ aus.
+- Leer oder nicht lesbar: ein Satz sagt es, und nichts wird nachgeschlagen oder gesendet. Dateipfade statt Freigaben lehnt Veto ab, sie könnten auf seine eigenen Daten zeigen.
 - Läuft schon ein Scan: „One vote at a time. Try again when this one is done.“
 
 ### App deinstallieren
 
 - Bei Apps mit Veto oder Verdacht gibt es im Bericht und in den App-Details den Button „Uninstall“.
 - Er öffnet den Dialog von Android. Veto löscht nie selbst.
-- Bei genau einem Veto steht „App info“ zuerst, denn es kann ein Fehlalarm sein.
+- Bei genau einem Veto oder nur Verdacht steht „App info“ zuerst, denn es kann ein Fehlalarm sein.
 - Nach dem Deinstallieren verschwindet das Segment aus dem App-Ring.
-- System-Apps bekommen nur „App info“.
+- System-Apps bekommen nur „App info“. Bei Veto selbst gibt es keinen der beiden Knöpfe.
+- Dafür ist `REQUEST_DELETE_PACKAGES` nötig. Damit darf Veto nur den Dialog öffnen. Wer dort abbricht, behält App und Ergebnis.
 
 ### Widget
 
@@ -245,6 +249,11 @@ Verworfen: für File ein Ring mit Lücke, weil er wie ein Ein/Aus-Knopf aussah. 
 - Tippen öffnet die App-Liste. In der breiten Größe kommen „Link“ und „File“ als Schnellzugriff dazu.
 - Es liest nur gespeicherte Ergebnisse und stellt **keine Anfragen im Hintergrund**.
 - App-Namen stehen nie im Widget.
+- Klein (2 × 2) nennt nur das Wichtigste, zum Beispiel „2 with vetoes“ und „34 of 45 · Dec 26“. Breit zeigt alles.
+- Das Datum ist fest, nie „vor 5 Minuten“: Niemand zeichnet das Widget nach, und dann wäre es falsch.
+- Es ändert sich nach Prüfungen, nach dem Deinstallieren (auch außerhalb von Veto) und mit der Wortwahl. Einen eigenen Takt hat es nicht.
+- Ohne Schlüssel oder ohne geprüfte Apps bleibt der Ring leer, und ein Satz sagt warum.
+- Es nutzt Vetos eigene Farben, auch bei Hintergrundbild-Farben. Gebaut ist es ohne neue Bibliothek.
 
 ### Bewusst nicht dabei
 

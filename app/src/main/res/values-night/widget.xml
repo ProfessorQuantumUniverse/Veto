@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dieselben Farben wie in ui/theme/color.kt. -->
+    <color name="widget_background">#18191F</color>
+    <color name="widget_text">#E4E1E9</color>
+    <color name="widget_text_quiet">#C7C5D0</color>
+    <color name="widget_button">#3F4062</color>
+    <color name="widget_button_text">#E2E1F9</color>
+    <color name="widget_ring">#C0C1FF</color>
+    <color name="widget_dot">#918F9A</color>
+
+    <!-- Beide Ringe liegen bereit; der Startbildschirm zeigt den zu seinem Design passenden. -->
+    <style name="WidgetRingLight">
+        <item name="android:visibility">gone</item>
+    </style>
+    <style name="WidgetRingDark">
+        <item name="android:visibility">visible</item>
+    </style>
+</resources>
