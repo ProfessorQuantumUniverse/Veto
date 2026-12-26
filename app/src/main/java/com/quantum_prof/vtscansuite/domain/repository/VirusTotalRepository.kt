@@ -24,14 +24,11 @@ interface VirusTotalRepository {
     /** Lädt einen vorhandenen Bericht (Datei oder URL) anhand seiner ID neu. */
     suspend fun getReport(apiKey: String, id: String, isUrl: Boolean): Result<FileReportResponse>
 
-    /**
-     * [knownHash] spart das zweite vollständige Lesen der Datei: der Aufrufer hat den
-     * SHA-256 für den Lookup meist schon berechnet.
-     */
+    /** @param hash SHA-256 der Datei. Der Aufrufer kennt ihn schon, weil er zuerst nachschlägt. */
     suspend fun uploadFile(
         apiKey: String,
         file: File,
-        knownHash: String? = null,
+        hash: String,
         onProgress: ProgressCallback = { _, _ -> }
     ): Result<FileReportResponse>
 

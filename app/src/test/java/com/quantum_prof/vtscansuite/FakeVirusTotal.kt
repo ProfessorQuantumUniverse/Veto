@@ -37,7 +37,7 @@ class FakeVirusTotal : VirusTotalRepository {
     override suspend fun getReport(apiKey: String, id: String, isUrl: Boolean) = getFileReport(apiKey, id)
 
     override suspend fun uploadFile(
-        apiKey: String, file: File, knownHash: String?, onProgress: ProgressCallback
+        apiKey: String, file: File, hash: String, onProgress: ProgressCallback
     ): Result<FileReportResponse> = Result.success(DemoReports.clean).also { uploads++ }
 
     override suspend fun scanUrl(apiKey: String, url: String, onProgress: ProgressCallback) = getFileReport(apiKey, url)

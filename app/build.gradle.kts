@@ -126,7 +126,6 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     implementation(libs.retrofit)
-    implementation(libs.retrofit.gson)
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.serialization.json)
@@ -154,6 +153,4 @@ dependencies {
     implementation("com.squareup.retrofit2:converter-kotlinx-serialization:2.11.0") // Hauptversion muss zu Retrofit passen
 
     implementation("androidx.datastore:datastore-preferences:1.2.1")
-    // Falls du zusätzlich Proto DataStore nutzt:
-    implementation("androidx.datastore:datastore:1.2.1")
 }

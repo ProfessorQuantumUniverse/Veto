@@ -283,7 +283,7 @@ class ScanManager @Inject constructor(
                 } else {
                     // Kam der Abbruch genau jetzt, geht nichts mehr raus.
                     currentCoroutineContext().ensureActive()
-                    repository.uploadFile(key, file, knownHash = hash, onProgress = onProgress)
+                    repository.uploadFile(key, file, hash, onProgress)
                 }
             }
         }

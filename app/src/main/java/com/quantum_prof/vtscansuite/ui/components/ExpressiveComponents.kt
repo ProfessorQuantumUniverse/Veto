@@ -62,41 +62,12 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.quantum_prof.vtscansuite.ui.util.HapticType
 import com.quantum_prof.vtscansuite.ui.util.triggerHaptic
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
-
-// ============================================================================
-//  ANIMIERTER ZÄHLER – zählt satt von 0 auf den Zielwert hoch
-// ============================================================================
-@Composable
-fun AnimatedCounter(
-    target: Int,
-    modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.onSurface,
-    fontWeight: FontWeight = FontWeight.Black,
-    fontSize: TextUnit = TextUnit.Unspecified,
-    durationMillis: Int = 1000
-) {
-    val animated = remember { Animatable(0f) }
-    LaunchedEffect(target) {
-        animated.animateTo(
-            targetValue = target.toFloat(),
-            animationSpec = tween(durationMillis, easing = FastOutSlowInEasing)
-        )
-    }
-    Text(
-        text = animated.value.toInt().toString(),
-        modifier = modifier,
-        color = color,
-        fontWeight = fontWeight,
-        fontSize = fontSize
-    )
-}
 
 // ============================================================================
 //  STAT-BAR – animierter, abgerundeter Fortschrittsbalken

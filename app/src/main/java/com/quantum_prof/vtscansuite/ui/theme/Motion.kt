@@ -16,12 +16,10 @@ import androidx.compose.animation.togetherWith
 object Motion {
     val Emphasized = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val EmphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-    val EmphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
     val Standard = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
     const val DurationShort = 200
     const val DurationMedium = 350
-    const val DurationLong = 500
 }
 
 /**

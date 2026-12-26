@@ -30,7 +30,6 @@ import java.net.ProtocolException
 import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
-import java.security.MessageDigest
 import javax.inject.Inject
 import javax.net.ssl.SSLException
 import kotlin.time.Duration.Companion.milliseconds
@@ -80,14 +79,10 @@ class VirusTotalRepositoryImpl @Inject constructor(
     override suspend fun uploadFile(
         apiKey: String,
         file: File,
-        knownHash: String?,
+        hash: String,
         onProgress: ProgressCallback
     ): Result<FileReportResponse> {
         return try {
-            // Der Aufrufer hat die Datei für den Lookup schon gehasht – eine große APK ein
-            // zweites Mal komplett zu lesen, wäre reine Verschwendung.
-            val fileHash = knownHash ?: calculateSha256(file)
-
             onProgress(ScanPhase.UPLOADING, 0f)
             val rawBody = file.asRequestBody("application/octet-stream".toMediaTypeOrNull())
             val progressBody = ProgressRequestBody(rawBody) { fraction ->
@@ -122,7 +117,7 @@ class VirusTotalRepositoryImpl @Inject constructor(
 
                 // 3. Datei-Report nachladen, bis die Engine-Ergebnisse tatsächlich vorhanden sind
                 onProgress(ScanPhase.FETCHING, null)
-                fetchPopulatedReport(apiKey, fileHash, isUrl = false, onProgress)
+                fetchPopulatedReport(apiKey, hash, isUrl = false, onProgress)
             } else {
                 Result.failure(httpError(uploadResponse, "Upload error"))
             }
@@ -299,19 +294,6 @@ class VirusTotalRepositoryImpl @Inject constructor(
         val code = response.code()
         return if (code == 429) RateLimitException(response.retryAfterMs())
         else VtHttpException(code, "$context (code $code)")
-    }
-
-    private fun calculateSha256(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        val buffer = ByteArray(8192)
-        file.inputStream().use { input ->
-            var bytesRead = input.read(buffer)
-            while (bytesRead != -1) {
-                digest.update(buffer, 0, bytesRead)
-                bytesRead = input.read(buffer)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
     /** Ergänzt ein Schema, falls keines vorhanden ist (VirusTotal erwartet eine vollständige URL). */
