@@ -1,20 +1,39 @@
-Veto is a sleek, open source VirusTotal client for Android. It turns the full VirusTotal service into a fast, native app: submit a file, a link, or one of your installed apps, watch the analysis happen in real time, and read a clear report that goes from a single verdict down to every field the service returns.
+Veto is an open source VirusTotal client for Android. Check an APK, a file, a link or an installed app, and see what more than 70 antivirus engines say about it.
 
-Veto is free and open source. It has no accounts of its own, no tracking, and no advertising. You bring your own free VirusTotal API key, so every scan runs under your own account and nothing is routed through a third party.
+Every engine has a vote, and any one can veto. Veto shows the result as a ring with one segment per engine, so you can see at a glance whether one engine objects or forty do. One objection is often a false alarm. Forty are not.
 
-BEAUTIFULLY NATIVE
-A modern Material 3 interface that follows your system colours, with polished light and dark themes, smooth motion, and thoughtful haptics.
+WHAT YOU CAN CHECK
+• APKs and other files, before you open them
+• Links, pasted or shared from your browser
+• Installed apps, one at a time or up to 100 in one run
 
-TWO WAYS TO READ A REPORT
-Quick mode gives you an at a glance summary: the verdict, the detection breakdown, the threat classification, key details, and the engines that flagged the item. Detailed mode adds everything else, including hashes, history and community votes, sandbox behaviour, YARA matches, Android app internals, and an Additional data section that surfaces every remaining field the service sends back.
+ASKS BEFORE IT UPLOADS
+Veto first looks up the fingerprint (SHA-256) of a file. If VirusTotal already knows it, you get the report and nothing is uploaded. If not, Veto asks before it sends the file, unless you turn that off. System apps are never uploaded.
 
-BUILT TO BE UNDERSTOOD
-Every section carries a short, plain language help note that explains what it means. You can switch the notes off in settings once you know your way around.
+THE FULL REPORT, IN PLAIN WORDS
+• Quick view: the verdict, the votes and the key details
+• Detailed view: hashes, history, signatures, sandbox behaviour, YARA matches and Android permissions
+• Links: how the domain is rated, how old it is and how popular
+• Comments from VirusTotal users, loaded when you ask
+• Short explanations for each section, which you can turn off
 
-MADE FOR EVERYDAY USE
-Aggregated results from more than 70 engines. Uploads and analysis show real progress, and scans keep running in the background, so you can leave the app and get a notification the moment the result is ready. Save any report to open it again later, even offline. If you reach the free VirusTotal rate limit, Veto tells you clearly.
+MADE FOR YOUR PHONE
+• Scans keep running in the background and notify you when they are done
+• Save reports and read them again offline
+• See how much of your daily VirusTotal quota is left
+• Light and dark theme, with Veto's own colours or your wallpaper colours
 
-OPEN SOURCE
-The full source code is available, so anyone can inspect, build, and contribute.
+PRIVATE BY DESIGN
+No ads, no tracking and no Veto account. The app talks directly to VirusTotal and to no other server. Your API key is encrypted on your device and left out of backups.
 
-Veto is not affiliated with or endorsed by VirusTotal.
+WHAT YOU NEED
+A free VirusTotal account and its API key. Veto shows you where to find it. The free key allows 4 requests per minute and 500 per day, for personal use.
+
+GOOD TO KNOW
+Veto checks when you ask. It does not watch your phone in the background and does not replace an antivirus app. No vetoes is a good sign, but never a guarantee. Files you upload are shared with VirusTotal and its partners, so do not upload anything private.
+
+Veto is free software under the GPL-3.0. Source code and guide:
+https://github.com/ProfessorQuantumUniverse/Veto
+https://professorquantumuniverse.github.io/Veto/
+
+Veto is an independent project. It is not affiliated with or endorsed by VirusTotal.

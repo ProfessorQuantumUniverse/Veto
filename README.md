@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/store/svg/feature-graphic.svg" width="100%" alt="Veto, the open source VirusTotal client"/>
+<img src="fastlane/metadata/android/en-US/images/featureGraphic.png" width="100%" alt="Veto, the open source VirusTotal client"/>
 
 # Veto
 
@@ -41,15 +41,16 @@ The project is free and open source, containing no user accounts, tracking syste
 <div align="center">
 <table>
   <tr>
-    <td><img src="docs/store/screenshots/dashboard.jpg" width="200" alt="Dashboard Screen"/></td>
-    <td><img src="docs/store/screenshots/results-clean.jpg" width="200" alt="Clean Results Screen"/></td>
-    <td><img src="docs/store/screenshots/detailed.jpg" width="200" alt="Detailed Report Screen"/></td>
+    <td><img src="docs/store/screenshots/home.png" width="200" alt="Home screen with the ring of installed apps"/></td>
+    <td><img src="docs/store/screenshots/three-vetoes.png" width="200" alt="Example report with three vetoes"/></td>
+    <td><img src="docs/store/screenshots/engine.png" width="200" alt="One engine and its result in the ring"/></td>
   </tr>
 </table>
 <table>
   <tr>
-    <td><img src="docs/store/screenshots/settings.jpg" width="200" alt="Settings Screen"/></td>
-    <td><img src="docs/store/screenshots/saved.jpg" width="200" alt="Saved Scans Screen"/></td>
+    <td><img src="docs/store/screenshots/apps.png" width="200" alt="List of installed apps with their results"/></td>
+    <td><img src="docs/store/screenshots/upload-question.png" width="200" alt="Question before a file is uploaded"/></td>
+    <td><img src="docs/store/screenshots/settings.png" width="200" alt="Settings with the choice of wording"/></td>
   </tr>
 </table>
 </div>
@@ -113,8 +114,9 @@ The project is free and open source, containing no user accounts, tracking syste
 ```
 
 * Store listing assets and text resources are available in `fastlane/metadata/android/en-US/`.
-* Editable mockup SVGs are located in `docs/store/svg/`.
-* Mockups can be exported to PNG format using `docs/store/export.html`.
+* The store pictures are rendered from `docs/store/screenshots/` with `node website/store/render.mjs`.
+* The website lives in `docs/`. Edit the pages in `website/pages/` and run `python website/build.py`.
+* The launch film is rendered from code with `node website/film/render.mjs`.
 
 ---
 

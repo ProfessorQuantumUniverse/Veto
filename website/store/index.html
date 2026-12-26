@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Veto store pictures</title>
+<style>
+@font-face{font-family:"Work Sans";src:url(../../docs/assets/work-sans.woff2) format("woff2");font-weight:100 900}
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:2160px;overflow:hidden;position:relative;background:#171A45;color:#fff;font:420 46px/1.25 "Work Sans";letter-spacing:-.02em}
+#ring{position:absolute;inset:0;width:100%;height:100%}
+[data-scene]{position:absolute}[data-stage]{position:absolute;inset:0}
+h1{position:absolute;left:0;right:0;top:78px;text-align:center;font-size:118px;font-weight:640;letter-spacing:-.05em;line-height:1;white-space:pre-line}
+p{position:absolute;left:0;right:0;top:336px;text-align:center;color:#D5D5F2}
+.phone{position:absolute;left:153px;top:436px;width:774px;border-radius:72px;padding:12px;background:#2A2C44;box-shadow:0 0 0 2px #5a5d85,0 50px 90px -20px #05061acc}
+.phone img{display:block;width:750px;height:1667px;border-radius:60px}
+.widget{position:absolute;left:180px;top:770px;width:720px;border-radius:101px;box-shadow:0 50px 90px -20px #05061acc}
+.feature{width:1024px;height:500px}
+.feature h1{left:52px;top:116px;text-align:left;font-size:132px}.feature p{left:52px;top:264px;width:430px;text-align:left;font-size:34px;line-height:1.45;letter-spacing:0}
+</style>
+<body><canvas id="ring"></canvas>
+<script type="module">
+import { createRing } from '../../docs/assets/ring.js';
+// Example data only: apps, files and verdicts in the screenshots are made up.
+// Never promise more than the app does: no "safe", "clean" or "100%".
+const SHOTS = [
+  ['three-vetoes', 'VirusTotal client\nfor Android.', 'Every engine votes. You see the result.'],
+  ['engine', 'Meet every\nengine.', 'Slide along the ring. Example data shown.'],
+  ['apps', 'Check your\ninstalled apps.', 'Up to 100 in one run.'],
+  ['upload-question', 'Asks before\nit uploads.', 'You decide what gets shared.'],
+  ['home', 'All your apps\nin one ring.', 'One segment for each app.'],
+  ['one-veto', 'One veto can be\na false alarm.', 'Veto says so, plainly.'],
+  ['widget', 'On your\nhome screen.', 'The widget shows your last check.'],
+  ['settings', 'Vetoes or\ndetections?', 'Your words, the same numbers.'],
+];
+window.COUNT = SHOTS.length;
+const name = location.hash.slice(1), n = +name - 1, add = html => document.body.insertAdjacentHTML('beforeend', html);
+// Two neighbouring pictures share one ring, so it continues when you swipe.
+const stage = name === 'feature' ? [586, 4, 480, 480] : [n % 2 ? -860 : 220, 420, 1720, 1720], scene = name === 'feature' ? 'hero' : 'close';
+add(`<div data-scene="${scene}" style="left:${stage[0]}px;top:${stage[1]}px;width:${stage[2]}px;height:${stage[3]}px"><div data-stage></div></div>`);
+if (name === 'feature') { document.body.className = 'feature'; add('<h1>Veto</h1><p>Open source VirusTotal client for Android</p>'); }
+else {
+  const [shot, title, text] = SHOTS[n], img = `<img src="../../docs/store/screenshots/${shot}.png"`;
+  add(`<h1>${title}</h1><p>${text}</p>` + (shot === 'widget' ? `${img} class="widget">` : `<div class="phone">${img}></div>`));
+}
+const ring = createRing(document.getElementById('ring'), { manual: true, ratio: 2 });
+await Promise.all([document.fonts.load('640 100px "Work Sans"'), document.fonts.load('420 46px "Work Sans"'), ...[...document.images].map(i => i.decode())]);
+window.draw = () => ring.frame({ from: scene, progress: { [scene]: scene === 'hero' ? 0 : 1 } });
+window.ready = true;
+</script>
+</body></html>

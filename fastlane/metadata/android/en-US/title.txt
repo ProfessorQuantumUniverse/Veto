@@ -1,1 +1,1 @@
-Veto
+Veto: client for VirusTotal
