@@ -71,6 +71,25 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            // Screenshots liegen in app/src/test/screenshots:
+            //   ./gradlew testDebugUnitTest -Pscreenshots=record   neu aufnehmen
+            //   ./gradlew testDebugUnitTest -Pscreenshots=verify   mit den Aufnahmen vergleichen
+            // Ohne Angabe wird nur geprüft, dass alles rendert: Schriftglättung unterscheidet
+            // sich je nach Betriebssystem, ein Vergleich in der CI wäre deshalb unzuverlässig.
+            val mode = providers.gradleProperty("screenshots").orNull
+            test.inputs.property("screenshots", mode ?: "off")
+            if (mode != null) {
+                test.systemProperty("roborazzi.test.$mode", "true")
+                test.outputs.upToDateWhen { false }
+            }
+            test.maxHeapSize = "1536m"
+            test.maxParallelForks = 2
+        }
+    }
+
     lint {
         // Existing lint findings are recorded in the baseline so CI only fails on new issues.
         baseline = file("lint-baseline.xml")
@@ -98,6 +117,12 @@ dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
     testImplementation(libs.junit)
+    // Screenshot-Tests: laufen auf der JVM und landen nie in der App.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.androidx.junit)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     implementation(libs.retrofit)
@@ -110,6 +135,7 @@ dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2025.09.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)
+    testImplementation(composeBom)
 
     // Core Compose libraries
     implementation("androidx.compose.ui:ui")
