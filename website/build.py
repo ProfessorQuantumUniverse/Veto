@@ -9,7 +9,6 @@ lives here, so it only has to be changed once. Needs nothing but Python.
 import html
 import json
 import re
-import subprocess
 from datetime import date
 from pathlib import Path
 
@@ -30,12 +29,6 @@ LOGO = ('<svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48
 def version():
     text = (ROOT / "app" / "build.gradle.kts").read_text(encoding="utf-8")
     return re.search(r'versionName = "([^"]+)"', text).group(1)
-
-
-def released():
-    """The version people can install today. The working copy may already be ahead of it."""
-    tags = subprocess.run(["git", "tag", "--sort=-creatordate"], cwd=ROOT, capture_output=True, text=True).stdout.split()
-    return tags[0] if tags else version()
 
 
 def load(path):
@@ -121,7 +114,7 @@ def write(path, text):
 
 def main():
     metas = [(s, load(PAGES / f"{s}.html")[0]) for s in GUIDE]
-    values = {"FDROID": FDROID, "PLAY": PLAY, "REPO": REPO, "VERSION": released()}
+    values = {"FDROID": FDROID, "PLAY": PLAY, "REPO": REPO, "VERSION": version()}
 
     def fill(text):
         for k, v in values.items():
@@ -138,7 +131,7 @@ def main():
         "alternateName": "Veto, VirusTotal client for Android", "description": meta["description"], "url": BASE,
         "image": BASE + "assets/share.png", "screenshot": [BASE + f"assets/screens/{n}.webp" for n in ("home", "report", "settings")],
         "applicationCategory": "SecurityApplication", "operatingSystem": "Android 11 or newer",
-        "softwareVersion": released(), "isAccessibleForFree": True, "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "softwareVersion": version(), "isAccessibleForFree": True, "license": "https://www.gnu.org/licenses/gpl-3.0.html",
         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"},
         "downloadUrl": FDROID, "installUrl": PLAY, "sameAs": [REPO, FDROID, PLAY],
         "author": {"@type": "Person", "name": "ProfessorQuantumUniverse", "url": "https://github.com/ProfessorQuantumUniverse"},
