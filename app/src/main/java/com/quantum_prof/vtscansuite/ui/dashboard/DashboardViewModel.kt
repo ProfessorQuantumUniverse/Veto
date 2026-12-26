@@ -265,6 +265,23 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) { prefsRepository.setShowCommunity(enabled) }
     }
 
+    // ---- Farben ----
+
+    /** Null, bis die Einstellung gelesen ist: So blitzt beim Start nie die falsche Palette auf. */
+    val wallpaperColors: StateFlow<Boolean?> = prefsRepository.wallpaperColorsFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val showColorNotice: StateFlow<Boolean> = prefsRepository.colorNoticePendingFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun setWallpaperColors(enabled: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) { prefsRepository.setWallpaperColors(enabled) }
+    }
+
+    fun dismissColorNotice() {
+        viewModelScope.launch(Dispatchers.IO) { prefsRepository.dismissColorNotice() }
+    }
+
     /** Kommentare je Bericht-ID, für die laufende Sitzung. */
     private val _comments = MutableStateFlow<Map<String, CommentsInfo>>(emptyMap())
     val comments: StateFlow<Map<String, CommentsInfo>> = _comments.asStateFlow()

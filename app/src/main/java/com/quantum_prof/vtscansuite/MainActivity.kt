@@ -57,7 +57,8 @@ class MainActivity : ComponentActivity() {
         requestNotificationPermissionIfNeeded()
 
         setContent {
-            VTExpressTheme {
+            val wallpaperColors = viewModel.wallpaperColors.collectAsState().value ?: return@setContent
+            VTExpressTheme(dynamicColor = wallpaperColors) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -80,6 +81,7 @@ class MainActivity : ComponentActivity() {
                     val domainInfo by viewModel.domainInfo.collectAsState()
                     val showCommunity by viewModel.showCommunity.collectAsState()
                     val comments by viewModel.comments.collectAsState()
+                    val showColorNotice by viewModel.showColorNotice.collectAsState()
                     val context = LocalContext.current
 
                     // Deutliches Abschluss-Feedback, sobald ein Scan fertig ist (einmalig pro Wechsel)
@@ -169,6 +171,10 @@ class MainActivity : ComponentActivity() {
                                 onSetAskBeforeUpload = { viewModel.setAskBeforeUpload(it) },
                                 showCommunity = showCommunity,
                                 onSetShowCommunity = { viewModel.setShowCommunity(it) },
+                                wallpaperColors = wallpaperColors,
+                                onSetWallpaperColors = { viewModel.setWallpaperColors(it) },
+                                showColorNotice = showColorNotice,
+                                onDismissColorNotice = { viewModel.dismissColorNotice() },
                                 appRecords = appRecords,
                                 bulkCheck = bulkCheck,
                                 requestsUsedToday = requestsUsedToday,

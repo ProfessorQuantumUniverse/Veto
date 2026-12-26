@@ -3,6 +3,7 @@ package com.quantum_prof.vtscansuite.ui.dashboard
 
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -61,6 +62,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -131,6 +133,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -147,7 +151,9 @@ import com.quantum_prof.vtscansuite.ui.components.ExpressiveProgressBar
 import com.quantum_prof.vtscansuite.ui.components.GradientButton
 import com.quantum_prof.vtscansuite.ui.components.StaggeredReveal
 import com.quantum_prof.vtscansuite.ui.components.SupportSection
+import com.quantum_prof.vtscansuite.R
 import com.quantum_prof.vtscansuite.ui.dashboard.components.ClipboardBanner
+import com.quantum_prof.vtscansuite.ui.dashboard.components.ColorNoticeBanner
 import com.quantum_prof.vtscansuite.ui.dashboard.components.UnofficialBuildBanner
 import com.quantum_prof.vtscansuite.security.BuildIntegrity
 import com.quantum_prof.vtscansuite.ui.theme.CookieShape
@@ -201,6 +207,8 @@ fun DashboardScreen(
     onSetAskBeforeUpload: (Boolean) -> Unit = {},
     showCommunity: Boolean = true,
     onSetShowCommunity: (Boolean) -> Unit = {},
+    wallpaperColors: Boolean = false,
+    onSetWallpaperColors: (Boolean) -> Unit = {},
     hideWebApks: Boolean = true,
     onSetHideWebApks: (Boolean) -> Unit = {},
     webApkCount: Int = 0,
@@ -219,7 +227,10 @@ fun DashboardScreen(
     dailyLimit: Int = ApiBudgetRepository.DAILY_LIMIT,
     /** Nicht null, wenn diese Installation nicht vom Entwickler signiert ist. */
     unofficialBuild: BuildIntegrity.Result? = null,
-    onDismissUnofficialBuild: () -> Unit = {}
+    onDismissUnofficialBuild: () -> Unit = {},
+    /** Einmaliger Hinweis nach dem Update: Indigo statt Hintergrundbild-Farben. */
+    showColorNotice: Boolean = false,
+    onDismissColorNotice: () -> Unit = {}
 ) {
     val view = LocalView.current
     // rememberSaveable: Zusammen mit dem SaveableStateHolder in MainActivity bleibt die
@@ -357,6 +368,9 @@ fun DashboardScreen(
                         apiKeySaved = apiKeySaved,
                         unofficialBuild = unofficialBuild,
                         onDismissUnofficialBuild = onDismissUnofficialBuild,
+                        showColorNotice = showColorNotice,
+                        onUseWallpaperColors = { onSetWallpaperColors(true) },
+                        onDismissColorNotice = onDismissColorNotice,
                         clipboardUrl = clipboardUrl,
                         savedCount = savedScans.size,
                         requestsUsedToday = requestsUsedToday,
@@ -409,6 +423,8 @@ fun DashboardScreen(
                         onSetAskBeforeUpload = onSetAskBeforeUpload,
                         showCommunity = showCommunity,
                         onSetShowCommunity = onSetShowCommunity,
+                        wallpaperColors = wallpaperColors,
+                        onSetWallpaperColors = onSetWallpaperColors,
                         hideWebApks = hideWebApks,
                         onSetHideWebApks = onSetHideWebApks,
                         webApkCount = webApkCount
@@ -582,6 +598,9 @@ fun DashboardScreen(
     }
 }
 
+/** Farben aus dem Hintergrundbild gibt es erst ab Android 12. */
+private val supportsWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
 /** Tageslimit des API-Schlüssels; Vorgabe ist das des kostenlosen Schlüssels. */
 private val LocalDailyLimit = staticCompositionLocalOf { ApiBudgetRepository.DAILY_LIMIT }
 
@@ -711,7 +730,10 @@ fun HomeScreen(
     onScanClipboard: (String) -> Unit,
     onNavigateTo: (DashboardSubScreen) -> Unit,
     unofficialBuild: BuildIntegrity.Result? = null,
-    onDismissUnofficialBuild: () -> Unit = {}
+    onDismissUnofficialBuild: () -> Unit = {},
+    showColorNotice: Boolean = false,
+    onUseWallpaperColors: () -> Unit = {},
+    onDismissColorNotice: () -> Unit = {}
 ) {
     val view = LocalView.current
     val scrollState = rememberScrollState()
@@ -725,6 +747,11 @@ fun HomeScreen(
     ) {
         unofficialBuild?.let {
             UnofficialBuildBanner(result = it, onDismiss = onDismissUnofficialBuild)
+        }
+
+        // Vor Android 12 gibt es keine Hintergrundbild-Farben, dort hat sich nichts geändert.
+        if (showColorNotice && supportsWallpaperColors) {
+            ColorNoticeBanner(onUseWallpaperColors = onUseWallpaperColors, onKeep = onDismissColorNotice)
         }
 
         // Status Card mit lebendigem "Aurora"-Verlauf
@@ -2335,6 +2362,8 @@ fun SettingsScreen(
     onSetAskBeforeUpload: (Boolean) -> Unit = {},
     showCommunity: Boolean = true,
     onSetShowCommunity: (Boolean) -> Unit = {},
+    wallpaperColors: Boolean = false,
+    onSetWallpaperColors: (Boolean) -> Unit = {},
     hideWebApks: Boolean = true,
     onSetHideWebApks: (Boolean) -> Unit = {},
     webApkCount: Int = 0
@@ -2433,6 +2462,47 @@ fun SettingsScreen(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
+
+        if (supportsWallpaperColors) {
+            Text(
+                stringResource(R.string.settings_appearance),
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(value = wallpaperColors, role = Role.Switch) {
+                            triggerHaptic(view, HapticType.CLICK)
+                            onSetWallpaperColors(it)
+                        }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.settings_wallpaper_colors),
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            stringResource(R.string.settings_wallpaper_colors_summary),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(checked = wallpaperColors, onCheckedChange = null)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+        }
 
         // Report display preferences
         Text(

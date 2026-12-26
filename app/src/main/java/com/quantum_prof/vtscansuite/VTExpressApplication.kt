@@ -21,6 +21,8 @@ class VTExpressApplication : Application() {
         // Einmalige Migration: ein noch im Klartext abgelegter API-Key (Versionen <= 2.2)
         // wird in die Keystore-verschlüsselte Form überführt und im Klartext gelöscht.
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            // Zuerst: Der Hinweis richtet sich danach, was eine ältere Version hinterlassen hat.
+            runCatching { prefsRepository.prepareColorNotice() }
             runCatching { prefsRepository.migrateLegacyKey() }
         }
     }

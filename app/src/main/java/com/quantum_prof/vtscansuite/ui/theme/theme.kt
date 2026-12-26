@@ -184,7 +184,7 @@ private val LightColorScheme = lightColorScheme(
 @Composable
 fun VTExpressTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true, // Material You
+    dynamicColor: Boolean = false, // Material You, per Einstellung „Use wallpaper colors“
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {

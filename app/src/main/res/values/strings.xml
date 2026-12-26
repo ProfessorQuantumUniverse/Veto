@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">Veto</string>
+
+    <!-- Colors -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_wallpaper_colors">Use wallpaper colors</string>
+    <string name="settings_wallpaper_colors_summary">Match your phone\u2019s Material You palette instead of Veto\u2019s indigo. Verdict colors stay the same.</string>
+    <string name="color_notice_title">Veto has its own colors now</string>
+    <string name="color_notice_text">Indigo is the new default. You can switch back to your wallpaper colors here or in Settings.</string>
+    <string name="color_notice_keep">Keep indigo</string>
 </resources>

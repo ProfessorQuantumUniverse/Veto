@@ -4,8 +4,8 @@ package com.quantum_prof.vtscansuite.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // ============================================================================
-//  EXPRESSIVE FALLBACK PALETTE.
-//  Wird verwendet, wenn Material You (Dynamic Color) nicht verfügbar ist.
+//  DIE PALETTE VON VETO.
+//  Standard auf allen Geräten; Material You nur, wenn der Nutzer es einschaltet.
 //  Lebendiges Indigo · Cyan · Magenta – kräftig und "expressive".
 // ============================================================================
 

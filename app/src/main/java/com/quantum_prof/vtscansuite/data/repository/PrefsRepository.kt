@@ -2,6 +2,7 @@
 package com.quantum_prof.vtscansuite.data.repository
 
 import android.content.Context
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -15,6 +16,14 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
+
+internal val colorNoticePending = booleanPreferencesKey("color_notice_pending")
+
+internal fun decideColorNotice(preferences: MutablePreferences) {
+    if (preferences[colorNoticePending] == null) {
+        preferences[colorNoticePending] = preferences.asMap().isNotEmpty()
+    }
+}
 
 @Singleton
 class PrefsRepository @Inject constructor(
@@ -36,6 +45,9 @@ class PrefsRepository @Inject constructor(
     private val hideWebApks = booleanPreferencesKey("hide_web_apks")
 
     private val showCommunity = booleanPreferencesKey("show_community")
+
+    private val wallpaperColors = booleanPreferencesKey("use_wallpaper_colors")
+
 
     /**
      * Liefert den API-Key im Klartext (nur im Speicher). Solange [migrateLegacyKey] noch
@@ -102,6 +114,38 @@ class PrefsRepository @Inject constructor(
         context.dataStore.edit { preferences ->
             preferences[showCommunity] = enabled
         }
+    }
+
+    /** Material You statt der eigenen Indigo-Palette (Default: aus, wirkt ab Android 12). */
+    val wallpaperColorsFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[wallpaperColors] ?: false
+    }
+
+    /** Ob der einmalige Hinweis auf die neuen Farben noch aussteht. */
+    val colorNoticePendingFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[colorNoticePending] ?: false
+    }
+
+    /** Wer die Farben selbst wählt, kennt den Schalter: Der Hinweis ist damit erledigt. */
+    suspend fun setWallpaperColors(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[wallpaperColors] = enabled
+            preferences[colorNoticePending] = false
+        }
+    }
+
+    suspend fun dismissColorNotice() {
+        context.dataStore.edit { preferences ->
+            preferences[colorNoticePending] = false
+        }
+    }
+
+    /**
+     * Entscheidet beim ersten Start ab 4.0, ob der Farbhinweis nötig ist: nur, wenn aus einer
+     * älteren Version schon Einstellungen da sind. Neue Nutzer kennen es nicht anders.
+     */
+    suspend fun prepareColorNotice() {
+        context.dataStore.edit { preferences -> decideColorNotice(preferences) }
     }
 
     suspend fun setAskBeforeUpload(enabled: Boolean) {
