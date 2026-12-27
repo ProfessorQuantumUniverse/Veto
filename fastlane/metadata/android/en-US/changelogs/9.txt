@@ -1,11 +1,9 @@
-A new design around one ring: one segment per engine, and any one can veto.
+A new design around one ring: every engine has a segment, and any one can veto.
 
-Share a file to Veto to check it. It always asks before uploading.
+Reports now start with who objected and explain the rest in plain words. Links show where they lead and which brand they may imitate.
 
-New: a widget, results as a picture, and a choice between "vetoes" and "detections".
+New: share files to Veto, a widget, results as a picture, and a choice between "vetoes" and "detections".
 
-You can uninstall flagged apps from Veto. The new permission only opens Android's dialog, and you confirm there.
-
-Indigo is the new default. Wallpaper colors are in Settings.
+You can uninstall flagged apps from Veto. The new permission only opens Android's dialog.
 
 Fixed: double scans and unreadable saved lists.

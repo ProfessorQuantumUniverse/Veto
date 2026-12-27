@@ -12,14 +12,14 @@ Veto first looks up the fingerprint (SHA-256) of a file. If VirusTotal already k
 
 THE FULL REPORT, IN PLAIN WORDS
 • Slide along the ring to see what each engine said
-• Quick view: the verdict, the votes and the key details
+• Quick view: the verdict, who objected and how everyone voted
 • Detailed view: hashes, history, signatures, sandbox behaviour, YARA matches and Android permissions
-• Links: how the domain is rated, how old it is and how popular
+• Links: where they lead, which brand they may imitate, and how old and well known the website is
 • Comments from VirusTotal users, loaded when you ask
 • Short explanations for each section, which you can turn off
 
 MADE FOR YOUR PHONE
-• The home screen shows your apps as a ring, one segment per app
+• The home screen shows your apps as a ring that fills up as you check them
 • A widget with the results of your last checks. It never sends requests on its own
 • Share a result as a picture. File name and link stay out unless you add them
 • Uninstall an app that engines object to. Android asks you to confirm
