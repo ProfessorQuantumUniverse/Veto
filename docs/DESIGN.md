@@ -37,11 +37,14 @@ Ein Segment pro Engine, überall dasselbe Bauteil.
 
 | Stimme | Daten | Aussehen |
 |---|---|---|
-| Kein Einwand | `harmless`, `undetected` | gefüllt, liegt im Ring |
-| Verdacht | `suspicious` | Warnfarbe, 4 dp nach außen |
-| Veto | `malicious` | Gefahrenfarbe, 8 dp nach außen |
+| Kein Einwand, ausdrücklich | `harmless` | kräftig grün, liegt im Ring |
+| Kein Einwand, nichts gefunden | `undetected` | gedämpftes Grün, liegt im Ring |
+| Verdacht | `suspicious` | bernsteinfarben, 4 dp nach außen |
+| Veto | `malicious` | rot, 8 dp nach außen |
 | Enthaltung | `type-unsupported`, `timeout`, `confirmed-timeout`, `failure` | nur Kontur |
 | Noch offen | noch kein Ergebnis | blasser Punkt |
+
+Ring, Balken, Engine-Liste und Abtasten nehmen dieselben Farben aus `VoteRingDefaults.engines()`. Bei Dateien sagen die meisten Engines nur `undetected`, deshalb ist auch das gedämpfte Grün klar ein Grün. Der App-Ring, das Widget und das Teilen-Bild bleiben indigo: Dort zählt ein Segment eine App, oder das Bild soll als Veto erkennbar sein.
 
 ### Maße (Startwerte, am Gerät nachschärfen)
 
@@ -53,7 +56,7 @@ Ein Segment pro Engine, überall dasselbe Bauteil.
 | Ecken | 1,5 dp | 0 |
 
 - **Reihenfolge:** alphabetisch nach Engine, Start oben. So bleibt der Platz einer Engine möglichst gleich.
-- **Mini-Ring:** 70 Segmente wären auf 46 dp nur Matsch. Er zeigt deshalb einen durchgehenden Bogen, aus dem nur Vetos und Verdachtsfälle herausstehen, jeweils mindestens 3 dp breit. Liegen mehrere nebeneinander, verschmelzen sie. Bei sehr vielen Vetos fasst er zusammen, bleibt dabei aber beim echten Anteil: Vierzig von zweiundsiebzig ergeben einzelne Bögen mit sichtbaren Lücken, keinen vollen Ring.
+- **Mini-Ring:** 70 Segmente wären auf 46 dp nur Matsch. Er zeigt deshalb einen durchgehenden Bogen in dem Grün, das überwiegt, aus dem nur Vetos und Verdachtsfälle herausstehen, jeweils mindestens 3 dp breit. Liegen mehrere nebeneinander, verschmelzen sie. Bei sehr vielen Vetos fasst er zusammen, bleibt dabei aber beim echten Anteil: Vierzig von zweiundsiebzig ergeben einzelne Bögen mit sichtbaren Lücken, keinen vollen Ring.
 - **Farbenblind lesbar:** Ein Veto erkennt man auch an der Position.
 - **Gesamtzahl:** ohne Enthaltungen, wie heute in `AnalysisStats.total`.
 - **TalkBack:** ein Satz: „67 engines, 3 vetoes, 5 abstained.“
@@ -100,6 +103,37 @@ Beim Öffnen gespeicherter Scans lädt `openSaved` den Bericht neu und überschr
 
 ## Die feinen Details
 
+### Reihenfolge im Bericht
+
+Der Bericht beantwortet Fragen in der Reihenfolge, in der man sie stellt. `reportRows` legt sie fest.
+
+1. **Was ist das Ergebnis, und was soll ich tun?** Ring, Urteil, ein Satz Rat.
+2. **Wer hat Einwände?** Die Engines mit Veto, dann mit Verdacht, direkt unter dem Urteil. Mehr als fünf stehen hinter „Show all“.
+3. **Wie haben alle abgestimmt?** Ein geteilter Balken mit Legende, wie ein aufgerollter Ring: Vetos stehen heraus, auch eine einzelne Stimme bleibt sichtbar. Alle übrigen Engines darunter, zugeklappt.
+4. **Was wurde geprüft?** Name, Art und Größe, oder Adresse, Website und ihr Alter.
+5. **Verlauf und Kommentare.**
+
+„Detailed“ ergänzt die Bedrohungsnamen und am Ende die Technik in wenigen zugeklappten Gruppen. Nichts fehlt, auch unbekannte Felder nicht. Fachbegriffe wie „Magic“ und „TrID“ stehen dort in Klammern hinter dem Klartext.
+
+Bunt sind im Bericht nur die Stimmen. Alle Karten tragen dasselbe Indigo.
+
+### Daten als Bild
+
+Nur in „Detailed“, aus denselben kantigen Segmenten wie der Ring. Jeder Wert steht zusätzlich als Text da.
+
+| Daten | Darstellung |
+|---|---|
+| Verlauf | Strecke mit Halten, dazwischen die vergangene Zeit |
+| Einreichungen, Punktzahl, Bestandteile einer App | Zahlenkacheln |
+| Community-Stimmen | Waage aus der Mitte heraus |
+| Bedrohungsnamen, wahrscheinliche Dateitypen | Balken, das Häufigste zuerst |
+| Android-Versionen | ein Segment pro Version, die Zielversion steht heraus |
+| Weiterleitungen | Strecke von der Adresse bis zur letzten Seite |
+| Beliebtheit einer Website | Punkt auf einer Skala, jeder Strich ist das Zehnfache |
+| SHA-256 | Muster aus 32 Segmenten, zum Wiedererkennen, nicht zum Prüfen |
+
+Mengen haben nur eine Farbe. Rot und Grün gibt es außer bei den Engines nur auf der Waage, denn auch das sind Stimmen.
+
 ### Ring abtasten
 
 - Finger auf den Ring legen und entlangfahren. Beginnt die Berührung auf dem Ringband, gehört sie sofort und bis zum Loslassen dem Ring, auch außerhalb des Bandes. In der Mitte und außen scrollt die Seite. Das Halten (200 ms) ist verworfen: Am Gerät gewann oft die Seite.
@@ -107,7 +141,7 @@ Beim Öffnen gespeicherter Scans lädt `openSaved` den Bericht neu und überschr
 - In der Mitte steht statt des Urteils der Engine-Name und ihr Ergebnis, zum Beispiel „Kaspersky“ und „Trojan.Generic“.
 - Pro Segment ein sehr leichter Tick, bei einem Veto ein deutlicher.
 - Loslassen: Nach 1 s kommt das Urteil zurück.
-- Tippen auf ein Veto scrollt zur passenden Zeile, die kurz aufleuchtet.
+- Tippen auf ein Veto oder einen Verdacht scrollt zur passenden Zeile, die kurz aufleuchtet. Liegt sie hinter „Show all“, klappt die Liste dafür auf.
 - Alle Informationen stehen weiterhin in der Liste. Der Ring ist nie der einzige Weg.
 - Beim ersten Ergebnis erscheint einmal „Slide along the ring to meet the engines“.
 - **TalkBack:** Der Ring ist ein Regler. Lauter und leiser gehen von Engine zu Engine, Doppeltippen springt zur Zeile.
@@ -144,7 +178,7 @@ Beim Öffnen gespeicherter Scans lädt `openSaved` den Bericht neu und überschr
 | Leere Liste | Ein leerer Ring aus Konturen |
 | Speichern | Ein Segment springt kurz hoch |
 | Löschen | Der Mini-Ring öffnet sich und verblasst. „Undo“ bringt den ganzen Bericht an seinen alten Platz zurück |
-| App-Prüfung | Fortschritt als Ring, ein Segment pro App, ab 36 Apps zusammengefasst. Das steht dabei. Die Farbe ist neutral: Er zählt, er urteilt nicht |
+| App-Prüfung | Fortschritt an der Stelle des Knopfs „Check 100 apps“: kleiner Ring, „Checking 13 of 100“ und „Stop“. Die Farbe ist neutral: Er zählt, er urteilt nicht |
 | App-Start | Der Ring schließt sich einmal um das Schild, ohne den Start zu verzögern: ab Android 12 im Startbild des Systems, das nur steht, solange Veto seine Einstellungen liest. Beim ersten Start auch über dem Schlüsselfeld |
 
 ### Texte
@@ -160,11 +194,15 @@ Es gibt zwei Wortwahlen, umschaltbar unter „Wording“: **Veto** (Standard) un
 | Mehrere | **3 vetoes.** Best not to open this. 63 of 67 engines had no objection. | **3 detections.** 3 of 67 engines flagged this as malicious. |
 | Verdacht | **Some doubts.** 2 engines found something suspicious. | **2 suspicious.** 2 of 67 engines flagged this as suspicious. |
 | Keine Stimmen | **No votes yet.** VirusTotal has no results for this. | **No results.** VirusTotal has no engine results for this. |
-| Eine Engine | No objection · Has doubts · Veto, no reason given | Harmless oder Undetected · Suspicious · Malicious |
+| Eine Engine | Rated harmless oder Found nothing · Has doubts · Veto, no reason given | Harmless oder Undetected · Suspicious · Malicious |
 | Listen | 3 vetoes · 2 doubts · No vetoes | 3 detections · 2 suspicious · No detections |
 | App-Filter | Vetoes · No vetoes · Doubts | Detections · No detections · Suspicious |
 | App-Ring | 1 with doubts · 2 with vetoes | 1 suspicious · 2 with detections |
 | Übersicht im Bericht | How they voted | Detection overview |
+| Legende | vetoes · doubts · rated harmless · found nothing · no answer | malicious · suspicious · harmless · undetected · no result |
+| Einwände im Bericht | Who objected | Who flagged it |
+| Bedrohungsnamen | What the engines call it | Threat classification |
+| Enthaltungen | Can’t check this kind · Took too long · Something went wrong | Type unsupported · Timeout · Failure |
 | Nachschlagen | Has anyone seen this before? | Checking the VirusTotal database… |
 | Upload-Frage | Nobody knows this file yet. | This file is unknown to VirusTotal. |
 | Analyse | The engines are deliberating. No votes are in yet. | The engines are analyzing. No results yet. |
@@ -196,7 +234,8 @@ Ersetzt die Aurora-Karte „Ready to scan“. Hier ist **jedes Segment eine App*
 
 - **In der Mitte:** die Zahl geprüfter Apps. Darunter „3 unknown · 1 with vetoes“.
 - **Aussehen:** geprüft gefüllt, Veto nach außen, unbekannt als Kontur, ungeprüft als blasser Punkt.
-- **Viele Apps:** höchstens 72 Blöcke, darüber anteilig zusammengefasst. Gibt es Vetos, bleibt mindestens eins sichtbar.
+- **Viele Apps:** höchstens 72 Blöcke. Darüber füllt sich der Ring von oben im Uhrzeigersinn, so weit, wie Apps geprüft sind, und ist erst voll, wenn alle geprüft sind. Darunter steht „The ring fills up as your 399 apps are checked.“ Vetos und Verdachtsfälle bleiben immer sichtbar.
+- **„Check 100 apps“** steht unter dem Ring, solange Apps ungeprüft sind, mit der echten Zahl. Der Dialog davor bleibt.
 - **Tippen** öffnet die App-Liste, bei Vetos oder Verdacht gleich gefiltert.
 - **Noch nichts geprüft:** leerer Ring, „Your apps haven't been checked yet.“
 - **Kein API-Schlüssel:** offener Ring mit Hinweis, wie bisher.
@@ -205,6 +244,10 @@ Ersetzt die Aurora-Karte „Ready to scan“. Hier ist **jedes Segment eine App*
 - System-Apps zählen nicht mit, weil sie nie Teil der Sammelprüfung sind.
 
 Der Ring setzt sich beim ersten Anzeigen einmal zusammen, nicht bei jedem Zurück. Er wandert in die App-Liste mit, wird dort zum kleinen Ring in der Kopfzeile und kehrt beim Zurückgehen an seinen Platz zurück. Erst dann erscheint die Zahl in der Mitte.
+
+#### App-Liste
+
+Der Knopf „Check 100 apps“ steht oben beim Ring. Während der Prüfung zeigt dieselbe Stelle Fortschritt und „Stop“. Nach etwas Scrollen erscheint unten rechts ein kleiner Knopf „Back to top“. Er verdeckt weder die letzte Zeile noch die Navigationsleiste.
 
 #### Filter in der App-Liste
 
@@ -273,11 +316,12 @@ Die eigene Palette gibt es schon: `PrimaryLight` `#4D54D8` und `PrimaryDark` `#C
 - **Standard:** eigene Palette.
 - **Einstellung:** „Use wallpaper colors“. Bestehende Nutzer bekommen einmalig einen Hinweis darauf.
 - **Pink und Cyan** aus der jetzigen Palette nur sparsam verwenden. Indigo soll führen.
-- **Dunkles Design:** Die Urteilskarte ist nur leicht getönt, damit die Vetos leuchten und nicht die Fläche. Rosa auf sattem Weinrot war zu schwach.
+- **Urteilskarte:** hell und dunkel nur ein Hauch der Urteilsfarbe. Die Zahl im Ring trägt sie kräftig. Verworfen: satte Flächen, weil Grün auf Rosa und Weinrot unruhig war, und eine neutrale Karte, weil drei Vetos dann aussahen wie eins.
 - **Rot, Orange, Grün** nur für Urteile, nie als Deko. Sie bleiben vom Hintergrundbild unabhängig, wie bisher.
 
 ## Form und Bewegung
 
+- Die Kopfleiste hat nie eine eigene Fläche. Inhalt blendet beim Scrollen unter ihr weich aus.
 - Klare, leicht kantige Formen am Ring, passend zum Schild im Logo. Karten bleiben M3.
 - **Nicht mehr dabei:** Wellenform, Farbverläufe und dauerhaft pulsierender Glow. Der wichtigste Knopf ist ein gefüllter M3-Button.
 - Nichts bewegt sich endlos, außer es wird wirklich gewartet.
@@ -285,7 +329,7 @@ Die eigene Palette gibt es schon: `PrimaryLight` `#4D54D8` und `PrimaryDark` `#C
 
 ## Wo Ruhe bleibt
 
-Einstellungen, URL-Eingabe, Dateiauswahl, Suche und Detailkarten bleiben Material 3 ohne Extras.
+Einstellungen, URL-Eingabe, Dateiauswahl und Suche bleiben Material 3 ohne Extras.
 
 **Test für jedes neue Detail:**
 
