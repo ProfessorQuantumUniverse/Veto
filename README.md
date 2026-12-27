@@ -6,7 +6,7 @@
 
 ### An open source VirusTotal client for Android
 
-Free and open source. Bring your own VirusTotal API key to scan files, links, and installed applications against over 70 engines, and see the result as a ring with one segment per engine. No accounts, no tracking, no ads.
+Free and open source. Bring your _own_ VirusTotal API key to scan files, links, and installed applications against over 70 engines, and see the result as a ring with one segment per engine. No accounts, no tracking, no ads.
 
 [![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-100%25-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org)
