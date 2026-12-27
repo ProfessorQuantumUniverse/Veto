@@ -24,12 +24,12 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -74,14 +74,24 @@ data class VoteRingDimens(
 @Immutable
 data class VoteRingColors(
     val clear: Color,
+    val undetected: Color,
     val doubt: Color,
     val veto: Color,
     val abstained: Color,
     val open: Color
-)
+) {
+    fun of(vote: Vote): Color = when (vote) {
+        Vote.VETO -> veto
+        Vote.DOUBT -> doubt
+        Vote.CLEAR -> clear
+        Vote.UNDETECTED -> undetected
+        Vote.ABSTAINED -> abstained
+        Vote.OPEN -> open
+    }
+}
 
 object VoteRingDefaults {
-    /** Für neutrale Flächen. Rot und Orange kommen nur von echten Stimmen. */
+    /** Wo ein Segment keine Engine ist, sondern etwa eine App. Rot und Orange kommen nur von echten Stimmen. */
     @Composable
     fun colors(
         clear: Color = MaterialTheme.colorScheme.primary,
@@ -89,7 +99,14 @@ object VoteRingDefaults {
         veto: Color = MaterialTheme.expressive.danger,
         abstained: Color = MaterialTheme.colorScheme.outline,
         open: Color = MaterialTheme.colorScheme.outline
-    ) = VoteRingColors(clear, doubt, veto, abstained, open)
+    ) = VoteRingColors(clear, clear, doubt, veto, abstained, open)
+
+    /** Die Stimmen der Engines. Überall dieselben Farben: Ring, Balken, Liste und Abtasten. */
+    @Composable
+    fun engines(
+        abstained: Color = MaterialTheme.colorScheme.outline,
+        open: Color = MaterialTheme.colorScheme.outline
+    ) = MaterialTheme.expressive.let { VoteRingColors(it.safe, it.undetected, it.warning, it.danger, abstained, open) }
 }
 
 /** Zeitpunkt, zu dem der Ring fertig ist: ohne Animation steht er sofort. */
@@ -177,11 +194,6 @@ fun VoteRing(
                     Vote.DOUBT -> dimens.doubtOffset.value * unit
                     else -> 0f
                 }
-                fun colorOf(vote: Vote) = when (vote) {
-                    Vote.VETO -> colors.veto
-                    Vote.DOUBT -> colors.doubt
-                    else -> colors.clear
-                }
                 fun DrawScope.dot(index: Int, alpha: Float = 1f) = drawCircle(
                     colors.open, 1.5f * unit, alpha = alpha,
                     center = size.center() + polar(outer - length / 2, first + (index + 0.5f) * pitch)
@@ -196,7 +208,7 @@ fun VoteRing(
                     )
                 }
                 // Der ruhende Ring: je Stimme ein Pfad, einmal berechnet.
-                val resting = listOf(Vote.ABSTAINED, Vote.CLEAR, Vote.DOUBT, Vote.VETO).associateWith { vote ->
+                val resting = listOf(Vote.ABSTAINED, Vote.UNDETECTED, Vote.CLEAR, Vote.DOUBT, Vote.VETO).associateWith { vote ->
                     Path().apply { seats.forEachIndexed { i, seat -> if (ballots[i].vote == vote) addPath(seat) } }
                 }
 
@@ -217,7 +229,7 @@ fun VoteRing(
                             val shape = if (lift > 0f || up != 0f) path(i, offsetOf(vote) + up, line, grow = lift) else seats[i]
                             if (vote == Vote.ABSTAINED) drawPath(shape, colors.abstained, style = Stroke(hairline))
                             else {
-                                val color = colorOf(vote)
+                                val color = colors.of(vote)
                                 drawPath(shape, color.copy(alpha = color.alpha + (1f - color.alpha) * 0.7f * touch))
                             }
                         }
@@ -226,7 +238,7 @@ fun VoteRing(
                     if (now >= RingTimeline.END) {
                         resting.forEach { (vote, path) ->
                             if (vote == Vote.ABSTAINED) drawPath(path, colors.abstained, style = Stroke(hairline))
-                            else drawPath(path, colorOf(vote))
+                            else drawPath(path, colors.of(vote))
                         }
                         ballots.forEachIndexed { i, ballot -> if (ballot.vote == Vote.OPEN) dot(i) }
                         return@onDrawBehind
@@ -251,7 +263,7 @@ fun VoteRing(
                             val raise = ranks[i]?.let { RingTimeline.raised(it, raisedVotes.size, now) } ?: verdict
                             drawPath(
                                 path(i, slide + offsetOf(vote) * raise, size = grown, gap = 1f - closing),
-                                lerp(castColor, colorOf(vote), raise.coerceIn(0f, 1f)),
+                                lerp(castColor, colors.of(vote), raise.coerceIn(0f, 1f)),
                                 alpha = seated
                             )
                         }
@@ -320,7 +332,7 @@ internal const val MINI_FADED = 0.45f
 fun MiniVoteRing(
     ballots: List<Ballot>,
     modifier: Modifier = Modifier,
-    colors: VoteRingColors = VoteRingDefaults.colors(),
+    colors: VoteRingColors = VoteRingDefaults.engines(),
     description: String = voteRingDescription(ballots),
     /** Beim Löschen: Der Ring geht unten auf und verblasst. 1 = weg. */
     opening: () -> Float = { 0f }
@@ -344,9 +356,10 @@ fun MiniVoteRing(
                     )
                 }
                 val hairline = 1.dp.toPx()
-                // Steht etwas heraus, tritt der Bogen zurück: Im Dunkeln sind Rot und Indigo
-                // fast gleich hell und wären sonst kaum zu trennen.
-                val base = if (arcs.isEmpty()) colors.clear else colors.clear.copy(alpha = colors.clear.alpha * MINI_FADED)
+                // Der Bogen steht für alle zusammen: Er hat die Farbe der meisten Stimmen ohne Einwand.
+                val clear = if (votes.count { it == Vote.CLEAR } * 2 >= tally.clear) colors.clear else colors.undetected
+                // Steht etwas heraus, tritt er zurück, damit es sofort auffällt.
+                val base = if (arcs.isEmpty()) clear else clear.copy(alpha = clear.alpha * MINI_FADED)
                 onDrawBehind {
                     val open = opening()
                     // Ohne Stimmen gibt es keinen Bogen, der sich öffnen könnte; er verblasst nur.
@@ -411,12 +424,8 @@ internal fun DrawScope.drawVotes(ballots: List<Ballot>, colors: VoteRingColors) 
             size.center(), outer - length + offset + inset, outer + offset - inset, i * pitch, pitch,
             gap = dimens.gap.value * unit + 2 * inset, corner = dimens.corner.value * unit
         )
-        when (vote) {
-            Vote.ABSTAINED -> drawPath(path, colors.abstained, style = Stroke(hairline))
-            Vote.VETO -> drawPath(path, colors.veto)
-            Vote.DOUBT -> drawPath(path, colors.doubt)
-            else -> drawPath(path, colors.clear)
-        }
+        if (vote == Vote.ABSTAINED) drawPath(path, colors.abstained, style = Stroke(hairline))
+        else drawPath(path, colors.of(vote))
     }
 }
 

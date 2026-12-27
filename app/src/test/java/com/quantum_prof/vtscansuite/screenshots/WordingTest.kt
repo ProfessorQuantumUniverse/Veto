@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import com.quantum_prof.vtscansuite.data.model.FileReportResponse
 import com.quantum_prof.vtscansuite.DemoApps
 import com.quantum_prof.vtscansuite.DemoReports
 import com.quantum_prof.vtscansuite.R
@@ -113,7 +114,7 @@ class WordingTest : ScreenshotTest() {
     private fun report(key: String) {
         plain { ResultsScreen(DemoReports.all.getValue(key), isSaved = false, onToggleSave = {}, onBackClick = {}) }
         capture("result-$key-detection")
-        assertListIsPlain(key, items = 7)
+        assertListIsPlain(key, items = 5)
     }
 
     @Test fun report_0() = report("0-vetoes")
@@ -122,6 +123,18 @@ class WordingTest : ScreenshotTest() {
     @Test fun report_40() = report("40-vetoes")
     @Test fun report_doubts() = report("only-doubts")
     @Test fun report_unknown() = report("unknown")
+
+    @Test
+    fun report_detailed_app() = detailed(DemoReports.fullApp)
+
+    @Test
+    fun report_detailed_link() = detailed(DemoReports.link)
+
+    private fun detailed(report: FileReportResponse) {
+        plain { ResultsScreen(report, isSaved = false, onToggleSave = {}, onBackClick = {}) }
+        compose.onNodeWithText("Detailed").performClick()
+        assertListIsPlain("detailed", items = 12)
+    }
 
     @Test
     fun home() {

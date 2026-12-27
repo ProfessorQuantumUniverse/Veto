@@ -1,6 +1,8 @@
 package com.quantum_prof.vtscansuite.screenshots
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import com.quantum_prof.vtscansuite.DemoReports
@@ -63,8 +65,8 @@ class ResultScreenshotTest : ScreenshotTest() {
     fun ring_isReadAsOneSentence() {
         showReport(DemoReports.report(vetoes = 3, abstained = 5))
         compose.onNodeWithContentDescription("67 engines, 3 vetoes, 5 abstained.").assertExists()
-        // Die Antwort in der Mitte wird nicht zusätzlich vorgelesen.
-        compose.onNodeWithText("vetoes").assertDoesNotExist()
+        // Die Antwort in der Mitte wird nicht zusätzlich vorgelesen, nur die Legende.
+        compose.onAllNodesWithText("vetoes").assertCountEquals(1)
     }
 
     @Test

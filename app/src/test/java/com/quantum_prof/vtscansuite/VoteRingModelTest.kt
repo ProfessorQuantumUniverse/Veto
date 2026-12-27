@@ -8,8 +8,10 @@ import com.quantum_prof.vtscansuite.ui.components.votering.Vote
 import com.quantum_prof.vtscansuite.ui.components.votering.Vote.ABSTAINED
 import com.quantum_prof.vtscansuite.ui.components.votering.Vote.CLEAR
 import com.quantum_prof.vtscansuite.ui.components.votering.Vote.DOUBT
+import com.quantum_prof.vtscansuite.ui.components.votering.Vote.UNDETECTED
 import com.quantum_prof.vtscansuite.ui.components.votering.Vote.VETO
 import com.quantum_prof.vtscansuite.ui.components.votering.ballotsOf
+import com.quantum_prof.vtscansuite.ui.components.votering.barWidths
 import com.quantum_prof.vtscansuite.ui.components.votering.condense
 import com.quantum_prof.vtscansuite.ui.components.votering.miniArcs
 import com.quantum_prof.vtscansuite.ui.components.votering.tallyOf
@@ -27,7 +29,7 @@ class VoteRingModelTest {
         assertEquals(VETO, Vote.of("malicious"))
         assertEquals(DOUBT, Vote.of("suspicious"))
         assertEquals(CLEAR, Vote.of("harmless"))
-        assertEquals(CLEAR, Vote.of("undetected"))
+        assertEquals(UNDETECTED, Vote.of("undetected"))
         listOf("type-unsupported", "timeout", "confirmed-timeout", "failure", "something-new").forEach {
             assertEquals(it, ABSTAINED, Vote.of(it))
         }
@@ -41,7 +43,7 @@ class VoteRingModelTest {
         )
         val ballots = ballotsOf(results, AnalysisStats(harmless = 1, malicious = 1, suspicious = 1, undetected = 1))
         assertEquals(listOf("Avast", "eScan", "ESET-NOD32", "Zillya"), ballots.map { it.engine })
-        assertEquals(listOf(DOUBT, CLEAR, CLEAR, VETO), ballots.map { it.vote })
+        assertEquals(listOf(DOUBT, UNDETECTED, CLEAR, VETO), ballots.map { it.vote })
     }
 
     @Test
@@ -73,6 +75,35 @@ class VoteRingModelTest {
         val ballots = ballotsOf(emptyList(), AnalysisStats())
         assertEquals(OPEN_SEATS, ballots.size)
         assertTrue(ballots.all { it.vote == Vote.OPEN })
+    }
+
+    @Test
+    fun `harmless and undetected look different but count the same`() {
+        val stats = AnalysisStats(harmless = 58, malicious = 1, undetected = 34)
+        val votes = ballotsOf(emptyList(), stats).map { it.vote }
+        assertEquals(58, votes.count { it == CLEAR })
+        assertEquals(34, votes.count { it == UNDETECTED })
+        assertEquals(92, tallyOf(votes).clear)
+    }
+
+    @Test
+    fun `saved rings can be read back, also those from before undetected had a letter`() {
+        val votes = Vote.entries.toList()
+        assertEquals(votes, Vote.from(Vote.lettersOf(votes)))
+        assertEquals(listOf(CLEAR, VETO, DOUBT, ABSTAINED, Vote.OPEN), Vote.from("CVDAO"))
+        assertEquals(null, Vote.from("CX"))
+    }
+
+    // ---- Balken ----
+
+    @Test
+    fun `the bar shows shares but never hides a single vote`() {
+        val widths = barWidths(listOf(1, 58, 34, 2), 300f, 5f)
+        assertEquals(300f, widths.sum(), 0.01f)
+        assertEquals(5f, widths[0], 0.01f)
+        assertEquals(58 / 34f, widths[1] / widths[2], 0.05f)
+        assertEquals(listOf(100f), barWidths(listOf(3), 100f, 5f))
+        assertEquals(listOf(5f, 5f), barWidths(listOf(1, 1), 10f, 5f))
     }
 
     // ---- Mini-Ring ----

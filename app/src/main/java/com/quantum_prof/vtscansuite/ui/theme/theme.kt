@@ -59,6 +59,8 @@ private val ExpressiveTypography = baseTypography.copy(
 @Immutable
 data class ExpressiveColors(
     val safe: Color,
+    /** Engines, die nur nichts gefunden haben: dasselbe Grün, gedämpft. */
+    val undetected: Color,
     val safeContainer: Color,
     val onSafeContainer: Color,
     val danger: Color,
@@ -71,6 +73,7 @@ data class ExpressiveColors(
 
 private val LightExpressiveColors = ExpressiveColors(
     safe = SafeLight,
+    undetected = UndetectedLight,
     safeContainer = SafeContainerLight,
     onSafeContainer = OnSafeContainerLight,
     danger = DangerLight,
@@ -83,6 +86,7 @@ private val LightExpressiveColors = ExpressiveColors(
 
 private val DarkExpressiveColors = ExpressiveColors(
     safe = SafeDark,
+    undetected = UndetectedDark,
     safeContainer = SafeContainerDark,
     onSafeContainer = OnSafeContainerDark,
     danger = DangerDark,

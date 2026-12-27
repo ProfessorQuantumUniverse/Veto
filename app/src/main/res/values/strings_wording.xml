@@ -82,14 +82,56 @@
     <string name="detection_engine_flagged">Malicious</string>
     <string name="veto_engine_suspicious">Has doubts</string>
     <string name="detection_engine_suspicious">Suspicious</string>
-    <string name="veto_engine_harmless">No objection</string>
+    <string name="veto_engine_harmless">Rated harmless</string>
     <string name="detection_engine_harmless">Harmless</string>
-    <string name="veto_engine_undetected">No objection</string>
+    <string name="veto_engine_undetected">Found nothing</string>
     <string name="detection_engine_undetected">Undetected</string>
     <string name="veto_ring_hint">Slide along the ring to meet the engines</string>
     <string name="detection_ring_hint">Slide along the ring to see each engine</string>
 
     <!-- Report -->
+    <string name="veto_objections_title">Who objected</string>
+    <string name="detection_objections_title">Who flagged it</string>
+    <plurals name="veto_legend_flagged">
+        <item quantity="one">veto</item>
+        <item quantity="other">vetoes</item>
+    </plurals>
+    <plurals name="detection_legend_flagged">
+        <item quantity="one">malicious</item>
+        <item quantity="other">malicious</item>
+    </plurals>
+    <plurals name="veto_legend_suspicious">
+        <item quantity="one">doubt</item>
+        <item quantity="other">doubts</item>
+    </plurals>
+    <plurals name="detection_legend_suspicious">
+        <item quantity="one">suspicious</item>
+        <item quantity="other">suspicious</item>
+    </plurals>
+    <string name="veto_legend_harmless">rated harmless</string>
+    <string name="detection_legend_harmless">harmless</string>
+    <string name="veto_legend_undetected">found nothing</string>
+    <string name="detection_legend_undetected">undetected</string>
+    <string name="veto_legend_abstained">no answer</string>
+    <string name="detection_legend_abstained">no result</string>
+    <string name="veto_abstained_type">Can\u2019t check this kind</string>
+    <string name="detection_abstained_type">Type unsupported</string>
+    <string name="veto_abstained_timeout">Took too long</string>
+    <string name="detection_abstained_timeout">Timeout</string>
+    <string name="veto_abstained_failure">Something went wrong</string>
+    <string name="detection_abstained_failure">Failure</string>
+    <string name="veto_known_as">Known as %s</string>
+    <string name="detection_known_as">%s</string>
+    <string name="veto_threat_title">What the engines call it</string>
+    <string name="detection_threat_title">Threat classification</string>
+    <string name="veto_threat_label">Most common name</string>
+    <string name="detection_threat_label">Suggested label</string>
+    <string name="veto_threat_kinds">Kinds of threat</string>
+    <string name="detection_threat_kinds">Categories</string>
+    <string name="veto_threat_names">Names</string>
+    <string name="detection_threat_names">Family names</string>
+    <string name="veto_votes_help">VirusTotal asks many security engines for their opinion. Each one has one vote.\n\u2022 Veto: the engine believes this is harmful.\n\u2022 Doubt: it sees warning signs but isn\u2019t sure.\n\u2022 Rated harmless: it knows this and has no objection.\n\u2022 Found nothing: it looked and saw no problem. For files, that is the usual answer.\n\u2022 No answer: it couldn\u2019t check this. That says nothing either way.</string>
+    <string name="detection_votes_help">How VirusTotal\u2019s security engines judged this item.\n\u2022 Malicious: the engine believes it is harmful.\n\u2022 Suspicious: it sees warning signs but isn\u2019t sure.\n\u2022 Harmless: it explicitly rates this as harmless.\n\u2022 Undetected: it scanned this and found nothing. For files, that is the usual result.\n\u2022 No result: unsupported type, timeout or failure. That says nothing either way.</string>
     <string name="veto_overview_title">How they voted</string>
     <string name="detection_overview_title">Detection overview</string>
     <plurals name="veto_overview_text">

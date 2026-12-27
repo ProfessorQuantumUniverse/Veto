@@ -15,13 +15,96 @@
     <string name="engine_timeout">Timed out</string>
     <string name="engine_failure">Analysis failed</string>
     <string name="engine_no_result">No result</string>
-    <string name="engines_flagged">Flagged (%d)</string>
-    <string name="engines_all">All (%d)</string>
-    <plurals name="engines_vendors">
-        <item quantity="one">%d security vendor</item>
-        <item quantity="other">%d security vendors</item>
+    <string name="engines_all">All %d engines</string>
+    <plurals name="engines_others">
+        <item quantity="one">The other engine</item>
+        <item quantity="other">The other %d engines</item>
     </plurals>
     <string name="refresh_failed">Saved result. VirusTotal couldn\u2019t be asked for an update.</string>
+
+    <!-- Report. What names a verdict is in strings_wording.xml. -->
+    <string name="report_advice_clear">That\u2019s a good sign, but not a guarantee.</string>
+    <string name="report_advice_unsure">If you don\u2019t trust the source, leave it alone.</string>
+    <string name="report_advice_flagged">Don\u2019t open it unless you know why it was flagged.</string>
+    <string name="report_advice_unknown">That says nothing about whether it\u2019s harmful.</string>
+    <string name="report_objections_help">The security engines that see a problem. The line below each name is what that engine calls it. Every vendor invents its own names, so they rarely match.</string>
+    <string name="report_show_all">Show all %d</string>
+    <string name="report_subject">What was checked</string>
+    <string name="report_name">Name</string>
+    <string name="report_version">Version</string>
+    <string name="report_kind">Kind</string>
+    <string name="report_size">Size</string>
+    <string name="report_address">Address</string>
+    <string name="report_leads_to">Leads to</string>
+    <string name="report_page_title">Page title</string>
+    <string name="report_website">Website</string>
+    <string name="report_website_votes">Votes on the website</string>
+    <plurals name="report_votes_of">
+        <item quantity="one">%1$s (%2$d engine)</item>
+        <item quantity="other">%1$s (%2$d engines)</item>
+    </plurals>
+    <string name="report_website_loading">Checking the website\u2026</string>
+    <string name="report_website_unknown">VirusTotal has no record of this website yet.</string>
+    <string name="report_website_failed">What VirusTotal knows about the website couldn\u2019t be loaded. It is tried again the next time you open this report.</string>
+    <string name="report_registered">Registered</string>
+    <plurals name="report_span_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="report_span_months">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <plurals name="report_span_years">
+        <item quantity="one">%d year</item>
+        <item quantity="other">%d years</item>
+    </plurals>
+    <string name="report_ago">%s ago</string>
+    <string name="report_later">%s later</string>
+    <plurals name="report_engines">
+        <item quantity="one">%d engine</item>
+        <item quantity="other">%d engines</item>
+    </plurals>
+    <string name="report_votes_harmless">%d harmless</string>
+    <string name="report_votes_malicious">%d malicious</string>
+    <string name="report_min_sdk">Runs on (min SDK)</string>
+    <string name="report_target_sdk">Built for (target SDK)</string>
+    <string name="report_permissions">Permissions</string>
+    <string name="report_permissions_sensitive">Of them sensitive</string>
+    <string name="report_pattern">Drawn from the SHA-256: the same file always has the same pattern. To compare for certain, use the text below.</string>
+    <string name="report_history">History</string>
+    <string name="report_first_seen">First seen</string>
+    <string name="report_last_checked">Last checked</string>
+    <string name="report_last_submitted">Last submitted</string>
+    <string name="report_created">Created</string>
+    <string name="report_times_submitted">Submissions</string>
+    <string name="report_sources">Submitters</string>
+    <string name="report_reputation">Community score</string>
+    <string name="report_community_votes">Community votes</string>
+    <string name="report_community_votes_value">%1$d harmless \u00b7 %2$d malicious</string>
+    <string name="report_group_file">More about the file</string>
+    <string name="report_vt_name">Name on VirusTotal</string>
+    <string name="report_magic">Format by its first bytes (Magic)</string>
+    <string name="report_trid">Likely file types (TrID)</string>
+    <string name="report_other_names">Other names</string>
+    <string name="report_exif">Embedded information (ExifTool)</string>
+    <string name="report_pe">Windows program structure (PE)</string>
+    <string name="report_group_link">More about the link</string>
+    <string name="report_http_status">Server answer (HTTP status)</string>
+    <string name="report_page_size">Page size</string>
+    <string name="report_topics">Topics</string>
+    <string name="report_redirects">The way to the page (redirects)</string>
+    <string name="report_outgoing">Outgoing links</string>
+    <string name="report_group_website">More about the website</string>
+    <string name="report_popularity">Popularity</string>
+    <string name="report_unpopular">Not in any top-site list</string>
+    <string name="report_group_android">Inside the app</string>
+    <string name="report_group_behavior">Behavior and known patterns</string>
+    <string name="report_sandbox">Test runs in a sandbox</string>
+    <string name="report_yara">Matching patterns (YARA rules)</string>
+    <string name="report_group_fingerprints">Fingerprints and signature</string>
+    <string name="report_signature">Digital signature</string>
+    <string name="report_group_extra">Everything else</string>
 
     <!-- App ring on the home screen: one segment is one app, not one engine. -->
     <string name="app_ring_checked">%d\nchecked</string>

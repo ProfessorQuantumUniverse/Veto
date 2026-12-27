@@ -26,7 +26,7 @@ class RingScrubTest : ScreenshotTest() {
     private val report = DemoReports.threeVetoes
     private val ballots = report.data.attributes.let { ballotsOf(it.lastAnalysisResults.values, it.lastAnalysisStats) }
     private val veto = ballots.indexOfFirst { it.vote == Vote.VETO }
-    private val clear = ballots.indexOfFirst { it.vote == Vote.CLEAR }
+    private val clear = ballots.indexOfFirst { it.vote == Vote.UNDETECTED }
     private var hints = 0
 
     private fun open(wording: Wording = Wording.VETO, hint: Boolean = false, dark: Boolean = false) = show(dark, wording) {
@@ -52,7 +52,7 @@ class RingScrubTest : ScreenshotTest() {
         assertEquals("${ballots[veto].engine}: Android.Riskware.Demo", spoken())
         capture("scrub-veto")
         ring.performTouchInput { moveTo(seat(clear)) }
-        assertEquals("${ballots[clear].engine}: No objection", spoken())
+        assertEquals("${ballots[clear].engine}: Found nothing", spoken())
         ring.performTouchInput { up() }
         compose.mainClock.advanceTimeBy(1_500)
         assertEquals("3 vetoes", spoken())
@@ -127,10 +127,22 @@ class RingScrubTest : ScreenshotTest() {
     @Test
     fun tapOnAVeto_goesToItsRow() {
         open()
-        compose.onNodeWithText(ballots[veto].engine).assertDoesNotExist()
         ring.performTouchInput { down(seat(veto)); advanceEventTime(40); up() }
         compose.waitForIdle()
         compose.onNodeWithText(ballots[veto].engine).assertIsDisplayed()
+    }
+
+    @Test
+    fun tapOnAVeto_behindShowAll_goesToItsRow() {
+        val many = DemoReports.fortyVetoes.data.attributes
+        val seats = ballotsOf(many.lastAnalysisResults.values, many.lastAnalysisStats)
+        val last = seats.indexOfLast { it.vote == Vote.VETO }
+        show { ResultsScreen(DemoReports.fortyVetoes, isSaved = false, onToggleSave = {}, onBackClick = {}) }
+        compose.onNodeWithText(seats[last].engine).assertDoesNotExist()
+        ring.performSemanticsAction(SemanticsActions.SetProgress) { it(last + 1f) }
+        ring.performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithText(seats[last].engine).assertIsDisplayed()
     }
 
     @Test

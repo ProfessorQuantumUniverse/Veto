@@ -52,8 +52,8 @@ class WidgetView(private val context: Context, private val state: WidgetState) {
     private val ring = state.ring
     private val ballots =
         if (state.hasKey && ring.apps > 0) ring.ballots else List(OPEN_SEATS) { Ballot("", Vote.OPEN) }
-    private val light by lazy { draw(VoteRingColors(PrimaryLight, WarningLight, DangerLight, OutlineLight, OutlineLight)) }
-    private val dark by lazy { draw(VoteRingColors(PrimaryDark, WarningDark, DangerDark, OutlineDark, OutlineDark)) }
+    private val light by lazy { draw(VoteRingColors(PrimaryLight, PrimaryLight, WarningLight, DangerLight, OutlineLight, OutlineLight)) }
+    private val dark by lazy { draw(VoteRingColors(PrimaryDark, PrimaryDark, WarningDark, DangerDark, OutlineDark, OutlineDark)) }
 
     fun remoteViews(options: Bundle?): RemoteViews =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {

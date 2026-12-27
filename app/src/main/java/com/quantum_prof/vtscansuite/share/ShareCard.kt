@@ -149,6 +149,7 @@ private fun DrawScope.drawShareCard(card: ShareCard, measurer: TextMeasurer) {
             card.ballots,
             VoteRingColors(
                 clear = if (hasRaised) PrimaryDark.copy(alpha = 0.4f) else PrimaryDark,
+                undetected = if (hasRaised) PrimaryDark.copy(alpha = 0.4f) else PrimaryDark,
                 doubt = WarningDark, veto = DangerDark, abstained = Quiet.copy(alpha = 0.7f), open = Quiet
             )
         )

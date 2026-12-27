@@ -73,16 +73,16 @@ fun ListRing(
         MiniVoteRing(ballots, modifier, description = "", opening = opening)
         return
     }
-    val clear = MaterialTheme.colorScheme.primary
+    val colors = VoteRingDefaults.engines()
     // In Ruhe sieht die Zeile aus wie alle anderen.
     Box(modifier.then(travel.fromList(report)), propagateMinConstraints = true) {
         if (!travel.isUnderway) MiniVoteRing(ballots, description = "", opening = opening)
         else VoteRing(
             ballots = ballots,
             diameter = VoteRingDimens.Mini.diameter,
-            colors = VoteRingDefaults.colors(
-                clear = if (ballots.any { it.vote.isRaised }) clear.copy(alpha = MINI_FADED) else clear
-            ),
+            colors = if (ballots.any { it.vote.isRaised }) colors.copy(
+                clear = colors.clear.copy(alpha = MINI_FADED), undetected = colors.undetected.copy(alpha = MINI_FADED)
+            ) else colors,
             description = "",
             growsFromMini = true
         )

@@ -103,9 +103,12 @@ val ScrimDark = Color(0xFF000000)
 
 // SAFE (grün)
 val SafeLight = Color(0xFF1E7B43)
+// Dasselbe Grün, zurückgenommen: „undetected“
+val UndetectedLight = Color(0xFF4C9F70)
 val SafeContainerLight = Color(0xFFA6F4C0)
 val OnSafeContainerLight = Color(0xFF00210F)
 val SafeDark = Color(0xFF77DD9B)
+val UndetectedDark = Color(0xFF4B9168)
 val SafeContainerDark = Color(0xFF173F2A)
 val OnSafeContainerDark = Color(0xFF93F8B5)
 

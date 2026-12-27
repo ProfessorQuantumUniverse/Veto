@@ -9,33 +9,50 @@ import kotlin.math.roundToInt
  * Die Logik hinter dem Stimmenring, ohne Compose und Android: Welche Engine stimmt wie,
  * in welcher Reihenfolge, und was davon im Mini-Ring übrig bleibt.
  */
-enum class Vote {
+enum class Vote(private val letter: Char) {
     /** `malicious` */
-    VETO,
+    VETO('V'),
 
     /** `suspicious` */
-    DOUBT,
+    DOUBT('D'),
 
-    /** `harmless` oder `undetected`: kein Einwand, aber auch keine Garantie. */
-    CLEAR,
+    /** `harmless`: ausdrücklich für harmlos erklärt. Kein Einwand, aber auch keine Garantie. */
+    CLEAR('C'),
+
+    /** `undetected`: nachgesehen und nichts gefunden. Bei Dateien der Normalfall ohne Einwand. */
+    UNDETECTED('U'),
 
     /** Die Engine konnte nichts sagen: nicht unterstützt, Zeitüberschreitung, Fehler. */
-    ABSTAINED,
+    ABSTAINED('A'),
 
     /** Noch kein Ergebnis. */
-    OPEN;
+    OPEN('O');
 
     /** Einwände stehen nach außen. */
     val isRaised: Boolean get() = this == VETO || this == DOUBT
+
+    /** Kein Einwand, ob ausdrücklich oder weil nichts zu finden war. */
+    val isClear: Boolean get() = this == CLEAR || this == UNDETECTED
 
     companion object {
         /** Unbekannte Kategorien gelten als Enthaltung – nie als Freispruch. */
         fun of(category: String): Vote = when (category) {
             "malicious" -> VETO
             "suspicious" -> DOUBT
-            "harmless", "undetected" -> CLEAR
+            "harmless" -> CLEAR
+            "undetected" -> UNDETECTED
             else -> ABSTAINED
         }
+
+        /** Ein Ring in Kurzform, ein Buchstabe pro Platz: „UUVUA“. */
+        fun lettersOf(votes: List<Vote>): String = votes.joinToString("") { it.letter.toString() }
+
+        /**
+         * Gegenstück zu [lettersOf]; null, wenn etwas Unbekanntes darin steht. Vor 4.0 gab es nur
+         * „C“ für jede Stimme ohne Einwand.
+         */
+        fun from(letters: String): List<Vote>? =
+            letters.map { letter -> entries.find { it.letter == letter } ?: return null }
     }
 }
 
@@ -56,7 +73,7 @@ data class VoteTally(
 fun tallyOf(votes: List<Vote>) = VoteTally(
     vetoes = votes.count { it == Vote.VETO },
     doubts = votes.count { it == Vote.DOUBT },
-    clear = votes.count { it == Vote.CLEAR },
+    clear = votes.count { it.isClear },
     abstained = votes.count { it == Vote.ABSTAINED }
 )
 
@@ -67,15 +84,11 @@ fun AnalysisStats.toTally() = VoteTally(
     abstained = typeUnsupported + timeout + confirmedTimeout + failure
 )
 
-private const val VOTE_LETTERS = "VDCAO"
+/** Siehe [Vote.lettersOf]. */
+fun lettersOf(ballots: List<Ballot>): String = Vote.lettersOf(ballots.map { it.vote })
 
-/** Ein Ring in Kurzform, ein Buchstabe pro Platz: „CCVCA“. */
-fun lettersOf(ballots: List<Ballot>): String = ballots.joinToString("") { VOTE_LETTERS[it.vote.ordinal].toString() }
-
-/** Gegenstück zu [lettersOf]; null, wenn etwas Unbekanntes darin steht. */
-fun ballotsFrom(letters: String): List<Ballot>? = letters.map { letter ->
-    Ballot("", Vote.entries.getOrNull(VOTE_LETTERS.indexOf(letter)) ?: return null)
-}
+/** Siehe [Vote.from]. */
+fun ballotsFrom(letters: String): List<Ballot>? = Vote.from(letters)?.map { Ballot("", it) }
 
 /** So viele blasse Punkte zeigt der Ring, solange niemand abgestimmt hat. */
 const val OPEN_SEATS = 72
@@ -100,7 +113,8 @@ fun ballotsOf(results: Collection<EngineResult>, stats: AnalysisStats): List<Bal
     val anonymous = buildList {
         repeat(tally.vetoes) { add(Ballot("", Vote.VETO)) }
         repeat(tally.doubts) { add(Ballot("", Vote.DOUBT)) }
-        repeat(tally.clear) { add(Ballot("", Vote.CLEAR)) }
+        repeat(stats.harmless) { add(Ballot("", Vote.CLEAR)) }
+        repeat(stats.undetected) { add(Ballot("", Vote.UNDETECTED)) }
         repeat(tally.abstained) { add(Ballot("", Vote.ABSTAINED)) }
     }
     return anonymous.ifEmpty { List(OPEN_SEATS) { Ballot("", Vote.OPEN) } }

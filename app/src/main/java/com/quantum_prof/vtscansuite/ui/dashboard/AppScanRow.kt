@@ -63,7 +63,7 @@ internal fun rowColors(vote: Vote): RowColors {
     return when (vote) {
         Vote.VETO -> RowColors(e.dangerContainer, e.danger.copy(alpha = 0.55f), e.danger, e.onDangerContainer)
         Vote.DOUBT -> RowColors(e.warningContainer, e.warning.copy(alpha = 0.55f), e.warning, e.onWarningContainer)
-        Vote.CLEAR -> RowColors(
+        Vote.CLEAR, Vote.UNDETECTED -> RowColors(
             lerp(scheme.surfaceContainerHigh, e.safeContainer, 0.3f), e.safe.copy(alpha = 0.3f), e.safe, scheme.onSurface
         )
         Vote.ABSTAINED -> RowColors(

@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalResources
 import com.quantum_prof.vtscansuite.R
+import com.quantum_prof.vtscansuite.data.model.AnalysisStats
 import com.quantum_prof.vtscansuite.data.model.EngineResult
 import com.quantum_prof.vtscansuite.domain.repository.ScanPhase
 import com.quantum_prof.vtscansuite.ui.components.votering.Vote
@@ -132,6 +133,48 @@ class Words(private val res: Resources, private val wording: Wording) {
         else -> res.getString(R.string.engine_no_result)
     }
 
+    /** Was zu tun ist, wenn das Urteil es nicht schon selbst sagt. */
+    fun advice(tally: VoteTally): String? = when {
+        tally.total == 0 -> res.getString(R.string.report_advice_unknown)
+        tally.vetoes > 1 -> res.getString(R.string.report_advice_flagged).takeIf { wording == Wording.DETECTION }
+        tally.vetoes + tally.doubts > 0 -> res.getString(R.string.report_advice_unsure)
+        else -> res.getString(R.string.report_advice_clear)
+    }
+
+    /** Der Sammelname von VirusTotal, etwa „trojan.androidos/hiddad“. */
+    fun knownAs(label: String) = text(R.string.veto_known_as, R.string.detection_known_as, label)
+
+    val objectionsTitle get() = text(R.string.veto_objections_title, R.string.detection_objections_title)
+
+    /** „3 vetoes, 1 doubt“ */
+    fun objectionsText(tally: VoteTally): String = listOfNotNull(
+        short(tally.vetoes, 0, 1).takeIf { tally.vetoes > 0 },
+        short(0, tally.doubts, 1).takeIf { tally.doubts > 0 }
+    ).joinToString(", ")
+
+    val votesHelp get() = text(R.string.veto_votes_help, R.string.detection_votes_help)
+
+    /** Wie eine Stimme unter dem Balken heißt, ohne Zahl davor. */
+    fun legend(vote: Vote, n: Int): String = when (vote) {
+        Vote.VETO -> count(R.plurals.veto_legend_flagged, R.plurals.detection_legend_flagged, n)
+        Vote.DOUBT -> count(R.plurals.veto_legend_suspicious, R.plurals.detection_legend_suspicious, n)
+        Vote.CLEAR -> text(R.string.veto_legend_harmless, R.string.detection_legend_harmless)
+        Vote.UNDETECTED -> text(R.string.veto_legend_undetected, R.string.detection_legend_undetected)
+        Vote.ABSTAINED, Vote.OPEN -> text(R.string.veto_legend_abstained, R.string.detection_legend_abstained)
+    }
+
+    /** Warum Engines nichts gesagt haben: „Can’t check this kind of file: 3 · Took too long: 2“ */
+    fun abstentions(stats: AnalysisStats): String = listOf(
+        text(R.string.veto_abstained_type, R.string.detection_abstained_type) to stats.typeUnsupported,
+        text(R.string.veto_abstained_timeout, R.string.detection_abstained_timeout) to stats.timeout + stats.confirmedTimeout,
+        text(R.string.veto_abstained_failure, R.string.detection_abstained_failure) to stats.failure
+    ).filter { it.second > 0 }.joinToString(" \u00b7 ") { (why, n) -> "$why: $n" }
+
+    val threatTitle get() = text(R.string.veto_threat_title, R.string.detection_threat_title)
+    val threatLabel get() = text(R.string.veto_threat_label, R.string.detection_threat_label)
+    val threatKinds get() = text(R.string.veto_threat_kinds, R.string.detection_threat_kinds)
+    val threatNames get() = text(R.string.veto_threat_names, R.string.detection_threat_names)
+
     val ringHint get() = text(R.string.veto_ring_hint, R.string.detection_ring_hint)
     val overviewTitle get() = text(R.string.veto_overview_title, R.string.detection_overview_title)
     fun overviewText(total: Int) = count(R.plurals.veto_overview_text, R.plurals.detection_overview_text, total)
@@ -151,7 +194,7 @@ class Words(private val res: Resources, private val wording: Wording) {
         null -> res.getString(R.string.filter_all)
         Vote.VETO -> text(R.string.veto_filter_flagged, R.string.detection_filter_flagged)
         Vote.DOUBT -> text(R.string.veto_filter_suspicious, R.string.detection_filter_suspicious)
-        Vote.CLEAR -> text(R.string.veto_short_clear, R.string.detection_short_clear)
+        Vote.CLEAR, Vote.UNDETECTED -> text(R.string.veto_short_clear, R.string.detection_short_clear)
         Vote.ABSTAINED -> res.getString(R.string.filter_unknown)
         Vote.OPEN -> res.getString(R.string.filter_unchecked)
     }
@@ -160,7 +203,7 @@ class Words(private val res: Resources, private val wording: Wording) {
         null -> res.getString(R.string.apps_empty)
         Vote.VETO -> text(R.string.veto_empty_flagged, R.string.detection_empty_flagged)
         Vote.DOUBT -> text(R.string.veto_empty_suspicious, R.string.detection_empty_suspicious)
-        Vote.CLEAR -> text(R.string.veto_empty_clear, R.string.detection_empty_clear)
+        Vote.CLEAR, Vote.UNDETECTED -> text(R.string.veto_empty_clear, R.string.detection_empty_clear)
         Vote.ABSTAINED -> res.getString(R.string.apps_empty_unknown)
         Vote.OPEN -> res.getString(R.string.apps_empty_unchecked)
     }
