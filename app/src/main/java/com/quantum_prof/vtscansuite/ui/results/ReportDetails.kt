@@ -71,6 +71,7 @@ import com.quantum_prof.vtscansuite.ui.components.androidVersion
 import com.quantum_prof.vtscansuite.ui.theme.expressive
 import com.quantum_prof.vtscansuite.ui.util.HapticType
 import com.quantum_prof.vtscansuite.ui.util.asDisplayString
+import com.quantum_prof.vtscansuite.ui.util.formatDay
 import com.quantum_prof.vtscansuite.ui.util.formatFileSize
 import com.quantum_prof.vtscansuite.ui.util.triggerHaptic
 import kotlinx.coroutines.flow.first
@@ -95,9 +96,11 @@ internal object Help {
     const val LINK_DETAILS = "What the server answered when VirusTotal opened the link.\n" +
         "• HTTP status — 200 means the page was delivered, 404 that it doesn't exist.\n" +
         "• Topics — labels that vendors assign to the site.\n" +
-        "• Threat names — threats associated with the link, if any."
+        "• Threat names — threats associated with the link, if any.\n" +
+        "• Trackers — services that follow visitors, found on this page over time."
     const val DOMAIN = "What VirusTotal knows about the website the link belongs to, independent of this one page.\n" +
         "• Registered — very new domains are a common sign of phishing.\n" +
+        "• Certificate — proves that the connection is encrypted, not that the site is honest.\n" +
         "• Popularity — its rank in public top-site lists, if it is listed at all.\n" +
         "• Topics — labels that vendors assign to the site."
     const val COMMENTS = "Notes other VirusTotal users left about this item, newest first. They often explain what a file really does or warn about a scam.\n" +
@@ -145,9 +148,11 @@ internal val HANDLED_ATTR_KEYS = setOf(
     "popular_threat_classification",
     "sandbox_verdicts", "crowdsourced_yara_results",
     "androguard", "signature_info", "pe_info", "exiftool",
-    "url", "final_url", "title", "categories",
+    "url", "last_final_url", "title", "categories",
     "last_http_response_code", "last_http_response_content_length",
-    "redirection_chain", "outgoing_links", "threat_names"
+    "redirection_chain", "outgoing_links", "threat_names",
+    "has_content", "last_http_response_content_sha256", "targeted_brand", "trackers", "html_meta",
+    "last_http_response_headers", "last_http_response_cookies", "last_modification_date"
 )
 
 // Die Technik eines Berichts in wenigen Gruppen, alle zugeklappt. Hier behalten die Fachbegriffe
@@ -160,6 +165,7 @@ internal fun FileGroup(attr: ReportAttributes) = ExpandableCard(
 ) {
     attr.meaningfulName?.let { KeyValueRow(stringResource(R.string.report_vt_name), it) }
     attr.typeExtension?.let { KeyValueRow("Extension", ".$it") }
+    RecordUpdatedRow(attr)
     attr.magic?.let { KeyValueRow(stringResource(R.string.report_magic), it) }
     if (attr.trid.isNotEmpty()) {
         FieldLabel(stringResource(R.string.report_trid))
@@ -181,8 +187,14 @@ internal fun FileGroup(attr: ReportAttributes) = ExpandableCard(
 internal fun LinkGroup(attr: ReportAttributes) = ExpandableCard(
     title = stringResource(R.string.report_group_link), icon = Icons.Default.Link, help = Help.LINK_DETAILS
 ) {
+    descriptionOf(attr.htmlMeta)?.let {
+        FieldLabel(stringResource(R.string.report_page_description))
+        Text(it, style = MaterialTheme.typography.bodyMedium)
+    }
     attr.lastHttpResponseCode?.let { KeyValueRow(stringResource(R.string.report_http_status), "$it") }
     attr.lastHttpResponseContentLength?.let { KeyValueRow(stringResource(R.string.report_page_size), formatFileSize(it)) }
+    if (attr.hasContent == false) KeyValueRow(stringResource(R.string.report_page_content), stringResource(R.string.report_page_empty))
+    RecordUpdatedRow(attr)
     val categories = remember(attr.categories) { attr.categories.values.distinct() }
     if (categories.isNotEmpty()) {
         FieldLabel(stringResource(R.string.report_topics))
@@ -191,6 +203,10 @@ internal fun LinkGroup(attr: ReportAttributes) = ExpandableCard(
     if (attr.threatNames.isNotEmpty()) {
         FieldLabel("Threat names")
         TagFlow(attr.threatNames)
+    }
+    if (attr.tags.isNotEmpty()) {
+        FieldLabel("Tags")
+        TagFlow(attr.tags)
     }
     if (attr.redirectionChain.isNotEmpty()) {
         FieldLabel(stringResource(R.string.report_redirects))
@@ -201,6 +217,35 @@ internal fun LinkGroup(attr: ReportAttributes) = ExpandableCard(
         attr.outgoingLinks.take(40).forEach { BulletLine(it) }
         if (attr.outgoingLinks.size > 40) Quiet("+${attr.outgoingLinks.size - 40}")
     }
+    val trackers = remember(attr.trackers) { trackersOf(attr.trackers) }
+    if (trackers.isNotEmpty()) Fold(stringResource(R.string.report_trackers), trackers.size) {
+        trackers.forEach { TrackerItem(it) }
+    }
+    JsonFold(stringResource(R.string.report_html_meta), attr.htmlMeta)
+    JsonFold(stringResource(R.string.report_http_headers), attr.lastHttpResponseHeaders)
+    JsonFold(stringResource(R.string.report_http_cookies), attr.lastHttpResponseCookies)
+    attr.lastHttpResponseContentSha256?.let { CopyableField(stringResource(R.string.report_page_hash), it) }
+}
+
+@Composable
+private fun TrackerItem(tracker: Tracker) = Item {
+    Text(tracker.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+    if (tracker.ids.isNotEmpty()) Text(tracker.ids.joinToString(", "), style = MaterialTheme.typography.bodySmall)
+    formatDay(tracker.lastSeen)?.let { Quiet(stringResource(R.string.report_tracker_seen, it)) }
+    tracker.scripts.take(5).forEach { BulletLine(it) }
+    if (tracker.scripts.size > 5) Quiet("+${tracker.scripts.size - 5}")
+}
+
+@Composable
+private fun JsonFold(title: String, json: JsonElement?) {
+    val fields = json as? JsonObject ?: return
+    if (fields.isNotEmpty()) Fold(title, fields.size) { JsonDetailList(fields) }
+}
+
+/** Gilt dem Eintrag bei VirusTotal, nicht der Datei oder Seite, und steht deshalb nicht im Verlauf. */
+@Composable
+private fun RecordUpdatedRow(attr: ReportAttributes) {
+    formatDay(attr.lastModificationDate)?.let { KeyValueRow(stringResource(R.string.report_record_updated), it) }
 }
 
 @Composable
@@ -212,6 +257,13 @@ internal fun WebsiteGroup(info: DomainInfo.Ready) = ExpandableCard(
     WebsiteVotesRow(a)
     RegisteredRow(a)
     a.registrar?.let { KeyValueRow("Registrar", it) }
+    formatDay(a.firstSeenDate)?.let { KeyValueRow(stringResource(R.string.report_first_seen), it) }
+    remember(a.lastHttpsCertificate) { certificateOf(a.lastHttpsCertificate) }?.let { certificate ->
+        certificate.issuer?.let { KeyValueRow(stringResource(R.string.report_certificate_issuer), it) }
+        listOfNotNull(formatDay(certificate.from), formatDay(certificate.until)).takeIf { it.isNotEmpty() }?.let {
+            KeyValueRow(stringResource(R.string.report_certificate_valid), it.joinToString(" \u2013 "))
+        }
+    }
     a.reputation?.let { KeyValueRow(stringResource(R.string.report_reputation), "$it") }
     val best = remember(a.popularityRanks) {
         a.popularityRanks.mapNotNull { (list, r) -> r.rank?.let { list to it } }.minByOrNull { it.second }

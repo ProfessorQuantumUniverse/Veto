@@ -12,6 +12,7 @@ import com.quantum_prof.vtscansuite.data.model.ThreatCount
 import com.quantum_prof.vtscansuite.data.model.TridResult
 import com.quantum_prof.vtscansuite.data.model.Votes
 import com.quantum_prof.vtscansuite.data.model.YaraResult
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -82,6 +83,15 @@ object DemoReports {
                 finalUrl = "https://shop.example.com/login", title = "Example Shop",
                 lastHttpResponseCode = 200, lastHttpResponseContentLength = 48_213,
                 categories = mapOf("Demo" to "shopping"), redirectionChain = listOf("https://mail.example.org/out?id=4711"),
+                targetedBrand = buildJsonObject { put("Demo Engine 26", "Example Bank") },
+                trackers = Json.parseToJsonElement(
+                    """{"Demo Analytics": [{"id": "DA-4711", "timestamp": 1759900000, "url": "https://stats.example.net/a.js"}]}"""
+                ),
+                htmlMeta = Json.parseToJsonElement("""{"description": ["Summer deals, up to 70 % off."], "viewport": ["width=device-width"]}"""),
+                lastHttpResponseHeaders = buildJsonObject { put("Content-Type", "text/html"); put("Server", "demo") },
+                lastHttpResponseCookies = buildJsonObject { put("session", "demo") },
+                lastHttpResponseContentSha256 = "3fa94c07e1528bd60f7734c9a21e65b8d04b9a1376ec58f20d81c3496ab5e712",
+                lastModificationDate = CHECKED, tags = listOf("demo-tag"),
                 totalVotes = Votes(2, 0), firstSubmissionDate = CHECKED - 40 * DAY, lastAnalysisDate = CHECKED
             )
         )

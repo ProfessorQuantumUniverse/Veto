@@ -59,7 +59,7 @@ class ReportRowsTest {
             parts(DemoReports.fullApp, view)
         )
         assertEquals(
-            listOf(MODE, VERDICT, OBJECTIONS, VOTES, OTHERS, SUBJECT, HISTORY, COMMENTS, LINK, WEBSITE, EXTRA, BROWSER),
+            listOf(MODE, VERDICT, IMITATION, OBJECTIONS, VOTES, OTHERS, SUBJECT, HISTORY, COMMENTS, LINK, WEBSITE, EXTRA, BROWSER),
             parts(DemoReports.link, view)
         )
     }

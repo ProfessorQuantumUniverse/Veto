@@ -332,6 +332,7 @@ fun ResultsScreen(
                 Box(gap.appearsWith(reveal)) {
                     if (engine != null) EngineRow(engine, isLit = litEngine == engine.engineName, detailed) { litEngine = null }
                     else when (row.part) {
+                        ReportPart.IMITATION -> ImitationCard(imitationsOf(attr.targetedBrand))
                         ReportPart.INSTALLED -> installedApp?.let { InstalledAppCard(it, tally) }
                         ReportPart.OBJECTIONS -> ObjectionsHeader(tally)
                         ReportPart.SHOW_ALL -> ShowAllButton(tally.vetoes + tally.doubts) { allObjections = true }

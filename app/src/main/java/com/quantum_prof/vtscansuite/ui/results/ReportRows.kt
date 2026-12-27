@@ -10,7 +10,7 @@ enum class ReportPart {
     MODE,
 
     // Was ist das Ergebnis, und was soll ich tun?
-    VERDICT, INSTALLED,
+    VERDICT, IMITATION, INSTALLED,
 
     // Wer hat Einwände und welche?
     OBJECTIONS, SHOW_ALL,
@@ -67,6 +67,7 @@ fun reportRows(attr: ReportAttributes, view: ReportView): List<ReportRow> = buil
 
     add(ReportPart.MODE)
     add(ReportPart.VERDICT)
+    if (imitationsOf(attr.targetedBrand).isNotEmpty()) add(ReportPart.IMITATION)
     if (view.isInstalled && stats.malicious + stats.suspicious > 0) add(ReportPart.INSTALLED)
 
     if (objections.isNotEmpty()) {

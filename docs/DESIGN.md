@@ -107,13 +107,13 @@ Beim Öffnen gespeicherter Scans lädt `openSaved` den Bericht neu und überschr
 
 Der Bericht beantwortet Fragen in der Reihenfolge, in der man sie stellt. `reportRows` legt sie fest.
 
-1. **Was ist das Ergebnis, und was soll ich tun?** Ring, Urteil, ein Satz Rat.
+1. **Was ist das Ergebnis, und was soll ich tun?** Ring, Urteil, ein Satz Rat. Melden Engines, dass eine Seite eine Marke nachahmt, steht das direkt darunter: „Seems to imitate PayPal“.
 2. **Wer hat Einwände?** Die Engines mit Veto, dann mit Verdacht, direkt unter dem Urteil. Mehr als fünf stehen hinter „Show all“.
 3. **Wie haben alle abgestimmt?** Ein geteilter Balken mit Legende, wie ein aufgerollter Ring: Vetos stehen heraus, auch eine einzelne Stimme bleibt sichtbar. Alle übrigen Engines darunter, zugeklappt.
 4. **Was wurde geprüft?** Name, Art und Größe, oder Adresse, Website und ihr Alter.
 5. **Verlauf und Kommentare.**
 
-„Detailed“ ergänzt die Bedrohungsnamen und am Ende die Technik in wenigen zugeklappten Gruppen. Nichts fehlt, auch unbekannte Felder nicht. Fachbegriffe wie „Magic“ und „TrID“ stehen dort in Klammern hinter dem Klartext.
+„Detailed“ ergänzt die Bedrohungsnamen und am Ende die Technik in wenigen zugeklappten Gruppen. Nichts fehlt: Felder, die Veto nicht kennt, stehen unter „Everything else“. Felder mit lose beschriebenem Aufbau liest `LinkFacts.kt`; passt dort etwas nicht, fehlt nur diese Angabe, nie der Bericht. Fachbegriffe wie „Magic“ und „TrID“ stehen dort in Klammern hinter dem Klartext.
 
 Bunt sind im Bericht nur die Stimmen. Alle Karten tragen dasselbe Indigo.
 

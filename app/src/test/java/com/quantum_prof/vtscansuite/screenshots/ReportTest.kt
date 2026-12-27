@@ -16,6 +16,7 @@ import com.quantum_prof.vtscansuite.data.model.Votes
 import com.quantum_prof.vtscansuite.ui.results.DomainInfo
 import com.quantum_prof.vtscansuite.ui.results.ResultsScreen
 import com.quantum_prof.vtscansuite.ui.wording.Wording
+import kotlinx.serialization.json.Json
 import org.junit.Test
 import org.robolectric.annotation.Config
 
@@ -28,6 +29,10 @@ class ReportTest : ScreenshotTest() {
         DomainAttributes(
             lastAnalysisStats = AnalysisStats(harmless = 60, undetected = 32), registrar = "Demo Registrar",
             popularityRanks = mapOf("Demo List" to PopularityRank(48_211)), totalVotes = Votes(6, 2),
+            firstSeenDate = 1_500_000_000L,
+            lastHttpsCertificate = Json.parseToJsonElement(
+                """{"issuer": {"O": "Demo CA"}, "validity": {"not_before": "2026-01-02 08:00:00", "not_after": "2026-04-02 08:00:00"}}"""
+            ),
             creationDate = System.currentTimeMillis() / 1000 - 12 * 86_400L
         )
     )
@@ -47,10 +52,17 @@ class ReportTest : ScreenshotTest() {
     @Test fun app_detailed_plain() { open(DemoReports.fullApp, detailed = true, wording = Wording.DETECTION); capture("report-app-detailed-detection") }
     @Test fun many_quick() { open(DemoReports.fortyVetoes, detailed = false, dark = true); capture("report-40-vetoes-quick") }
 
+    @Test
+    fun link_quick() {
+        show { ResultsScreen(DemoReports.link, isSaved = false, onToggleSave = {}, onBackClick = {}) }
+        capture("report-link-quick")
+    }
+
     // Ohne Aufnahme: Das Alter der Website ist jeden Tag ein anderes Datum.
     @Test
     fun link_tellsTheAgeOfTheWebsite() {
         open(DemoReports.link, detailed = false)
+        compose.onNodeWithText("Seems to imitate Example Bank").assertExists()
         listOf("What was checked", "Leads to", "Website", "Registered").forEach { compose.onNodeWithText(it).assertExists() }
         compose.onNode(hasText("12 days ago", substring = true)).assertExists()
         compose.onNodeWithText("No vetoes (92 engines)").assertExists()
@@ -72,6 +84,12 @@ class ReportTest : ScreenshotTest() {
             compose.waitForIdle()
         }
         capture("report-link-detailed")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("View full report on VirusTotal"))
+        capture("report-website-detailed")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("More about the link"))
+        compose.onNodeWithText("Trackers").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("DA-4711").assertExists()
     }
 
     @Test

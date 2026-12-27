@@ -18,7 +18,9 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.HowToVote
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -110,6 +112,39 @@ internal fun VotesCard(stats: AnalysisStats, detailed: Boolean) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+    }
+}
+
+/** Das verständlichste Warnzeichen bei Phishing: Die Seite gibt sich als jemand anderes aus. */
+@Composable
+internal fun ImitationCard(imitations: List<Imitation>) {
+    val e = MaterialTheme.expressive
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = e.warningContainer.copy(alpha = 0.55f)
+    ) {
+        Row(
+            Modifier.padding(20.dp).semantics(mergeDescendants = true) {},
+            Arrangement.spacedBy(14.dp)
+        ) {
+            Icon(Icons.Default.Warning, contentDescription = null, tint = e.warning)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(R.string.report_imitates, imitations.joinToString(", ") { it.brand }),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    stringResource(
+                        R.string.report_imitates_text,
+                        imitations.flatMap { it.engines }.distinct().joinToString(", ")
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

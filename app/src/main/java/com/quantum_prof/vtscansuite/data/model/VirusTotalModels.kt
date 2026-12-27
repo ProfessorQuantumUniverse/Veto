@@ -171,7 +171,7 @@ data class ReportAttributes(
 
     // ---- URL-spezifisch (/urls Endpunkt) ----
     val url: String? = null,
-    @SerialName("final_url")
+    @SerialName("last_final_url")
     val finalUrl: String? = null,
     val title: String? = null,
     val categories: Map<String, String> = emptyMap(),
@@ -184,7 +184,21 @@ data class ReportAttributes(
     @SerialName("outgoing_links")
     val outgoingLinks: List<String> = emptyList(),
     @SerialName("threat_names")
-    val threatNames: List<String> = emptyList()
+    val threatNames: List<String> = emptyList(),
+    @SerialName("has_content")
+    val hasContent: Boolean? = null,
+    @SerialName("last_http_response_content_sha256")
+    val lastHttpResponseContentSha256: String? = null,
+    // Aufbau nur grob dokumentiert, deshalb roh. Gelesen werden sie in LinkFacts.kt.
+    @SerialName("targeted_brand")
+    val targetedBrand: JsonElement? = null,
+    val trackers: JsonElement? = null,
+    @SerialName("html_meta")
+    val htmlMeta: JsonElement? = null,
+    @SerialName("last_http_response_headers")
+    val lastHttpResponseHeaders: JsonElement? = null,
+    @SerialName("last_http_response_cookies")
+    val lastHttpResponseCookies: JsonElement? = null
 )
 
 @Serializable
@@ -419,6 +433,11 @@ data class DomainAttributes(
     @SerialName("creation_date")
     val creationDate: Long? = null,
     val registrar: String? = null,
+    /** Wann VirusTotal die Domain zum ersten Mal gesehen hat (Unix-Sekunden). */
+    @SerialName("first_seen_date")
+    val firstSeenDate: Long? = null,
+    @SerialName("last_https_certificate")
+    val lastHttpsCertificate: JsonElement? = null,
     @SerialName("popularity_ranks")
     val popularityRanks: Map<String, PopularityRank> = emptyMap(),
     @SerialName("total_votes")
