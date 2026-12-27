@@ -51,4 +51,26 @@ class AppRingTest {
         assertEquals(1, ring.ballots.count { it.vote == Vote.VETO })
         assertFalse(appRingOf(DemoApps.apps(72), emptyMap()).isGrouped)
     }
+
+    @Test
+    fun `a grouped ring fills with the share of checked apps`() {
+        val apps = DemoApps.apps(399)
+        fun filled(checked: Int) = appRingOf(apps, DemoApps.records(apps, checked)).ballots.map { it.vote != Vote.OPEN }
+        listOf(0 to 0, 1 to 1, 14 to 3, 200 to 37, 398 to 71, 399 to 72).forEach { (checked, seats) ->
+            // Von oben an ohne Lücke, egal wo im Alphabet die geprüften Apps stehen.
+            assertEquals("$checked", List(72) { it < seats }, filled(checked))
+        }
+        val scattered = apps.filterIndexed { i, _ -> i % 28 == 5 }.associate { it.packageName to DemoApps.record(it) }
+        assertEquals(List(72) { it < 3 }, appRingOf(apps, scattered).ballots.map { it.vote != Vote.OPEN })
+    }
+
+    @Test
+    fun `a single veto never disappears in a grouped ring`() {
+        val apps = DemoApps.apps(399)
+        for (checked in listOf(1, 2, 14, 100, 399)) for (veto in setOf(0, checked / 2, checked - 1)) {
+            val unknown = (0 until checked).filter { it % 2 == 0 }.toSet() - veto
+            val ring = appRingOf(apps, DemoApps.records(apps, checked, unknown, vetoes = setOf(veto)))
+            assertTrue("$veto of $checked", ring.ballots.any { it.vote == Vote.VETO })
+        }
+    }
 }

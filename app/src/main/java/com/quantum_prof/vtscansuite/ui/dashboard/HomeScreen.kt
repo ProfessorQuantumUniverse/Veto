@@ -70,6 +70,9 @@ fun HomeScreen(
     onNavigateTo: (DashboardSubScreen) -> Unit,
     onOpenApps: (AppFilter) -> Unit,
     bulkCheck: BulkCheckState = BulkCheckState.Idle,
+    /** Öffnet den Warndialog für einen Sammellauf. */
+    onRequestBulkRun: () -> Unit = {},
+    onCancelBulkCheck: () -> Unit = {},
     /** Heute verbrauchte VirusTotal-Anfragen, lokal mitgezählt. */
     requestsUsedToday: Int = 0,
     dailyLimit: Int = ApiBudgetRepository.DAILY_LIMIT,
@@ -101,15 +104,24 @@ fun HomeScreen(
         }
 
         if (apiKeySaved) {
-            AppRingPanel(appRing, bulkCheck, ringTime, ringModifier, ringAnswerModifier, requestsUsedToday, dailyLimit) {
-                triggerHaptic(view, HapticType.CLICK)
-                onOpenApps(
-                    when {
-                        appRing == null -> AppFilter.ALL
-                        appRing.vetoes > 0 -> AppFilter.VETOES
-                        appRing.doubts > 0 -> AppFilter.DOUBTS
-                        else -> AppFilter.ALL
-                    }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                AppRingPanel(appRing, ringTime, ringModifier, ringAnswerModifier, requestsUsedToday, dailyLimit) {
+                    triggerHaptic(view, HapticType.CLICK)
+                    onOpenApps(
+                        when {
+                            appRing == null -> AppFilter.ALL
+                            appRing.vetoes > 0 -> AppFilter.VETOES
+                            appRing.doubts > 0 -> AppFilter.DOUBTS
+                            else -> AppFilter.ALL
+                        }
+                    )
+                }
+                BulkCheckControl(
+                    state = bulkCheck,
+                    pendingApps = appRing?.pending ?: 0,
+                    requestsUsedToday = requestsUsedToday,
+                    onStart = onRequestBulkRun,
+                    onCancel = onCancelBulkCheck
                 )
             }
         } else {
@@ -164,7 +176,6 @@ fun HomeScreen(
 @Suppress("ModifierParameter") // gilt dem Ring, nicht dem ganzen Bildschirm
 private fun AppRingPanel(
     ring: AppRingState?,
-    bulkCheck: BulkCheckState,
     time: () -> Float,
     ringModifier: Modifier,
     answerModifier: Modifier,
@@ -194,19 +205,14 @@ private fun AppRingPanel(
             }
         }
         Text(
-            when {
-                ring == null -> stringResource(R.string.app_ring_reading)
-                bulkCheck is BulkCheckState.Running ->
-                    stringResource(R.string.app_ring_checking, bulkCheck.done, bulkCheck.total)
-                else -> ring.summary()
-            },
+            ring?.summary() ?: stringResource(R.string.app_ring_reading),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 8.dp)
         )
         if (ring != null && ring.apps > 0) {
             Text(
-                if (ring.isGrouped) stringResource(R.string.app_ring_legend_grouped, ring.apps, ring.ballots.size)
+                if (ring.isGrouped) stringResource(R.string.app_ring_legend_grouped, ring.apps)
                 else pluralStringResource(R.plurals.app_ring_legend, ring.apps, ring.apps),
                 style = MaterialTheme.typography.bodyMedium,
                 color = secondary,

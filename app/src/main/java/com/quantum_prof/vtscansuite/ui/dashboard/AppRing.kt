@@ -24,8 +24,11 @@ data class AppRingState(
     val vetoes: Int,
     val doubts: Int
 ) {
-    /** Mehr Apps als Plätze: Ein Segment steht dann für mehrere. */
+    /** Mehr Apps als Plätze: Dann zeigt der gefüllte Teil des Rings den Anteil der geprüften. */
     val isGrouped: Boolean get() = apps > ballots.size
+
+    /** Noch nicht geprüft, also Arbeit für einen Sammellauf. */
+    val pending: Int get() = apps - checked
 
     companion object {
         const val MAX_SEGMENTS = 72
@@ -82,11 +85,26 @@ fun appRingOf(apps: List<InstalledApp>, records: Map<String, AppScanRecord>): Ap
         .sortedWith(compareBy({ it.name.lowercase() }, { it.packageName }))
         .map { voteOf(records.currentFor(it)) }
     return AppRingState(
-        ballots = condense(votes, AppRingState.MAX_SEGMENTS).map { Ballot("", it) },
+        ballots = seatsOf(votes).map { Ballot("", it) },
         apps = votes.size,
         checked = votes.count { it != Vote.OPEN },
         unknown = votes.count { it == Vote.ABSTAINED },
         vetoes = votes.count { it == Vote.VETO },
         doubts = votes.count { it == Vote.DOUBT }
     )
+}
+
+/**
+ * Bis zu 72 Apps hat jede ihren Platz. Darüber füllt sich der Ring von oben im Uhrzeigersinn,
+ * so weit wie der Anteil geprüfter Apps. Der gefüllte Teil fasst nur zusammen, was wirklich
+ * geprüft ist, deshalb verschwindet darin auch ein einzelnes Veto nicht.
+ */
+private fun seatsOf(votes: List<Vote>): List<Vote> {
+    val seats = AppRingState.MAX_SEGMENTS
+    if (votes.size <= seats) return votes
+    val checked = votes.filter { it != Vote.OPEN }
+    // Aufgerundet, damit schon die erste App zu sehen ist. Voll ist der Ring erst mit der letzten.
+    val filled = if (checked.size == votes.size) seats
+    else ((checked.size * seats + votes.size - 1) / votes.size).coerceAtMost(seats - 1)
+    return condense(checked, filled) + List(seats - filled) { Vote.OPEN }
 }

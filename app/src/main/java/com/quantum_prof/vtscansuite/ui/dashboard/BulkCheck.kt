@@ -1,27 +1,26 @@
 // ui/dashboard/BulkCheck.kt
 package com.quantum_prof.vtscansuite.ui.dashboard
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.HourglassTop
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,15 +29,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quantum_prof.vtscansuite.R
 import com.quantum_prof.vtscansuite.data.repository.ApiBudgetRepository
+import com.quantum_prof.vtscansuite.scan.BulkCheckPlan
 import com.quantum_prof.vtscansuite.scan.BulkCheckState
 import com.quantum_prof.vtscansuite.scan.StopReason
 import com.quantum_prof.vtscansuite.ui.components.PrimaryButton
@@ -52,48 +51,58 @@ import com.quantum_prof.vtscansuite.ui.util.triggerHaptic
 import com.quantum_prof.vtscansuite.ui.wording.words
 
 /**
- * Auslöser für den Sammellauf, in der Titelleiste. Eingeklappt ein Icon; der erste Tipp
- * klappt die Beschriftung aus und sagt damit, was der zweite Tipp tun wird.
+ * Der eine Einstieg in den Sammellauf, auf der Startseite und in der App-Liste derselbe:
+ * ein Knopf mit der Zahl, die wirklich geprüft wird. Während des Laufs stehen dort der Stand
+ * und der Abbruch.
  */
 @Composable
-internal fun BulkRunAction(
-    expanded: Boolean,
-    onClick: () -> Unit
+internal fun BulkCheckControl(
+    state: BulkCheckState,
+    pendingApps: Int,
+    requestsUsedToday: Int,
+    onStart: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = Modifier
-            .padding(end = 8.dp)
-            .clip(RoundedCornerShape(50))
-            .background(
-                if (expanded) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = if (expanded) 14.dp else 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Icon(
-            Icons.Default.TravelExplore,
-            contentDescription = "Check all app hashes",
-            tint = if (expanded) MaterialTheme.colorScheme.onSecondaryContainer
-            else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(22.dp)
+    val view = LocalView.current
+    val planned = minOf(pendingApps, BulkCheckPlan.allowance(requestsUsedToday, LocalDailyLimit.current))
+    when {
+        state is BulkCheckState.Running -> BulkProgress(
+            state = state,
+            onCancel = {
+                triggerHaptic(view, HapticType.CLICK)
+                onCancel()
+            },
+            modifier = modifier
         )
-        AnimatedVisibility(visible = expanded) {
-            Text(
-                "Check all app hashes",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                maxLines = 1
-            )
+
+        pendingApps == 0 -> Unit
+
+        planned == 0 -> Text(
+            stringResource(R.string.bulk_no_requests),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = modifier
+        )
+
+        else -> FilledTonalButton(
+            onClick = {
+                triggerHaptic(view, HapticType.CLICK)
+                onStart()
+            },
+            contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+            modifier = modifier
+        ) {
+            Icon(Icons.Default.TravelExplore, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(pluralStringResource(R.plurals.bulk_check, planned, planned))
         }
     }
 }
 
-/** Zeigt, was vom Tageskontingent übrig ist – und was ein voller Lauf davon kosten würde. */
+/** Zeigt, was vom Tageskontingent verbraucht ist und wie viele Apps noch offen sind. */
 @Composable
-internal fun QuotaChip(used: Int, pendingApps: Int, estimateMinutes: Int) {
+internal fun QuotaChip(used: Int, pendingApps: Int) {
     val remaining = ApiBudgetRepository.remaining(used, LocalDailyLimit.current)
     val low = remaining < LOW_BUDGET
     Surface(
@@ -125,7 +134,6 @@ internal fun QuotaChip(used: Int, pendingApps: Int, estimateMinutes: Int) {
                         append(" · $pendingApps ")
                         append(if (pendingApps == 1) "app" else "apps")
                         append(" left")
-                        if (estimateMinutes >= 1) append(", about $estimateMinutes min")
                     }
                 },
                 style = MaterialTheme.typography.labelMedium,
@@ -142,13 +150,13 @@ internal fun QuotaChip(used: Int, pendingApps: Int, estimateMinutes: Int) {
 @Composable
 internal fun BulkRunWarningDialog(
     pendingApps: Int,
-    estimateMinutes: Int,
     remainingRequests: Int,
     apiKeySaved: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val planned = minOf(pendingApps, ApiBudgetRepository.MAX_PER_RUN, remainingRequests)
+    val estimateMinutes = (planned * ApiBudgetRepository.MIN_INTERVAL_MS / 60_000L).toInt()
     val view = LocalView.current
 
     AlertDialog(
@@ -160,7 +168,12 @@ internal fun BulkRunWarningDialog(
                 tint = MaterialTheme.colorScheme.primary
             )
         },
-        title = { Text("Check all app hashes?") },
+        title = {
+            Text(
+                if (planned > 0) pluralStringResource(R.plurals.bulk_question, planned, planned)
+                else stringResource(R.string.bulk_question_none)
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -173,6 +186,11 @@ internal fun BulkRunWarningDialog(
                         "Add your VirusTotal API key in Settings first.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error
+                    )
+
+                    pendingApps > 0 && planned <= 0 -> Text(
+                        stringResource(R.string.bulk_no_requests),
+                        style = MaterialTheme.typography.bodyMedium
                     )
 
                     planned <= 0 -> Text(
@@ -233,53 +251,44 @@ internal fun BulkRunWarningDialog(
 }
 
 @Composable
-internal fun BulkRunningPill(
+internal fun BulkProgress(
     state: BulkCheckState.Running,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        tonalElevation = 6.dp,
-        shadowElevation = 8.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier.fillMaxWidth()
     ) {
-            Row(
-                modifier = Modifier.padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                val seats = remember(state.done, state.total) { progressSeats(state.done, state.total) }
-                VoteRing(
-                    ballots = seats,
-                    diameter = 64.dp,
-                    // Neutral: Der Ring zeigt, wie viele an der Reihe waren, nicht was herauskam.
-                    colors = VoteRingDefaults.colors(clear = MaterialTheme.colorScheme.onSurfaceVariant),
-                    description = ""
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            VoteRing(
+                ballots = remember(state.done, state.total) { progressSeats(state.done, state.total) },
+                diameter = 48.dp,
+                // Neutral: Der Ring zeigt, wie viele an der Reihe waren, nicht was herauskam.
+                colors = VoteRingDefaults.colors(clear = MaterialTheme.colorScheme.onSurfaceVariant),
+                description = ""
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    stringResource(R.string.bulk_progress, (state.done + 1).coerceAtMost(state.total), state.total),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
                 )
-                Column(modifier = Modifier.weight(1f, fill = false)) {
-                    Text(
-                        "Checking ${state.done + 1} of ${state.total}",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        state.currentApp,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        stringResource(if (state.total > seats.size) R.string.bulk_ring_grouped else R.string.bulk_ring),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                IconButton(onClick = onCancel) {
-                    Icon(Icons.Default.Clear, contentDescription = "Stop checking")
-                }
+                Text(
+                    state.currentApp,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.bulk_stop)) }
+        }
     }
 }
 
@@ -297,7 +306,8 @@ internal fun progressSeats(done: Int, total: Int): List<Ballot> {
 internal fun BulkFinishedBanner(
     state: BulkCheckState.Finished,
     onContinue: (() -> Unit)?,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val words = words()
     val headline = when (state.reason) {
@@ -335,7 +345,7 @@ internal fun BulkFinishedBanner(
         tonalElevation = 6.dp,
         shadowElevation = 8.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),

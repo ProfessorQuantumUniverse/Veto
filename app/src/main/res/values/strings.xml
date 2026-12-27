@@ -33,12 +33,11 @@
     <string name="app_ring_unchecked">Your apps haven\u2019t been checked yet.</string>
     <string name="app_ring_reading">Reading your apps\u2026</string>
     <string name="app_ring_empty">No apps to check.</string>
-    <string name="app_ring_checking">Checking %1$d of %2$d\u2026</string>
     <plurals name="app_ring_legend">
         <item quantity="one">The segment is your %d app.</item>
         <item quantity="other">Each segment is one of your %d apps.</item>
     </plurals>
-    <string name="app_ring_legend_grouped">Your %1$d apps, grouped into %2$d segments.</string>
+    <string name="app_ring_legend_grouped">The ring fills up as your %d apps are checked.</string>
     <string name="app_ring_no_key">API key required</string>
     <string name="app_ring_no_key_text">The ring closes once you add your free VirusTotal key.</string>
     <string name="app_ring_add_key">Add API key</string>
@@ -85,6 +84,7 @@
     <string name="status_not_checked">Not checked</string>
     <string name="status_system_app">System app</string>
     <string name="status_not_on_virustotal">Not on VirusTotal</string>
+    <string name="back_to_top">Back to top</string>
     <string name="apps_empty">No apps found.</string>
     <string name="apps_empty_search">Nothing matches that search.</string>
     <string name="apps_empty_unchecked">Every app has been checked.</string>
@@ -161,6 +161,16 @@
     <string name="saved_undo">Undo</string>
 
     <!-- Checking all apps -->
-    <string name="bulk_ring">One segment per app</string>
-    <string name="bulk_ring_grouped">Each segment is a few apps</string>
+    <plurals name="bulk_check">
+        <item quantity="one">Check %d app</item>
+        <item quantity="other">Check %d apps</item>
+    </plurals>
+    <plurals name="bulk_question">
+        <item quantity="one">Check %d app?</item>
+        <item quantity="other">Check %d apps?</item>
+    </plurals>
+    <string name="bulk_question_none">Check your apps?</string>
+    <string name="bulk_no_requests">Today\u2019s requests are used up. You can check more apps tomorrow.</string>
+    <string name="bulk_progress">Checking %1$d of %2$d</string>
+    <string name="bulk_stop">Stop</string>
 </resources>

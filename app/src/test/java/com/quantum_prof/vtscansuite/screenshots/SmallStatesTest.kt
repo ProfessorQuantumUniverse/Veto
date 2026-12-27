@@ -18,7 +18,7 @@ import com.quantum_prof.vtscansuite.data.model.savedScanFrom
 import com.quantum_prof.vtscansuite.data.repository.SavedScansRepository
 import com.quantum_prof.vtscansuite.scan.BulkCheckState
 import com.quantum_prof.vtscansuite.ui.components.votering.Vote
-import com.quantum_prof.vtscansuite.ui.dashboard.BulkRunningPill
+import com.quantum_prof.vtscansuite.ui.dashboard.BulkProgress
 import com.quantum_prof.vtscansuite.ui.dashboard.SavedScansScreen
 import com.quantum_prof.vtscansuite.ui.dashboard.progressSeats
 import com.quantum_prof.vtscansuite.ui.results.ResultsScreen
@@ -90,7 +90,7 @@ class SmallStatesTest : ScreenshotTest() {
     fun bulkCheck_showsOneSegmentPerApp() {
         show {
             Box(Modifier.padding(16.dp)) {
-                BulkRunningPill(BulkCheckState.Running(done = 7, total = 24, currentApp = "Demo App"), onCancel = {})
+                BulkProgress(BulkCheckState.Running(done = 7, total = 24, currentApp = "Demo App"), onCancel = {})
             }
         }
         capture("bulk-running")

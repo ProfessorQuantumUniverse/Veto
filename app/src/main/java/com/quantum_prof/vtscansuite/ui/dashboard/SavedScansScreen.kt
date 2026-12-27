@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.quantum_prof.vtscansuite.data.model.SavedScan
+import com.quantum_prof.vtscansuite.ui.components.fadesOutAtTop
 import com.quantum_prof.vtscansuite.ui.components.votering.ListRing
 import com.quantum_prof.vtscansuite.ui.components.votering.Vote
 import com.quantum_prof.vtscansuite.ui.components.votering.ballotsOf
@@ -116,9 +117,9 @@ fun SavedScansScreen(
             }
             LazyColumn(
                 state = list,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fadesOutAtTop(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 24.dp)
+                contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)
             ) {
                 items(savedScans, key = { it.id }) { saved ->
                     SavedScanCard(

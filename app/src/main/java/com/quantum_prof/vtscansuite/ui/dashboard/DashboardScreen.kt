@@ -41,7 +41,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -55,7 +54,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -70,6 +68,8 @@ import com.quantum_prof.vtscansuite.domain.usecase.InstalledApp
 import com.quantum_prof.vtscansuite.scan.BulkCheckState
 import com.quantum_prof.vtscansuite.security.BuildIntegrity
 import com.quantum_prof.vtscansuite.ui.components.BarTitle
+import com.quantum_prof.vtscansuite.ui.components.fadesOutAtTop
+import com.quantum_prof.vtscansuite.ui.components.plainBarColors
 import com.quantum_prof.vtscansuite.ui.components.votering.Ballot
 import com.quantum_prof.vtscansuite.ui.components.votering.OPEN_SEATS
 import com.quantum_prof.vtscansuite.ui.components.votering.RingTimeline
@@ -80,7 +80,6 @@ import com.quantum_prof.vtscansuite.ui.theme.fadeThrough
 import com.quantum_prof.vtscansuite.ui.util.HapticType
 import com.quantum_prof.vtscansuite.ui.util.triggerHaptic
 import com.quantum_prof.vtscansuite.ui.wording.Wording
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 enum class DashboardSubScreen {
@@ -165,25 +164,11 @@ fun DashboardScreen(
         currentScreen = DashboardSubScreen.Home
     }
 
-    // Auslöser für den Sammellauf: eingeklappt, ausgeklappt, und dann die Rückfrage.
-    var bulkActionExpanded by remember { mutableStateOf(false) }
+    // Rückfrage vor dem Sammellauf. Der Abschluss des letzten Laufs ist damit gesehen.
     var showRunWarning by remember { mutableStateOf(false) }
-    LaunchedEffect(bulkActionExpanded) {
-        if (bulkActionExpanded) {
-            delay(12_000)
-            bulkActionExpanded = false
-        }
-    }
-    // Verlässt man den App Scanner, hat der Auslöser dort nichts mehr zu suchen.
-    LaunchedEffect(currentScreen) {
-        if (currentScreen != DashboardSubScreen.InstalledApps) bulkActionExpanded = false
-    }
-
-    val pendingAppCount = remember(appList, appRecords) {
-        appList.appsOrEmpty.count { app ->
-            !app.isSystem &&
-                appRecords[app.packageName]?.matches(app.versionCode, app.apkSize) != true
-        }
+    fun requestBulkRun() {
+        if (bulkCheck is BulkCheckState.Finished) onAcknowledgeBulkCheck()
+        showRunWarning = true
     }
 
     // Steuert, ob das Vollbild-Overlay angezeigt oder der Scan im Hintergrund läuft
@@ -235,8 +220,6 @@ fun DashboardScreen(
         }
     }
 
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-
     val appRing = remember(appList, appRecords) {
         (appList as? AppListState.Ready)?.let { appRingOf(it.apps, appRecords) }
     }
@@ -267,13 +250,12 @@ fun DashboardScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             modifier = Modifier
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
                 // Was unter dem Scan-Fenster liegt, soll auch TalkBack nicht erreichen.
                 .then(if (windowOpen) Modifier.clearAndSetSemantics {} else Modifier),
             snackbarHost = { SnackbarHost(snackbars) },
             topBar = {
                 CenterAlignedTopAppBar(
-                    scrollBehavior = scrollBehavior,
+                    colors = plainBarColors(),
                     title = {
                         BarTitle(
                             when (currentScreen) {
@@ -305,23 +287,6 @@ fun DashboardScreen(
                                 Icon(Icons.Default.Settings, contentDescription = "Settings")
                             }
                         }
-                        if (currentScreen == DashboardSubScreen.InstalledApps) {
-                            // Erster Tipp klappt die Beschriftung aus und erklärt damit, was
-                            // passiert; der zweite öffnet die Rückfrage. In der Leiste, damit
-                            // weder Kopfzeile noch Liste verdeckt werden.
-                            BulkRunAction(
-                                expanded = bulkActionExpanded,
-                                onClick = {
-                                    triggerHaptic(view, HapticType.CLICK)
-                                    if (bulkActionExpanded) {
-                                        bulkActionExpanded = false
-                                        showRunWarning = true
-                                    } else {
-                                        bulkActionExpanded = true
-                                    }
-                                }
-                            )
-                        }
                     },
                 )
             }
@@ -336,6 +301,7 @@ fun DashboardScreen(
                     .padding(innerPadding)
                     .consumeWindowInsets(innerPadding)
                     .imePadding()
+                    .fadesOutAtTop()
             ) { screen ->
                 // Der Ring der Apps wandert zwischen Startseite und Liste mit.
                 val sharedRing = Modifier.sharedElement(
@@ -348,6 +314,8 @@ fun DashboardScreen(
                         apiKeySaved = apiKeySaved,
                         appRing = appRing,
                         bulkCheck = bulkCheck,
+                        onRequestBulkRun = ::requestBulkRun,
+                        onCancelBulkCheck = onCancelBulkCheck,
                         dailyLimit = dailyLimit,
                         ringTime = { ringTime.value },
                         ringModifier = sharedRing,
@@ -397,7 +365,7 @@ fun DashboardScreen(
                         requestsUsedToday = requestsUsedToday,
                         showSystemApps = showSystemApps,
                         onSetShowSystemApps = onSetShowSystemApps,
-                        onRequestBulkRun = { showRunWarning = true },
+                        onRequestBulkRun = ::requestBulkRun,
                         onCancelBulkCheck = onCancelBulkCheck,
                         onAcknowledgeBulkCheck = onAcknowledgeBulkCheck,
                         onRefreshApps = onRefreshApps
@@ -494,8 +462,7 @@ fun DashboardScreen(
         // nur Hashes das Gerät verlassen.
         if (showRunWarning) {
             BulkRunWarningDialog(
-                pendingApps = pendingAppCount,
-                estimateMinutes = ((pendingAppCount * ApiBudgetRepository.MIN_INTERVAL_MS) / 60_000L).toInt(),
+                pendingApps = appRing?.pending ?: 0,
                 remainingRequests = ApiBudgetRepository.remaining(requestsUsedToday, dailyLimit),
                 apiKeySaved = apiKeySaved,
                 onConfirm = {

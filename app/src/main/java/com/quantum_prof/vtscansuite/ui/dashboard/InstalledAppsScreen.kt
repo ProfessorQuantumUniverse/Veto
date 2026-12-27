@@ -1,9 +1,14 @@
 // ui/dashboard/InstalledAppsScreen.kt
 package com.quantum_prof.vtscansuite.ui.dashboard
 
+import android.animation.ValueAnimator
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,11 +21,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CardDefaults
@@ -31,15 +39,19 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -56,15 +69,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.quantum_prof.vtscansuite.R
 import com.quantum_prof.vtscansuite.data.model.AppScanRecord
-import com.quantum_prof.vtscansuite.data.repository.ApiBudgetRepository
 import com.quantum_prof.vtscansuite.domain.usecase.InstalledApp
 import com.quantum_prof.vtscansuite.scan.BulkCheckState
 import com.quantum_prof.vtscansuite.ui.components.StaggeredReveal
+import com.quantum_prof.vtscansuite.ui.components.TopFadeHeight
+import com.quantum_prof.vtscansuite.ui.components.fadesOutBelow
 import com.quantum_prof.vtscansuite.ui.components.votering.Vote
 import com.quantum_prof.vtscansuite.ui.util.HapticType
 import com.quantum_prof.vtscansuite.ui.util.triggerHaptic
 import com.quantum_prof.vtscansuite.ui.wording.words
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -102,8 +117,7 @@ fun InstalledAppsScreen(
     fun recordFor(app: InstalledApp): AppScanRecord? = records.currentFor(app)
 
     val words = words()
-    val pendingCount = ring?.let { it.apps - it.checked } ?: 0
-    val estimateMinutes = ((pendingCount * ApiBudgetRepository.MIN_INTERVAL_MS) / 60_000L).toInt()
+    val pendingCount = ring?.pending ?: 0
 
     val found = remember(apps, searchQuery) {
         apps.filter { app ->
@@ -128,6 +142,12 @@ fun InstalledAppsScreen(
     }
 
     val revealed = remember { mutableStateMapOf<String, Boolean>() }
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val isFarDown by remember { derivedStateOf { list.firstVisibleItemIndex >= FAR_DOWN } }
+    // Der Abschluss eines Laufs steht über der Liste: So viel Platz bekommt sie unten dazu.
+    var bannerHeight by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
 
     Box(modifier = Modifier.fillMaxSize()) {
         PullToRefreshBox(
@@ -138,9 +158,10 @@ fun InstalledAppsScreen(
             // Alles scrollt mit – nur die Filter bleiben oben kleben, damit die Liste
             // möglichst viel Platz bekommt.
             LazyColumn(
+                state = list,
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(top = 16.dp, bottom = 108.dp)
+                contentPadding = PaddingValues(top = 16.dp, bottom = 88.dp + bannerHeight)
             ) {
                 item(key = "counts") {
                     Row(
@@ -165,12 +186,25 @@ fun InstalledAppsScreen(
                     }
                 }
 
+                // Nach einem Lauf bietet schon die Meldung unten an, weiterzumachen.
+                if (bulkCheck !is BulkCheckState.Finished && (pendingCount > 0 || bulkCheck is BulkCheckState.Running)) {
+                    item(key = "check") {
+                        BulkCheckControl(
+                            state = bulkCheck,
+                            pendingApps = pendingCount,
+                            requestsUsedToday = requestsUsedToday,
+                            onStart = onRequestBulkRun,
+                            onCancel = onCancelBulkCheck,
+                            modifier = Modifier.padding(horizontal = 24.dp)
+                        )
+                    }
+                }
+
                 item(key = "quota") {
                     Box(modifier = Modifier.padding(horizontal = 24.dp)) {
                         QuotaChip(
                             used = requestsUsedToday,
-                            pendingApps = pendingCount,
-                            estimateMinutes = estimateMinutes
+                            pendingApps = pendingCount
                         )
                     }
                 }
@@ -212,9 +246,10 @@ fun InstalledAppsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.background)
+                            .fadesOutBelow(12.dp)
                             .horizontalScroll(chips)
-                            .padding(horizontal = 24.dp, vertical = 8.dp),
+                            // Angeheftet liegen die Filter unter dem Verlauf der Kopfleiste.
+                            .padding(start = 24.dp, end = 24.dp, top = TopFadeHeight - 4.dp, bottom = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         AppFilter.entries.forEach { option ->
@@ -303,38 +338,50 @@ fun InstalledAppsScreen(
             }
         }
 
-        // Fortschritt und Abschluss bleiben unten: das ist Rückmeldung, kein Knopf.
-        Box(
+        // Was über der Liste schwebt: der Weg zurück und die Meldung nach einem Lauf.
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .fillMaxWidth()
                 .padding(horizontal = 24.dp)
-                .padding(bottom = 20.dp)
+                .padding(bottom = 20.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            when (bulkCheck) {
-                is BulkCheckState.Running -> BulkRunningPill(
-                    state = bulkCheck,
-                    onCancel = {
+            AnimatedVisibility(
+                visible = isFarDown,
+                enter = fadeIn() + scaleIn(initialScale = 0.8f),
+                exit = fadeOut() + scaleOut(targetScale = 0.8f)
+            ) {
+                SmallFloatingActionButton(
+                    onClick = {
                         triggerHaptic(view, HapticType.CLICK)
-                        onCancelBulkCheck()
-                    }
-                )
+                        scope.launch { list.backToTop() }
+                    },
+                    shape = CircleShape,
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                ) {
+                    Icon(Icons.Default.ArrowUpward, contentDescription = stringResource(R.string.back_to_top))
+                }
+            }
 
-                is BulkCheckState.Finished -> BulkFinishedBanner(
+            if (bulkCheck is BulkCheckState.Finished) {
+                DisposableEffect(Unit) { onDispose { bannerHeight = 0.dp } }
+                BulkFinishedBanner(
                     state = bulkCheck,
                     onContinue = if (bulkCheck.remainingApps > 0 && apiKeySaved) {
                         {
                             triggerHaptic(view, HapticType.CLICK)
-                            onAcknowledgeBulkCheck()
                             onRequestBulkRun()
                         }
                     } else null,
                     onDismiss = {
                         triggerHaptic(view, HapticType.CLICK)
                         onAcknowledgeBulkCheck()
-                    }
+                    },
+                    modifier = Modifier.onSizeChanged { bannerHeight = with(density) { it.height.toDp() } }
                 )
-
-                BulkCheckState.Idle -> Unit
             }
         }
     }
@@ -354,6 +401,15 @@ fun InstalledAppsScreen(
             onDismiss = { detailApp = null }
         )
     }
+}
+
+/** Ab dieser Zeile lohnt sich der Knopf nach oben: Der Kopf und die ersten Apps sind dann weg. */
+private const val FAR_DOWN = 8
+
+/** Von ganz unten erst in die Nähe springen: Alle Zeilen dazwischen zu zeigen, dauerte zu lange. */
+private suspend fun LazyListState.backToTop() {
+    if (firstVisibleItemIndex > 2 * FAR_DOWN) scrollToItem(2 * FAR_DOWN)
+    if (ValueAnimator.areAnimatorsEnabled()) animateScrollToItem(0) else scrollToItem(0)
 }
 
 /**
